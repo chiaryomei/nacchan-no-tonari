@@ -5,80 +5,336 @@
      設定
      ======================================== */
 
+  // ゲーム画面の基準サイズ（このサイズで作り、端末に合わせて拡大縮小する）
+  const STAGE_WIDTH = 390;
+  const STAGE_HEIGHT = 844;
+
   // フェードの片道の時間（ミリ秒）。暗転と明転でそれぞれこの時間がかかる
   const FADE_DURATION_MS = 300;
 
+  // メンバーを長押しと判定するまでの時間（ミリ秒）
+  const LONG_PRESS_MS = 350;
+
+  // お知らせ（セーブしました 等）を出しておく時間（ミリ秒）
+  const TOAST_MS = 1600;
+
+  // localStorage のキー
+  const SAVE_KEY = "nacchan-tonari-save";
+  const SETTINGS_KEY = "nacchan-tonari-settings";
+
   // 画面名は index.html の data-screen と対応する
   const SCREEN = Object.freeze({
+    INSTALL: "install",
+    NOTICE: "notice",
     TITLE: "title",
-    GAME: "game",
+    PROLOGUE: "prologue",
+    MAIN: "main",
   });
 
-  // 画面ごとの処理。onEnter は表示直後、onLeave は非表示にする直前に呼ばれる
-  const screenHandlers = {
-    [SCREEN.TITLE]: {
-      onEnter() {},
-      onLeave() {},
-    },
-    [SCREEN.GAME]: {
-      onEnter() {},
-      onLeave() {},
-    },
-  };
+  // メンバー（ステータス画面の並び順。なっちゃんは左上）
+  // rgb＝テーマカラー、deep＝文字の縁取りなどに使う濃い色
+  const MEMBERS = [
+    { key: "なっちゃん", full: "島田菜津美", rgb: "255, 171, 92", deep: "#c03a12", color: "オレンジ" },
+    { key: "りおな", full: "笹木里緒菜", rgb: "108, 196, 138", deep: "#196235", color: "緑" },
+    { key: "さおち", full: "濱越さおり", rgb: "127, 178, 242", deep: "#1f4f9e", color: "青" },
+    { key: "ありたん", full: "深江有恵", rgb: "248, 198, 216", deep: "#a33a66", color: "ミルキーピンク" },
+    { key: "えむる", full: "吉田笑夢", rgb: "183, 155, 230", deep: "#5a3796", color: "紫" },
+    { key: "あやな", full: "猪狩彩奈", rgb: "242, 125, 125", deep: "#982020", color: "赤" },
+    { key: "これい", full: "瑚苓", rgb: "214, 216, 224", deep: "#3a3a4a", color: "白" },
+    { key: "ろくちゃん", full: "六六", rgb: "255, 126, 192", deep: "#a50d60", color: "ビビッドピンク" },
+  ];
+  const MEMBER_BY_KEY = Object.fromEntries(MEMBERS.map((member) => [member.key, member]));
+
+  // なっちゃんの5ステータスの表示順（各最大100）
+  const NATSU_STATS = ["好感度", "知名度", "パフォーマンス", "自信", "モチベーション"];
+  const NATSU_STAT_MAX = 100;
+  // その他メンバーの好感度の最大値
+  const OTHER_LIKE_MAX = 500;
+  // すいあれぱわーのゲージの最大値（超えた場合は満タンのまま）
+  const POWER_GAUGE_MAX = 500;
+
+  // ゲーム開始時の状態（CLAUDE.md「ゲーム開始時の初期値」）
+  function createInitialState() {
+    return {
+      turn: 0,
+      money: 100000,
+      hp: 100,
+      doki: 0,
+      oshi: null, // 最推し（初めての特典会で決まるまでは null：ステータスウィンドウはネイビーで名前なし）
+      natsu: { 好感度: 0, 知名度: 0, パフォーマンス: 0, 自信: 0, モチベーション: 0 },
+      likes: { りおな: 0, さおち: 0, ありたん: 0, えむる: 0, あやな: 0, これい: 0, ろくちゃん: 0 },
+      items: [],
+      log: [],
+      playerName: "",
+      tokuten: {}, // メンバーごとの特典会の参加回数（累計。最推しの判定・初対面の判定に使う）
+      today: {}, // メンバーごとの、そのターンの特典会の訪問回数（ターンが進むとリセット）
+      rampage: 0, // 暴走モードの残りターン（0＝暴走していない）
+      rampageNext: false, // ドキドキがMAXになり、次のターンから暴走する
+      gifted: {}, // メンバーごとに、これまでに渡したプレゼントの名前（同じ物を渡したかの判定）
+      homeSeen: -1,
+      eventsSeen: [], // 見た固定イベント（data/scenarios の名前）
+      crowdfunding: 0, // クラウドファンディングの支援額（0＝支援なし）
+      flags: {}, // イベントで得たもの（offevent＝オフイベ参加権）
+    };
+  }
 
   /* ========================================
-     画面管理
+     カレンダー・ターン
+     ・週は月曜始まり。月をまたぐ週は、その週の木曜日がある月に数える
+       （例：9/28〜10/4 の週は10月1週、10/26〜11/1 の週は10月5週）
+     ・1週＝平日・週末の2ターン
+     ======================================== */
+
+  // 開始週の月曜日（ゲーム開始日 2026/9/15(火) の週）
+  const FIRST_MONDAY = new Date(2026, 8, 14);
+  // 最後の週の月曜日（12/21(月) の週＝12月4週）。ゲームは12月4週末で終わる（12月5週はない）
+  const LAST_MONDAY = new Date(2026, 11, 21);
+
+  function buildTurns() {
+    const turns = [];
+    for (let monday = new Date(FIRST_MONDAY); monday <= LAST_MONDAY; monday.setDate(monday.getDate() + 7)) {
+      const thursday = new Date(monday);
+      thursday.setDate(monday.getDate() + 3);
+      const month = thursday.getMonth() + 1;
+      const week = Math.floor((thursday.getDate() - 1) / 7) + 1;
+      turns.push({ month, week, half: "平日" });
+      turns.push({ month, week, half: "週末" });
+    }
+    return turns;
+  }
+
+  const TURNS = buildTurns();
+
+  function turnOf(index) {
+    return TURNS[Math.max(0, Math.min(index, TURNS.length - 1))];
+  }
+
+  // 表示例：「9月3週平日」「9月3週週末」
+  function dateLabel(index) {
+    const turn = turnOf(index);
+    return `${turn.month}月${turn.week}週${turn.half}`;
+  }
+
+  /* ========================================
+     共通の小道具
      ======================================== */
 
   const appElement = document.getElementById("app");
   const fadeElement = document.getElementById("fade");
 
+  const $ = (selector, root = appElement) => root.querySelector(selector);
+  const $$ = (selector, root = appElement) => Array.from(root.querySelectorAll(selector));
+
+  function wait(milliseconds) {
+    return new Promise((resolve) => setTimeout(resolve, milliseconds));
+  }
+
+  // 色を2割明るくした半透明色（ウィンドウの塗りに使う）
+  function windowColorOf(rgb) {
+    const parts = rgb.split(",").map((value) => Math.round(Number(value) * 0.8 + 255 * 0.2));
+    return `rgba(${parts.join(", ")}, 0.9)`;
+  }
+
+  function formatYen(value) {
+    return `${Number(value).toLocaleString("ja-JP")}円`;
+  }
+
+  function formatPrice(value) {
+    return `（￥${Number(value).toLocaleString("ja-JP")}）`;
+  }
+
+  function readJson(key) {
+    try {
+      const text = localStorage.getItem(key);
+      return text ? JSON.parse(text) : null;
+    } catch (error) {
+      console.error(`保存データを読み込めませんでした: ${key}`, error);
+      return null;
+    }
+  }
+
+  function writeJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (error) {
+      console.error(`保存できませんでした: ${key}`, error);
+      return false;
+    }
+  }
+
+  // data-bind="名前" の要素に文字を入れる
+  function setText(name, text) {
+    $$(`[data-bind="${name}"]`).forEach((element) => {
+      element.textContent = text;
+    });
+  }
+
+  // data-bind-width="名前" のゲージの長さを変える（0〜100）
+  function setGauge(name, percent) {
+    const clamped = Math.max(0, Math.min(100, percent));
+    $$(`[data-bind-width="${name}"]`).forEach((element) => {
+      element.style.width = `${clamped}%`;
+    });
+    if (name === "hp" || name === "doki") {
+      updatePinch(name, clamped);
+    }
+  }
+
+  // 体力・ドキドキのピンチ表示
+  // 体力は50を切ると少しずつ赤へ・20以下で点滅、ドキドキは50を超えると少しずつマゼンタへ・90以上で点滅
+  const PINCH = {
+    hp: { color: [216, 32, 58], amount: (value) => (50 - value) / 50, blink: (value) => value <= 20 },
+    doki: { color: [224, 24, 122], amount: (value) => (value - 50) / 50, blink: (value) => value >= 90 },
+  };
+  let themeDeep = "#c03a12";
+
+  function updatePinch(name, value) {
+    const pinch = PINCH[name];
+    const t = Math.max(0, Math.min(1, pinch.amount(value)));
+    const base = [1, 3, 5].map((i) => parseInt(themeDeep.slice(i, i + 2), 16));
+    const mixed = base.map((v, i) => Math.round(v + (pinch.color[i] - v) * t));
+    $$(`[data-bind-width="${name}"]`).forEach((element) => {
+      const gauge = element.closest(".gauge");
+      gauge.style.setProperty("--gauge-deep", `rgb(${mixed.join(", ")})`);
+      gauge.classList.toggle(`is-pinch-${name}`, pinch.blink(value));
+    });
+  }
+
+  /* ========================================
+     画面サイズ（390×844 を端末に合わせて拡大縮小）
+     ======================================== */
+
+  function fitStage() {
+    const scale = Math.min(window.innerWidth / STAGE_WIDTH, window.innerHeight / STAGE_HEIGHT);
+    const left = (window.innerWidth - STAGE_WIDTH * scale) / 2;
+    const top = (window.innerHeight - STAGE_HEIGHT * scale) / 2;
+    appElement.style.transform = `translate(${left}px, ${top}px) scale(${scale})`;
+
+    // 余白用の背景は、画面全体を覆う大きさにする（ぼかしの端が見えないよう少し大きめ）
+    const cover = Math.max(window.innerWidth / STAGE_WIDTH, window.innerHeight / STAGE_HEIGHT) * 1.08;
+    const backdropLeft = (window.innerWidth - STAGE_WIDTH * cover) / 2;
+    const backdropTop = (window.innerHeight - STAGE_HEIGHT * cover) / 2;
+    document.querySelector(".backdrop").style.transform =
+      `translate(${backdropLeft}px, ${backdropTop}px) scale(${cover})`;
+  }
+
+  // 画面ごとの下地の色（style.css の各画面の background と同じ色）
+  const SCREEN_BASE = {
+    install: "#000000",
+    notice: "#000000",
+    title: "#e9c9dc",
+    prologue: "#0d0b1e",
+    main: "#ece8f6",
+  };
+
+  // 余白の表示を、ゲーム画面の背景とまったく同じ見せ方にそろえる
+  // image＝{ src, left, width, dark }（ゲーム画面での置き方と同じ）。null なら画像なし（下地の色だけ）
+  // fadeSeconds＝ゲーム画面の背景と同じ切り替え時間（フェードなしなら 0）
+  // base＝その画面の下地の色（画像が出る前・フェードの途中に見える色）
+  function setBackdrop(image, fadeSeconds = 0, base = "#000000") {
+    const backdrop = document.querySelector(".backdrop");
+    backdrop.style.backgroundColor = base;
+    // ブラウザの上下のバー（theme-color・body の色）も、黒い画面（おすすめ・注意書き）では黒にする
+    const pageColor = base === "#000000" ? "#000000" : "#120f26";
+    document.body.style.backgroundColor = pageColor;
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", pageColor);
+    backdrop.style.setProperty("--backdrop-fade", `${fadeSeconds}s`);
+    const layers = Array.from(document.querySelectorAll("[data-backdrop-layer]"));
+    if (!image) {
+      layers.forEach((layer) => layer.classList.toggle("is-on", false));
+      void backdrop.offsetWidth; // 消えた状態をいったん確定させ、次の表示でフェードが効くようにする
+      return;
+    }
+    const current = layers.find((layer) => layer.classList.contains("is-on"));
+    const key = `${image.src}|${image.left}|${image.width}|${image.dark ?? 0}`;
+    if (current && current.dataset.key === key) {
+      return;
+    }
+    const next = layers.find((layer) => layer !== current) ?? layers[0];
+    const img = next.querySelector("img");
+    img.src = image.src;
+    img.style.left = `${image.left}px`;
+    img.style.width = `${image.width}px`;
+    img.style.filter = image.dark ? `brightness(${darkLevel(image.dark)})` : "";
+    next.dataset.key = key;
+    layers.forEach((layer) => layer.classList.toggle("is-on", layer === next));
+  }
+
+  // ゲーム画面の中を暗くしているあいだは、余白も同じように暗くする
+  function syncBackdropDim() {
+    const dimmed = appElement.querySelector(".dim.is-on:not(.dim--press-inner)") !== null;
+    document.querySelector(".backdrop-dim").classList.toggle("is-on", dimmed);
+  }
+
+  /* ========================================
+     画面管理
+     ======================================== */
+
   const screenElements = new Map();
-  appElement.querySelectorAll("[data-screen]").forEach((element) => {
+  $$("[data-screen]").forEach((element) => {
     screenElements.set(element.dataset.screen, element);
   });
 
   let currentScreen = null;
   let isTransitioning = false;
 
-  function wait(milliseconds) {
-    return new Promise((resolve) => setTimeout(resolve, milliseconds));
-  }
+  // 画面ごとの処理。onEnter は表示直後、onLeave は非表示にする直前に呼ばれる
+  const screenHandlers = {
+    [SCREEN.TITLE]: {
+      onEnter() {
+        playBgm("title");
+        setBackdrop({ src: "./assets/images/title-bg.png", left: -42, width: 475 }, 0, SCREEN_BASE.title);
+        // なっちゃんの写真を2枚から半々の確率で選ぶ
+        const pick = Math.random() < 0.5 ? "1" : "2";
+        $$("[data-title-photo]").forEach((element) => {
+          element.hidden = element.dataset.titlePhoto !== pick;
+        });
+        $("[data-continue]").disabled = readJson(SAVE_KEY) === null;
+      },
+    },
+    [SCREEN.MAIN]: {
+      onEnter() {
+        // メイン画面の基本BGM（シナリオで "bgm" が指定されたらそちらに切り替わる）
+        playBgm("main");
+        renderMain();
+        updateMainBackdrop();
+      },
+      onLeave() {
+        closeAllOverlays();
+      },
+    },
+  };
 
   // 演出なしで画面を表示する
   function showScreen(name) {
     if (currentScreen !== null) {
       screenHandlers[currentScreen]?.onLeave?.();
     }
-
     screenElements.forEach((element, elementName) => {
       element.hidden = elementName !== name;
     });
-
     currentScreen = name;
-    screenElements.get(name).scrollTop = 0;
     screenHandlers[name]?.onEnter?.();
   }
 
   // フェードしながら画面を切り替える
-  async function changeScreen(name) {
+  // beforeReveal：暗転している間（新しい画面が見える前）に済ませておく準備
+  async function changeScreen(name, beforeReveal) {
     if (!screenElements.has(name)) {
       console.error(`画面が見つかりません: ${name}`);
       return;
     }
-    if (isTransitioning || name === currentScreen) {
+    if (isTransitioning) {
       return;
     }
-
     isTransitioning = true;
     fadeElement.classList.add("is-blocking", "is-covered");
-
     try {
       await wait(FADE_DURATION_MS);
-
       showScreen(name);
+      beforeReveal?.();
       screenElements.get(name).focus({ preventScroll: true });
-
       fadeElement.classList.remove("is-covered");
       await wait(FADE_DURATION_MS);
     } finally {
@@ -89,15 +345,2866 @@
   }
 
   /* ========================================
+     ゲームの状態と表示
+     ======================================== */
+
+  let state = createInitialState();
+
+  // 最推しのテーマカラーをメイン画面に反映する
+  function applyOshiTheme() {
+    // 最推しが決まるまではプレイヤーのネイビー
+    const member = MEMBER_BY_KEY[state.oshi] ?? { ...PLAYER_COLOR, key: null };
+    const root = document.documentElement.style;
+    root.setProperty("--oshi-rgb", member.rgb);
+    root.setProperty("--oshi-deep", member.deep);
+    themeDeep = member.deep;
+    updatePinch("hp", state.hp);
+    updatePinch("doki", state.doki);
+    root.setProperty("--oshi-win", windowColorOf(member.rgb));
+    // これい（白）は枠が見えにくいので、少し濃いグレーで縁取る
+    root.setProperty("--oshi-ring", member.key === "これい" ? "#858795" : "rgba(42, 35, 96, 0.22)");
+    root.setProperty("--oshi-pill", member.key === "これい" ? "#9a9caa" : `rgb(${member.rgb})`);
+  }
+
+  function groupPower() {
+    const natsu = NATSU_STATS.reduce((sum, name) => sum + (state.natsu[name] ?? 0), 0);
+    const others = Object.values(state.likes).reduce((sum, value) => sum + value, 0);
+    return natsu + others;
+  }
+
+  function isWeekday() {
+    return turnOf(state.turn).half === "平日";
+  }
+
+  function renderMain() {
+    applyOshiTheme();
+    setText("oshiName", state.oshi ?? "？？？"); // 最推しが決まるまでは ？？？
+    renderTurnPlan();
+    setText("date", dateLabel(state.turn));
+    setText("money", formatYen(state.money));
+    setText("hp", String(state.hp));
+    setText("doki", String(state.doki));
+    setGauge("hp", state.hp);
+    setGauge("doki", state.doki);
+
+    // 所持金がマイナスのときはバイトしか選べない
+    const inDebt = state.money < 0;
+    const rampage = isRampage();
+    $$(".action-button").forEach((button) => {
+      if (rampage) {
+        // 暴走中はライブだけ（所持金がマイナスでも行ける）
+        button.disabled = button.dataset.detail !== "live";
+      } else {
+        button.disabled = (inDebt && button.dataset.detail !== "baito")
+          || (button.dataset.detail === "live" && isLiveClosedByTaiwan());
+      }
+    });
+    appElement.classList.toggle("is-rampage", rampage);
+    $("[data-rampage-badge]").hidden = !rampage;
+    // ドキドキは最推しがなっちゃんのときだけ表示（ほかの行の位置は変えない）
+    $("[data-doki-row]").classList.toggle("is-off", state.oshi !== "なっちゃん");
+
+    // バイトの報酬（平日・土日で額が変わる）
+    Object.entries(BAITO).forEach(([kind, job]) => {
+      setText(`pay-${kind}`, formatPrice(isWeekday() ? job.weekday : job.weekend));
+    });
+    renderLiveTicket();
+  }
+
+  /* ========================================
+     アクションエリア（ウィンドウは常に1つだけ）
+     ======================================== */
+
+  function showPanel(name) {
+    $$("[data-panel]").forEach((element) => {
+      element.hidden = element.dataset.panel !== name;
+    });
+    updateSkipButton();
+    renderTurnPlan(); // イベントの最後でタイトルを消したあと、次に画面が出たところでそのターンの予定を出す
+  }
+
+  /* ========================================
+     ステータスの増減（数字がカウントし、上昇＝水色・減少＝赤、増減の数字が浮かんで消える）
+     ======================================== */
+
+  const STAT_LIMITS = {
+    hp: { min: 0, max: 100 },
+    doki: { min: 0, max: 100 },
+    money: { min: -Infinity, max: Infinity },
+  };
+
+  function formatStat(key, value) {
+    return key === "money" ? formatYen(value) : String(value);
+  }
+
+  function formatDelta(key, diff) {
+    const sign = diff > 0 ? "+" : "-";
+    const amount = Math.abs(diff);
+    return key === "money" ? `${sign}${amount.toLocaleString("ja-JP")}円` : `${sign}${amount}`;
+  }
+
+  // state の値を変え、ステータスウィンドウに演出付きで反映する。実際に変わった量を返す
+  function changeStat(key, diff) {
+    const limit = STAT_LIMITS[key];
+    const from = state[key];
+    const to = Math.max(limit.min, Math.min(limit.max, from + diff));
+    state[key] = to;
+    const actual = to - from;
+    if (actual === 0) {
+      return 0;
+    }
+
+    const valueElement = $(`[data-stat-value="${key}"]`);
+    const direction = actual > 0 ? "is-up" : "is-down";
+    valueElement.classList.remove("is-up", "is-down");
+    valueElement.classList.add(direction);
+    if (key !== "money") {
+      setGauge(key, to);
+    }
+
+    const steps = 16;
+    let step = 0;
+    const timer = setInterval(() => {
+      step += 1;
+      const value = step >= steps ? to : Math.round(from + (actual * step) / steps);
+      valueElement.textContent = formatStat(key, value);
+      if (step >= steps) {
+        clearInterval(timer);
+      }
+    }, 50);
+    setTimeout(() => valueElement.classList.remove(direction), 1400);
+
+    const delta = $(`[data-delta="${key}"]`);
+    delta.textContent = formatDelta(key, actual);
+    delta.classList.remove("is-showing", "up", "down");
+    void delta.offsetWidth; // アニメーションを最初からやり直す
+    delta.classList.add("is-showing", actual > 0 ? "up" : "down");
+    return actual;
+  }
+
+  /* ========================================
+     セリフ（色分け・強調・増減メッセージ）
+     ・メンバー名（あだ名・本名・別の呼び名）はメンバー色
+     ・**強調** は少し大きく、話者の色を薄くした色
+     ・{+…} は水色、{-…} は赤（ステータス増減のメッセージ）
+     ======================================== */
+
+  const PLAYER_COLOR = { rgb: "94, 108, 168", deep: "#1b2350" };
+  // ライバルオタク（メンバー・主人公とかぶらないゴールド。2026-12-02 承認 A案）
+  const RIVAL_COLOR = { rgb: "214, 168, 50", deep: "#6e5208" };
+  // スタッフ（チャコール）
+  const STAFF_COLOR = { rgb: "88, 92, 104", deep: "#26282e" };
+  const UP_COLOR = { fill: "#80d0f8", deep: "#0b5a8c" };
+  const DOWN_COLOR = { fill: "#f2697a", deep: "#8c1426" };
+  // 変化なし（体力が満タンなど）
+  const SAME_COLOR = { fill: "#ffd94a", deep: "#8a6a00" };
+  // システムメッセージ（心の声と同じ出し方で色だけラベンダー。{~…}。2026-12-03 薄い緑から変更）
+  const SYSTEM_COLOR = { fill: "#d9c8ff", deep: "#4a2a8a" };
+  // 暴走（ドキドキMAX）
+  const PINK_COLOR = { fill: "#ff8cc6", deep: "#a3155f" };
+
+  const NAME_LIST = (() => {
+    const list = [];
+    MEMBERS.forEach((member) => {
+      list.push([member.key, member.key], [member.full, member.key]);
+    });
+    [["つんた", "りおな"], ["ありえってぃ", "ありたん"], ["これれ", "これい"], ["ろく", "ろくちゃん"]]
+      .forEach((pair) => list.push(pair));
+    return list.sort((a, b) => b[0].length - a[0].length);
+  })();
+
+  // 話者。null＝主人公の心の声。プレイヤーの名前は入力前は「？？？」
+  // スタッフの名前プレートは、いったんプレイヤーと同じ色
+  function speakerOf(who) {
+    if (who && MEMBER_BY_KEY[who]) {
+      return MEMBER_BY_KEY[who];
+    }
+    if (who === "ライバルオタク") {
+      return { ...RIVAL_COLOR, key: who, full: who };
+    }
+    if (who === "スタッフ") {
+      return { ...STAFF_COLOR, key: who, full: who };
+    }
+    return { ...PLAYER_COLOR, key: "プレイヤー", full: state.playerName || "？？？" };
+  }
+
+  function escapeHtml(text) {
+    return text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
+  }
+
+  // 文章を色ごとの区切りに分ける
+  function richSegments(text, who) {
+    const speaker = speakerOf(who);
+    const light = `rgb(${speaker.rgb.split(",").map((value) => Math.round(Number(value) * 0.5 + 127.5)).join(", ")})`;
+    const segments = [];
+    let strong = false;
+
+    const emit = (part, forced) => {
+      let rest = part;
+      while (rest.length > 0) {
+        let hit = null;
+        let at = rest.length;
+        NAME_LIST.forEach((name) => {
+          const position = rest.indexOf(name[0]);
+          if (position !== -1 && position < at) {
+            at = position;
+            hit = name;
+          }
+        });
+        if (at > 0) {
+          segments.push({
+            text: rest.slice(0, at),
+            fill: forced ? forced.fill : (strong ? light : "#ffffff"),
+            deep: forced ? forced.deep : speaker.deep,
+            strong,
+          });
+        }
+        if (!hit) {
+          break;
+        }
+        const member = MEMBER_BY_KEY[hit[1]];
+        segments.push({ text: hit[0], fill: `rgb(${member.rgb})`, deep: member.deep, strong });
+        rest = rest.slice(at + hit[0].length);
+      }
+    };
+
+    text.split(/(\*\*|\{[+=!~-][^}]*\})/).forEach((token) => {
+      if (!token) {
+        return;
+      }
+      if (token === "**") {
+        strong = !strong;
+        return;
+      }
+      if (/^\{[+=!~-]/.test(token)) {
+        emit(token.slice(2, -1), token[1] === "+" ? UP_COLOR : token[1] === "=" ? SAME_COLOR : token[1] === "!" ? PINK_COLOR : token[1] === "~" ? SYSTEM_COLOR : DOWN_COLOR);
+        return;
+      }
+      emit(token, null);
+    });
+    return segments;
+  }
+
+  function plainLength(text) {
+    return text.replace(/\*\*/g, "").replace(/\{[+=!~-]([^}]*)\}/g, "$1").length;
+  }
+
+  // 区切りを HTML にする（limit 文字まで）
+  function segmentsToHtml(segments, limit = Infinity) {
+    let left = limit;
+    let html = "";
+    for (const segment of segments) {
+      if (left <= 0) {
+        break;
+      }
+      const text = segment.text.slice(0, left);
+      left -= text.length;
+      html += `<span style="color:${segment.fill};text-shadow:${outlineOf(segment.deep)};font-size:${segment.strong ? "1.15em" : "1em"}">${escapeHtml(text)}</span>`;
+    }
+    return html;
+  }
+
+  /* ========================================
+     セリフの表示
+     ・1文字ずつ表示（表示中のタップで全文、全文のあとのタップで次へ）
+     ・ステータス増減のメッセージ（status: true）は一度に表示し、下へ積み重ねる（最大3行）
+       1つ目＝中央、2つ目＝上へずれて中央、3つ目＝3段目に下から、4つ目以降＝全体が上へ
+     ・表示先は「メイン画面のセリフウィンドウ」か「プロローグ画面」
+     ======================================== */
+
+  const TYPE_INTERVAL_MS = 70;
+  const MAX_STACK_ROWS = 3;
+  const LOG_LIMIT = 40;
+
+  const line = {
+    view: "main", // main / prologue
+    current: null,
+    shown: 0,
+    total: 0,
+    timer: null,
+    resolve: null,
+    nextSeAt: 0, // 次に文字の音を鳴らす文字数
+    skipWait: null, // シナリオの "wait" 中にタップしたら待つのをやめる
+    stack: [],
+    stackCount: 0,
+  };
+
+  function lineElements() {
+    if (line.view === "prologue") {
+      return { body: $("[data-prologue-text]"), next: $("[data-prologue-next]"), win: null, plate: null };
+    }
+    return { body: $("[data-line-body]"), next: $("[data-line-next]"), win: $(".line-window"), plate: $("[data-line-plate]") };
+  }
+
+  // 文中の {name} などを置き換える
+  function fillText(text, vars = {}) {
+    return text.replace(/\{([A-Za-z]\w*)\}/g, (whole, key) => {
+      if (key in vars && key !== "pick") {
+        return String(vars[key]);
+      }
+      if (key in COMPUTED) {
+        return String(COMPUTED[key](vars));
+      }
+      if (!["name", "pick", "pickCall", "oshi"].includes(key)) {
+        return whole;
+      }
+      if (key === "name") {
+        return state.playerName || "";
+      }
+      if (key === "oshi") {
+        return state.oshi ?? "";
+      }
+      if (key === "pick") {
+        return vars.pick ?? "";
+      }
+      return callNameOf(vars.pick);
+    });
+  }
+
+  // セリフを1つ表示し、プレイヤーが次へ進めたら終わる
+  // item: { who: null（心の声）| メンバー名 | "プレイヤー" | "スタッフ", text, status, shutter }
+  function say(item) {
+    return new Promise((resolve) => {
+      line.resolve = resolve;
+      displayLine(item);
+    });
+  }
+
+  // 2人並び（オフイベ）の前後：基本はなっちゃんが手前、あやながしゃべっている間だけあやなを手前に。後ろのほうは明るさ50%（2026-12-04）
+  // 重なり順は要素の並び順で決める（後ろの要素が手前）
+  function updatePairFront(who) {
+    const ayana = $('[data-char="pair-ayana"]');
+    const nacchan = $('[data-char="pair-nacchan"]');
+    if (!ayana || !nacchan) {
+      return;
+    }
+    const ayanaFront = who === "あやな";
+    const isAyanaFront = Boolean(nacchan.compareDocumentPosition(ayana) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (ayanaFront !== isAyanaFront) {
+      (ayanaFront ? nacchan : ayana).after(ayanaFront ? ayana : nacchan);
+    }
+    // 後ろにいる（しゃべっていない）ほうは暗くする
+    ayana.classList.toggle("is-back", !ayanaFront);
+    nacchan.classList.toggle("is-back", ayanaFront);
+  }
+
+  function displayLine(item) {
+    clearInterval(line.timer);
+    updateSkipButton();
+    renderTurnPlan(); // イベントの最後でタイトルを消したあと、次のセリフが出たところでそのターンの予定を出す
+    line.current = item;
+    addToLog(item);
+    const els = lineElements();
+
+    setLineSpeaker(els, item.who);
+    updatePairFront(item.who);
+    // "center": true なら、名前プレートがあっても心の声と同じく上下中央に置く（SNSの投稿など）
+    els.win?.classList.toggle("is-center", Boolean(item.center));
+
+    // 増減メッセージは増減メッセージ同士だけ積み重ねる（心の声・セリフとは一緒に出さない）
+    if (item.status && !item.who && line.stack.length > 0 && line.stack.every((row) => row.status && !row.who)) {
+      line.stack.push(item);
+      line.stackCount += 1;
+    } else {
+      line.stack = [item];
+      line.stackCount = 1;
+    }
+    const count = line.stackCount;
+    const rows = line.stack.slice(-MAX_STACK_ROWS);
+    const pushClass = count === 2 || count >= 4 ? (count % 2 ? "push-a" : "push-b") : "";
+    const padding = count === 2 ? "1.7em" : "0";
+    els.body.innerHTML =
+      `<div class="line-rows ${pushClass}" style="padding-bottom:${padding}">` +
+      // 増減メッセージの1行目も、3行目と同じく下から出てくる（2行目・4行目以降は全体を押し上げる）
+      rows.map((_, index) => `<p class="line-row${(count === 3 || (count === 1 && item.status && !item.who)) && index === rows.length - 1 ? " row-in" : ""}"></p>`).join("") +
+      "</div>";
+    const rowElements = $$(".line-row", els.body);
+    rows.slice(0, -1).forEach((row, index) => {
+      rowElements[index].innerHTML = segmentsToHtml(richSegments(row.text, row.who));
+    });
+
+    line.total = plainLength(item.text);
+    line.shown = item.status || item.instant ? line.total : 0;
+    renderCurrentRow();
+    if (line.shown < line.total) {
+      playTypingSe();
+      line.timer = setInterval(() => {
+        line.shown += 1;
+        renderCurrentRow();
+        if (line.shown >= line.total) {
+          clearInterval(line.timer);
+        } else if (line.shown >= line.nextSeAt) {
+          playTypingSe();
+        }
+      }, TYPE_INTERVAL_MS);
+    }
+  }
+
+  // 文字の音：残りが4文字以下なら4文字用、8文字以下なら8文字用、それより長ければ12文字用を鳴らし、
+  // 12文字を超えるセリフは12文字ごとに続きの音を鳴らす
+  function playTypingSe() {
+    const rest = line.total - line.shown;
+    playSe(rest <= 4 ? SE.typing4 : rest <= 8 ? SE.typing8 : SE.typing12, { typing: true });
+    line.nextSeAt = line.shown + 12;
+  }
+
+  function stopTypingSe() {
+    try {
+      typingSource?.stop();
+    } catch (error) {
+      // すでに止まっている
+    }
+    typingSource = null;
+  }
+
+  // セリフウィンドウの話者（名前プレート・ウィンドウの色）。who が null なら心の声の見た目
+  function setLineSpeaker(els, who) {
+    if (!els.win) {
+      return;
+    }
+    const speaker = speakerOf(who);
+    els.win.style.setProperty("--line-win", windowColorOf(speaker.rgb));
+    els.win.style.setProperty("--line-plate", `rgb(${speaker.rgb})`);
+    els.win.style.setProperty("--ol", speaker.deep);
+    els.win.classList.toggle("has-plate", Boolean(who));
+    els.plate.hidden = !who;
+    els.plate.textContent = who ? speaker.full : "";
+  }
+
+  const CAMERA_SVG = '<svg class="line-shutter-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+
+  function renderCurrentRow() {
+    const els = lineElements();
+    const rows = $$(".line-row", els.body);
+    const last = rows[rows.length - 1];
+    last.innerHTML = (line.current.shutter ? CAMERA_SVG : "") +
+      segmentsToHtml(richSegments(line.current.text, line.current.who), line.shown);
+    // SVG 要素は .hidden が効かないので属性で切り替える
+    els.next.toggleAttribute("hidden", line.shown < line.total);
+  }
+
+  // タップ：表示中なら全文を出す。全文が出ていれば次へ
+  function tapLine() {
+    if (line.skipWait) {
+      line.skipWait();
+      return;
+    }
+    if (!line.current) {
+      return;
+    }
+    if (line.shown < line.total) {
+      // タップで全文を出したら、文字の音も止める
+      clearInterval(line.timer);
+      line.shown = line.total;
+      stopTypingSe();
+      renderCurrentRow();
+      return;
+    }
+    const resolve = line.resolve;
+    line.resolve = null;
+    line.current = null;
+    resolve?.();
+  }
+
+  // 積み重ねをやめ、次のセリフから新しく表示する
+  function clearStack() {
+    line.stack = [];
+    line.stackCount = 0;
+  }
+
+  // 表示中のセリフを打ち切る（タイトルへ戻る・ロードしたとき）
+  function resetLine() {
+    clearInterval(line.timer);
+    line.current = null;
+    line.resolve = null;
+    line.skipWait = null;
+    clearStack();
+    $(".line-tap").hidden = true;
+    stopTypingSe();
+    // 名前プレート・文字・ウィンドウの色も心の声の状態に戻す（前のゲームのものを残さない）
+    setLineSpeaker(lineElements(), null);
+    $("[data-line-body]").textContent = "";
+    $("[data-line-next]")?.setAttribute("hidden", "");
+    $("[data-prologue-text]").textContent = "";
+    $("[data-scene-image]").classList.toggle("is-on", false);
+    $("[data-scene-clock]").classList.remove("is-on", "is-midnight");
+    sceneBackground = null;
+    sceneBackgroundKey = null;
+  }
+
+  // メイン画面のセリフウィンドウで、心の声などを順に見せる（行動の結果など）
+  async function showLines(lines, onDone) {
+    const token = runToken;
+    line.view = "main";
+    clearStack();
+    showPanel("line");
+    $(".line-tap").hidden = false;
+    for (const item of lines) {
+      await say(item);
+      if (token !== runToken) {
+        return;
+      }
+    }
+    $(".line-tap").hidden = true;
+    if (onDone) {
+      onDone();
+    } else {
+      showPanel("action");
+    }
+  }
+
+  /* ========================================
+     ログ（ログボタンを押している間だけ表示）
+     ======================================== */
+
+  function addToLog(item) {
+    state.log.push({ who: item.who ?? null, text: item.text });
+    if (state.log.length > LOG_LIMIT) {
+      state.log.splice(0, state.log.length - LOG_LIMIT);
+    }
+  }
+
+  function showLog(button) {
+    const list = $("[data-log-list]");
+    list.innerHTML = state.log.map((entry) => {
+      const speaker = speakerOf(entry.who);
+      const text = segmentsToHtml(richSegments(entry.text, entry.who));
+      if (!entry.who) {
+        return `<div class="log-entry log-entry--thought"><p class="log-text">${text}</p></div>`;
+      }
+      return `<div class="log-entry"><span class="log-plate" style="background:rgb(${speaker.rgb});text-shadow:${outlineOf(speaker.deep)}">${escapeHtml(speaker.full)}</span><p class="log-text">${text}</p></div>`;
+    }).join("");
+    $(".log-window").classList.add("is-on");
+    toggle(".dim--log", true);
+    button.classList.add("is-pressed");
+  }
+
+  function hideLog() {
+    $(".log-window").classList.remove("is-on");
+    toggle(".dim--log", false);
+    $$("[data-log-button]").forEach((button) => button.classList.remove("is-pressed"));
+  }
+
+  /* ========================================
+     ターンの進行
+     ======================================== */
+
+  function isLastTurn() {
+    return state.turn >= TURNS.length - 1;
+  }
+
+  // ターンを1つ進め、時間の経過を心の声で伝えてから、ホームのセリフへ
+  function advanceTurn() {
+    // ターンの終わりの固定イベント（台湾どうする？・クラファンオフイベなど）。終わると、もう一度ここに来てターンが進む
+    const endEvent = pendingFixedEvent("end");
+    if (endEvent) {
+      state.eventsSeen.push(endEvent.scenario);
+      playScenario(endEvent.scenario, endEvent.vars?.() ?? {});
+      return;
+    }
+    if (isLastTurn()) {
+      // エンディングは第4段階で作る
+      showLines([{ who: null, text: "（ゲーム期間の最後のターンです。エンディングは第4段階で作ります）" }]);
+      return;
+    }
+    // ターンが変わったことは、シナリオ側（休むの最後の場面転換など）で表す
+    const before = dateLabel(state.turn);
+    checkpoint = null;
+    state.turn += 1;
+    state.today = {}; // その日の特典会の訪問回数はリセット
+    updateRampageOnTurn();
+    setSceneMode(false);
+    renderMain();
+    playDateChange(before, dateLabel(state.turn));
+    playHome();
+  }
+
+  /* ---------- 暴走モード ---------- */
+
+  const RAMPAGE_TURNS = 4;
+
+  // 台湾遠征に行かなかったときは、11月4週週末だけライブを選べない（次の週には持ち越さない）
+  function isLiveClosedByTaiwan() {
+    return state.flags?.taiwan === "skip" && dateLabel(state.turn) === "11月4週週末";
+  }
+
+  // ハロウィンウィーク（10月5週の平日・週末）
+  function isHalloweenWeek() {
+    return dateLabel(state.turn).startsWith("10月5週");
+  }
+
+  function isRampage() {
+    return (state.rampage ?? 0) > 0;
+  }
+
+  // ターンが進むたびに残りを減らし、なくなったら終わり（ドキドキ0）。MAXになっていたら、このターンから4ターン暴走
+  // 「次のターンから暴走」になっていたら、すぐに暴走を始める（このターンを1ターン目に数える）
+  function startRampageNow() {
+    if (!state.rampageNext) {
+      return;
+    }
+    state.rampageNext = false;
+    if (state.oshi === "なっちゃん") {
+      state.rampage = RAMPAGE_TURNS;
+      state.doki = STAT_LIMITS.doki.max;
+    }
+  }
+
+  function updateRampageOnTurn() {
+    if (isRampage()) {
+      state.rampage -= 1;
+      if (state.rampage === 0) {
+        state.doki = 0;
+      }
+    }
+    startRampageNow();
+  }
+
+  // 日付プレートの入れ替えアニメーション（古い日付が上に抜け、新しい日付が下から入る）
+  function playDateChange(before, after) {
+    const plate = $('[data-bind="date"]');
+    plate.classList.remove("is-changing");
+    void plate.offsetWidth; // 続けて呼ばれてもアニメーションを最初から再生する
+    plate.innerHTML = `<span class="date-old">${before}</span><span class="date-new">${after}</span>`;
+    plate.classList.add("is-changing");
+    plate.onanimationend = (event) => {
+      if (event.target === plate) {
+        plate.classList.remove("is-changing");
+        plate.textContent = after;
+      }
+    };
+  }
+
+  /* ========================================
+     シナリオ再生
+     data/scenarios/*.json を読み込み、steps を上から順に実行する。
+     使える命令は data/scenarios/README.md を参照
+     ======================================== */
+
+  const SCENARIO_DIR = "./data/scenarios/";
+
+  // 背景（シナリオの "bg" で指定する名前）。prologue-* はプロローグ用で暗めに表示する
+  // ※プロローグ用の背景画像は未提供のため、いまは既存の画像を暗くして仮に使っている
+  // 背景の dark：true＝半分の明るさ、数値＝その明るさ（0〜1）
+  function darkLevel(dark) {
+    return dark === true ? 0.5 : dark;
+  }
+
+  const BACKGROUNDS = {
+    "prologue-room": { src: "./assets/images/room.jpg", left: 0, width: 1500, dark: true },
+    "prologue-hall": { src: "./assets/images/stage.png", left: -42, width: 475, dark: true },
+    // ターンが変わるときの場面転換（仮）
+    "title-bg": { src: "./assets/images/title-bg.png", left: -42, width: 475 },
+    // 場面転換の背景
+    transition: { src: "./assets/images/夢見るオレンジの魔法馬車.png", left: -42, width: 475, dark: 0.5 }, // 暗く＝明るさ50%（2026-12-04）
+    // バイト先（横長の写真は高さ844に合わせ、真ん中を見せる）
+    delivery: { src: "./assets/images/デリバリー.jpg", left: -555, width: 1500 },
+    construction: { src: "./assets/images/工事現場.jpg", left: -555, width: 1500 },
+    stage: { src: "./assets/images/stage.png", left: -42, width: 475 },
+    // 部屋（room.jpg）のベッド・窓のあたり（休む）
+    "room-bed": { src: "./assets/images/room2.jpg", left: -586, width: 1500 },
+    // 休むの成功（しっかり休めた）：朝の部屋（room.jpg のベッドのあたり）
+    "room-morning": { src: "./assets/images/room.jpg", left: -586, width: 1500 },
+    // 休むの失敗（夜更かし）：夜の部屋
+    "room-night": { src: "./assets/images/room3.jpg", left: -586, width: 1500 },
+    "room-window": { src: "./assets/images/room.jpg", left: -977, width: 1500 },
+    // 特典会
+    stage2: { src: "./assets/images/stage2.png", left: -42, width: 475 },
+    // 誕生日当日の私服特典会（white-wall1.jpg）
+    "birthday-tokuten": { src: "./assets/images/white-wall1.jpg", left: -555, width: 1500 },
+    // プレゼントを買いに行く（推し活・誕生日当日の私服特典会）。右のクリスマスツリーが映らないように、エスカレーターのあたり
+    "shopping-mall": { src: "./assets/images/shopping-mall.jpg", left: -450, width: 1500 },
+    // 生誕祭（12月21日）：客席（stage.png を暗く）
+    "hall-seats": { src: "./assets/images/stage.png", left: -42, width: 475, dark: 0.55 },
+    // 帰り道（夜の駅前。クリスマスライブの最後）。駅の入口のあたり
+    "station-night": { src: "./assets/images/繁華街の駅前（夜）.jpg", left: -300, width: 1500 },
+    // 生誕祭の会場の前（夕方の駅前）
+    "station-evening": { src: "./assets/images/繁華街の駅前（夕方）.jpg", left: -300, width: 1500 },
+    // 台湾遠征（お食事会＝レストラン（日中）.jpg のテーブルのあたり。ライブ＝stage3.png、特典会は日本と同じ stage2.png）
+    // 台湾遠征の場面転換（空港。飛行機のあたりを見せる）
+    airport: { src: "./assets/images/airport5.jpg", left: -705, width: 1500, dark: 0.5 }, // 場面転換用なので暗く＝明るさ50%（2026-12-04）
+    "taiwan-dinner": { src: "./assets/images/レストラン（日中）.jpg", left: -586, width: 1500 },
+    "taiwan-live": { src: "./assets/images/stage3.png", left: -42, width: 475 },
+    "taiwan-tokuten": { src: "./assets/images/stage2.png", left: -42, width: 475 },
+    // クラファンオフイベ（12月4週週末の終わり）。会場は Island-kitchen1.jpg（2026-12-04）。会場へ向かう道は画像が届くまで仮
+    "offevent-road": { src: "./assets/images/繁華街の駅前（夕方）.jpg", left: -300, width: 1500 }, // 会場へ向かう道（仮）
+    "offevent-hall": { src: "./assets/images/Island-kitchen1.jpg", left: -586, width: 1500 }, // 会場内（調理・一対一の会話も。アイランドキッチンのあたり）
+    "offevent-dining": { src: "./assets/images/Island-kitchen1.jpg", left: 0, width: 1500 }, // 食事スペース（ダイニングテーブルのあたり）
+  };
+
+  // 立ち絵（シナリオの "show" / "hide" で指定する名前）
+  const CHARACTERS = {
+    nacchan: '[data-char="nacchan"]',
+    // クラファンオフイベの私服（なっちゃん＝nacchan-3.png、あやな＝ayana-2.png）
+    "nacchan-casual": '[data-char="nacchan-casual"]',
+    "ayana-casual": '[data-char="ayana-casual"]',
+    // オフイベで2人いっしょにいる場面（左になっちゃん・右にあやな。顔の大きさと頭の高さをそろえる。2026-12-04 承認）
+    pair: '[data-char="pair-ayana"], [data-char="pair-nacchan"]',
+    // SNSを見ている場面（クラファン関連のなっちゃんの投稿）
+    "sns-phone": '[data-char="sns-phone"]',
+  };
+
+  // 背景の上に重ねて中央に出す画像（シナリオの "image" で指定する名前）
+  const IMAGES = {
+    "title-logo": "./assets/images/title-logo.png",
+  };
+
+  // 「次は〇〇のとこに行ってみようかな。」などで使う呼び方
+  // いったんあだ名のまま。メンバーごとに変える場合はここに書く（例：りおな: "りおなちゃん"）
+  const CALL_NAMES = {};
+
+  function callNameOf(key) {
+    if (!key) {
+      return "";
+    }
+    return CALL_NAMES[key] ?? key;
+  }
+
+  const scenarioCache = new Map();
+  // シナリオを途中で打ち切るための番号（タイトルへ戻る・ロードで増やす）
+  let runToken = 0;
+  // プロローグ・特典会などの再生中（ホームのセリフは含まない）
+  let inStory = false;
+  // 再生中のシナリオ（スキップボタンを押せるか＝固定イベントかの判定）
+  let currentScenarioId = null;
+  // 固定イベントのスキップ中（その再生の runToken）。選択肢で止まる
+  let skipToken = 0;
+  // スキップで飛ばした場面転換があるか（最後に1回だけ場面転換をする）
+  let skippedTransition = false;
+  // スキップで最後に飛ばしたセリフ（選択肢で止まったとき、その1つ前のセリフとして表示する）
+  let skippedLine = null;
+  // スキップで止まったあと、選択肢の1つ前のセリフを表示している間（スキップボタンは押せない）
+  let showingSkippedLine = false;
+
+  function isSkipping() {
+    return skipToken !== 0 && skipToken === runToken;
+  }
+
+  // 固定イベントの再生中で、選択肢が出ておらず、スキップ中でなければ押せる
+  function updateSkipButton() {
+    const choiceOpen = !$("[data-choice-window]").hidden || !$("[data-name-popup]").hidden;
+    const disabled = !inStory || !FIXED_EVENT_IDS.has(currentScenarioId) || choiceOpen || isSkipping() || showingSkippedLine;
+    $$("[data-skip-button]").forEach((button) => {
+      button.disabled = disabled;
+    });
+  }
+
+  // スキップは選択肢（名前入力も）で止まる。飛ばした最後のセリフ（選択肢の1つ前）を表示してから選択肢を出す
+  // 選んだあと、もう一度スキップを押せる
+  async function stopSkipAtChoice() {
+    if (!isSkipping()) {
+      return;
+    }
+    skipToken = 0;
+    skippedTransition = false;
+    const item = skippedLine;
+    skippedLine = null;
+    if (item) {
+      clearStack();
+      showingSkippedLine = true;
+      try {
+        await say(item);
+      } finally {
+        showingSkippedLine = false;
+      }
+    }
+  }
+
+  // 「スキップする」：残りのセリフを飛ばす（増減メッセージは出す・選択肢で止まる・最後に場面転換）
+  function openSkipPopup(on) {
+    $("[data-skip-popup]").hidden = !on;
+    toggle(".dim--skip", on);
+  }
+
+  function startSkip() {
+    openSkipPopup(false);
+    if (!inStory || !FIXED_EVENT_IDS.has(currentScenarioId) || showingSkippedLine) {
+      return;
+    }
+    skipToken = runToken;
+    skippedTransition = false;
+    skippedLine = line.current && !line.current.status ? line.current : null;
+    updateSkipButton();
+    // 表示中のセリフ（文字送りの途中でも）を打ち切って次へ
+    if (line.skipWait) {
+      line.skipWait();
+      return;
+    }
+    clearInterval(line.timer);
+    stopTypingSe();
+    const resolve = line.resolve;
+    line.resolve = null;
+    line.current = null;
+    resolve?.();
+  }
+
+  async function loadScenario(id) {
+    if (!scenarioCache.has(id)) {
+      const response = await fetch(`${SCENARIO_DIR}${id}.json`, { cache: "no-cache" });
+      if (!response.ok) {
+        throw new Error(`シナリオが見つかりません: ${id}`);
+      }
+      scenarioCache.set(id, await response.json());
+    }
+    return scenarioCache.get(id);
+  }
+
+  // セーブで再開する位置（シナリオ単位）。シナリオが始まった時点のゲームデータと変数を持つ
+  // { id, vars, state, bg, entry（最初から＝null／親シナリオの続きのブロック名）, then（子シナリオのあと親の続き） }
+  let checkpoint = null;
+
+  const clone = (value) => JSON.parse(JSON.stringify(value));
+
+  function setCheckpoint(id, vars, options = {}) {
+    checkpoint = {
+      id,
+      vars: clone(vars),
+      state: clone(state),
+      bg: sceneBackgroundKey,
+      entry: options.entry ?? null,
+      then: options.then ?? null,
+    };
+  }
+
+  // options.entry：最初からではなく、このブロックから始める（セーブからの再開）
+  // options.then：最後まで行ったら、親シナリオのこのブロックを続ける（セーブからの再開）
+  async function playScenario(id, initialVars = {}, options = {}) {
+    const token = ++runToken;
+    currentScenarioId = id;
+    skipToken = 0;
+    skippedTransition = false;
+    let scenario;
+    try {
+      scenario = await loadScenario(id);
+    } catch (error) {
+      console.error(error);
+      showToast("シナリオを読み込めませんでした");
+      inStory = false;
+      if (currentScreen !== SCREEN.MAIN) {
+        await changeScreen(SCREEN.MAIN);
+      }
+      setSceneMode(false);
+      showPanel("action");
+      return;
+    }
+    if (token !== runToken) {
+      return;
+    }
+    // イベントタイトルは画面を切り替える前に出す（そのターンの予定（TODAY）が先に一瞬出ないように）
+    if (scenario.title) {
+      setEventTitle(scenario.title, scenario.titleColor ?? null);
+    }
+    const resumeBg = options.bg ? BACKGROUNDS[options.bg] : null;
+    await enterScenarioScreen(scenario.screen, resumeBg ?? firstBackgroundOf(scenario));
+    if (token !== runToken) {
+      return;
+    }
+    if (options.bg && scenario.screen !== "prologue") {
+      setBackground(options.bg, scenario.screen);
+    }
+    const context = { scenario, vars: { ...initialVars }, token, pending: [] };
+    // イベントタイトル（JSON の "title"）。最初から出し、シナリオの {"title": null} かシナリオの終わりで消す
+    setEventTitle(scenario.title ?? null, scenario.titleColor ?? null);
+    if (scenario.screen !== "home") {
+      setCheckpoint(id, context.vars, { entry: options.entry, then: options.then });
+    }
+    const steps = options.entry ? options.entry.map((name) => ({ call: name })) : scenario.steps;
+    let result = await runSteps(steps, context);
+    if (!result && options.then && token === runToken) {
+      // 子シナリオから再開したときは、終わったら親シナリオの続きへ
+      const parent = await loadScenario(options.then.id);
+      const parentContext = { ...context, scenario: parent };
+      setCheckpoint(parent.id, context.vars, { entry: options.then.blocks });
+      result = await runSteps(options.then.blocks.map((name) => ({ call: name })), parentContext);
+    }
+    if (!result && token === runToken && context.pending.length > 0) {
+      result = await flushChanges(context);
+    }
+    if (token !== runToken || result?.stop) {
+      return;
+    }
+    if (result?.next) {
+      playScenario(result.next);
+      return;
+    }
+    if (result?.cancel) {
+      // 選ぶのをやめた：何も変えずに、その行動の詳細ウィンドウへ戻る
+      inStory = false;
+      checkpoint = null;
+      resetLine();
+      setSceneMode(false);
+      renderMain();
+      showPanel(result.cancel);
+      return;
+    }
+    if (result?.go === "next-turn") {
+      // ターンを進める（「次の週になった。」などの後、ホームへ）
+      inStory = false;
+      advanceTurn();
+      return;
+    }
+    if (scenario.screen === "home") {
+      // ホームのセリフは、そのターンでは一度だけ
+      state.homeSeen = state.turn;
+      $(".line-tap").hidden = true;
+      showPanel("action");
+      return;
+    }
+    goHome();
+  }
+
+  // シナリオの最初の背景（セリフより前に "bg" があればそれ）。画面が見える前に用意して、別の背景が一瞬映らないようにする
+  function firstBackgroundOf(scenario) {
+    for (const step of scenario.steps ?? []) {
+      if ("bg" in step) {
+        return BACKGROUNDS[step.bg] ?? null;
+      }
+      if ("text" in step || "choose" in step || "input" in step || "shutter" in step) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  async function enterScenarioScreen(screen, firstBackground = null) {
+    clearStack();
+    if (screen === "prologue") {
+      inStory = true;
+      line.view = "prologue";
+      // プロローグの背景は元のまま（シナリオの "bg" でゆっくり現れる）。
+      // 余白は暗転中に下地の色だけにしておき、背景と同じタイミング・速さで現れるようにする
+      $$("[data-prologue-bg]").forEach((layer) => layer.classList.remove("is-on"));
+      $("[data-prologue-text]").textContent = "";
+      const prepare = () => setBackdrop(null, 0, SCREEN_BASE.prologue);
+      if (currentScreen !== SCREEN.PROLOGUE) {
+        await changeScreen(SCREEN.PROLOGUE, prepare);
+      } else {
+        prepare();
+      }
+      return;
+    }
+    line.view = "main";
+    // シナリオ表示の準備（暗転中に済ませ、ホーム画面が一瞬見えないようにする）
+    const prepare = () => {
+      // room＝部屋のままのイベント（休むなど）。途中でセーブできないようにする
+      inStory = screen === "scene" || screen === "room";
+      if (screen === "scene" && firstBackground) {
+        applySceneBackground(firstBackground);
+      }
+      setSceneMode(screen === "scene");
+      $("[data-line-body]").textContent = "";
+      showPanel("line");
+      $(".line-tap").hidden = false;
+    };
+    if (currentScreen !== SCREEN.MAIN) {
+      await changeScreen(SCREEN.MAIN, prepare);
+    } else {
+      prepare();
+    }
+  }
+
+  // シナリオが終わってホームへ戻る（ホームのセリフがまだなら表示）
+  function goHome() {
+    setEventTitle(null);
+    inStory = false;
+    checkpoint = null;
+    // ターンを使わずにホームへ戻るシナリオ（ターンの始めの固定イベントなど）でドキドキがMAXになったら、
+    // まだ行動していないこのターンから暴走する（生誕祭のファンサなど。2026-12-04）
+    startRampageNow();
+    setSceneMode(false);
+    $(".line-tap").hidden = true;
+    renderMain();
+    playHome();
+  }
+
+  // 固定イベント：そのターンの始めに、ホームのセリフの代わりに1回だけ再生する（ターンは消費しない）
+  // 固定イベント（ターンは消費しない。1回だけ）
+  // 書き方："シナリオ名"、または { scenario, at, oshi, flag }。1つのターンに複数あるときは配列で並べた順に起こる
+  //   at   ："start"＝ターンの始め（ホームのセリフの前。省略時）／"end"＝ターンの終わり（行動が終わり、次のターンに切り替わる前）
+  //          "end" のシナリオは最後を { "go": "next-turn" } にする（そこでターンが進む）
+  //   oshi ：最推しがその人のときだけ起こす
+  //   flag ：state.flags がその値のときだけ起こす
+  //   vars ：シナリオに渡す値を作る関数（イベントが始まるときに1回。途中セーブで再開しても同じ値）
+  const FIXED_EVENTS = {
+    "9月3週週末": "event_rival_1",
+    "9月4週平日": "event_cf_start",
+    "10月1週平日": "event_birthday_decided",
+    "10月2週平日": "event_offevent_notice",
+    "10月3週平日": "event_costume",
+    "10月3週週末": "event_rival_2",
+    "10月4週平日": "event_stage_deco",
+    "10月4週週末": "crowdfunding",
+    "10月5週平日": "event_halloween", // ハロウィンウィーク
+    "11月4週平日": [
+      { scenario: "event_christmas_talk", oshi: "なっちゃん" },
+      { scenario: "event_taiwan_choice", at: "end", vars: drawTaiwanCost }, // 台湾どうする？
+    ],
+    // 台湾遠征（「台湾どうする？」で行くを選んだときだけ。ターンを消費する）
+    "11月4週週末": { scenario: "event_taiwan", flag: { taiwan: "go" } },
+    // 誕生日当日の私服特典会（12月15日。最推しがなっちゃんのときだけ。ターン消費なし）
+    "12月3週平日": { scenario: "event_birthday", oshi: "なっちゃん", vars: () => drawBirthdayShop() },
+    // クリスマスにライブへ行かなかったとき（行動のあと、週末に進む前。クリスマスライブを見たときは起きない）
+    "12月4週平日": [
+      // 島田菜津美生誕祭2026（12月21日。ターンの始め。ターン消費なし。撮影可能タイムのファンサは始まるときに1回だけ抽選）
+      { scenario: "event_birthday_live", oshi: "なっちゃん", vars: () => ({ fansa: Math.random() < BIRTHDAY_FANSA_RATE }) },
+      // クリスマスにライブへ行かなかったとき（行動のあと、週末に進む前。クリスマスライブを見たときは起きない）
+      { scenario: "event_christmas_missed", at: "end", oshi: "なっちゃん", unless: "event_christmas" },
+    ],
+    // クラファンオフイベ（12月4週週末の行動のあと。クラファンで10万円以上支援したときだけ。最推しに関係なく）
+    "12月4週週末": { scenario: "event_offevent", at: "end", flag: { offevent: true } },
+  };
+
+  // 生誕祭のチケット（value＝シナリオの選択肢の値）と、撮影可能タイムのファンサの確率
+  const BIRTHDAY_TICKETS = { ss: 15000, camera: 10000, s: 6000, a: 1000 };
+  const BIRTHDAY_TICKET_NAMES = { ss: "SSチケット", camera: "カメラチケット", s: "Sチケット", a: "Aチケット" };
+  // 生誕祭の最後のステータス上昇：なっちゃんの5ステータスがチケットごとに上がる＋ドキドキ+20（2026-12-04）
+  const BIRTHDAY_LIVE_GAIN = { ss: 8, s: 5, a: 3 };
+  const BIRTHDAY_LIVE_DOKI = 20;
+  const BIRTHDAY_FANSA_RATE = 0.3;
+
+  // スキップボタンを押せるシナリオ：固定イベント＋プロローグ・初めての特典会
+  const FIXED_EVENT_IDS = new Set([
+    ...Object.values(FIXED_EVENTS).flatMap((entry) => [].concat(entry))
+      .map((entry) => (typeof entry === "string" ? entry : entry.scenario)),
+    "prologue",
+    "first_tokutenkai",
+    "event_christmas", // クリスマスライブ（ライブを選んだときに始まる。startLive）
+  ]);
+
+  // 台湾遠征代：100,000円に 0.8〜1.2 倍をかけて100円単位（表示額＝支払額）
+  const TAIWAN_COST_BASE = 100000;
+  function drawTaiwanCost() {
+    const cost = Math.round((TAIWAN_COST_BASE * (0.8 + Math.random() * 0.4)) / 100) * 100;
+    return { taiwanCost: cost, taiwanPay: -cost, taiwanPrice: formatPrice(cost) };
+  }
+
+  // このターンの、まだ見ていない固定イベント（at＝"start"／"end"）。条件に合うものの最初の1つ
+  function pendingFixedEvent(at) {
+    const entries = [].concat(FIXED_EVENTS[dateLabel(state.turn)] ?? []);
+    const flagOk = (flag) => !flag || Object.entries(flag).every(([key, value]) => state.flags?.[key] === value);
+    return entries
+      .map((entry) => (typeof entry === "string" ? { scenario: entry } : entry))
+      .find((entry) => (entry.at ?? "start") === at
+        && (!entry.oshi || entry.oshi === state.oshi)
+        && flagOk(entry.flag)
+        && (!entry.unless || !state.eventsSeen.includes(entry.unless)) // unless＝このイベントを見ていたら起きない
+        && !state.eventsSeen.includes(entry.scenario)) ?? null;
+  }
+
+  // color：タグの色（"rival"＝ライバルオタクのゴールド。省略でオレンジ）
+  // そのターンの予定（ステータスウィンドウの下・右から出るタグ。イベントタイトルと同じ形）
+  // color はタグの色（style.css の .turn-plan--〇〇）
+  const TURN_PLANS = {
+    "10月5週平日": { label: "ハロウィン", color: "halloween" },
+    "10月5週週末": { label: "ハロウィン", color: "halloween" },
+    "12月4週平日": { label: "クリスマス", color: "christmas" },
+  };
+
+  // 固定イベント中（イベントタイトルが出ている間）は出さない
+  function renderTurnPlan() {
+    const element = $("[data-turn-plan]");
+    const plan = TURN_PLANS[dateLabel(state.turn)] ?? null;
+    const label = plan?.label ?? "";
+    if (element.textContent !== label) {
+      element.textContent = label;
+    }
+    element.className = `turn-plan${plan ? ` turn-plan--${plan.color}` : ""}`;
+    // ターンの始めの固定イベントがこれから始まるときも出さない（イベントタイトルより先に一瞬出ないように）
+    element.hidden = !plan || !$("[data-event-title]").hidden || Boolean(pendingFixedEvent("start"));
+  }
+
+  // deferPlan：タイトルを消しても、そのターンの予定はすぐには出さない（次のセリフ・画面が出たときに出す）
+  function setEventTitle(title, color = null, deferPlan = false) {
+    const element = $("[data-event-title]");
+    element.textContent = title ?? "";
+    element.hidden = !title;
+    element.classList.toggle("event-title--rival", color === "rival");
+    if (!(deferPlan && !title)) {
+      renderTurnPlan();
+    }
+  }
+
+  function playHome() {
+    const event = pendingFixedEvent("start");
+    if (event) {
+      state.eventsSeen.push(event.scenario);
+      playScenario(event.scenario, event.vars?.() ?? {});
+      return;
+    }
+    if (state.homeSeen === state.turn) {
+      $(".line-tap").hidden = true;
+      showPanel("action");
+      return;
+    }
+    playScenario("home");
+  }
+
+  function setSceneMode(on) {
+    $(".screen--main").classList.toggle("is-scene", on);
+    if (!on) {
+      Object.values(CHARACTERS).forEach((selector) => $$(selector).forEach((char) => char.classList.remove("is-on")));
+      $("[data-scene-image]").classList.remove("is-on");
+      $("[data-scene-clock]").classList.remove("is-on", "is-midnight");
+      // 部屋に戻ったら、シナリオの背景は覚えておかない（セーブの再開で前の背景が出ないように）
+      sceneBackgroundKey = null;
+    }
+    updateMainBackdrop();
+  }
+
+  // メイン画面の背景（ホームは部屋、シナリオ中はその背景）を余白にも広げる
+  const ROOM_BACKGROUND = { src: "./assets/images/room.jpg", left: 0, width: 1500 };
+  let sceneBackground = null;
+  let sceneBackgroundKey = null; // セーブの再開用（シナリオの "bg" の名前）
+
+  function updateMainBackdrop() {
+    if (currentScreen !== SCREEN.MAIN) {
+      return;
+    }
+    const scene = $(".screen--main").classList.contains("is-scene");
+    setBackdrop(scene ? (sceneBackground ?? BACKGROUNDS.stage) : ROOM_BACKGROUND, 0, SCREEN_BASE.main);
+  }
+
+  async function runSteps(steps, context) {
+    for (const step of steps ?? []) {
+      if (context.token !== runToken) {
+        return { stop: true };
+      }
+      const result = await runStep(step, context);
+      if (result) {
+        return result;
+      }
+    }
+    return null;
+  }
+
+  // 1つの命令を実行する。次のシナリオへ進む・ホームへ戻るときは結果を返す
+  async function runStep(step, context) {
+    const { vars } = context;
+    // change 以外の命令の前に、たまっている増減を出す（その後の条件分岐も変わった値で判断する）
+    if (!("change" in step) && context.pending.length > 0) {
+      const stopped = await flushChanges(context);
+      if (stopped) {
+        return stopped;
+      }
+    }
+    if (step.text === "（場面転換）") {
+      if (isSkipping()) {
+        // スキップ中は飛ばし、最後（go / next）で1回だけ場面転換をする
+        skippedTransition = step.transitionBg ?? true; // 背景の指定があれば覚えておく
+        clearStack(); // 場面ごとの増減メッセージは積み重ねず、新しく出す
+        return null;
+      }
+      await playTransition(context, step.transitionBg);
+      return null;
+    }
+    if (isSkipping() && (("text" in step && !step.status) || "shutter" in step || "se" in step || ("wait" in step && !step.transition))) {
+      // スキップ中はセリフ・効果音・待ち時間を飛ばす（増減メッセージは flushChanges で出る）
+      if ("text" in step) {
+        skippedLine = { who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), center: Boolean(step.center) };
+      }
+      return null;
+    }
+    if ("text" in step) {
+      await say({ who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), status: Boolean(step.status), center: Boolean(step.center) });
+      return null;
+    }
+    if ("shutter" in step) {
+      const overlay = $("[data-shutter]");
+      overlay.hidden = false;
+      await say({ who: null, text: fillText(step.shutter, vars), instant: true, shutter: true });
+      overlay.hidden = true;
+      return null;
+    }
+    if ("bg" in step) {
+      setBackground(resolveValue(step.bg, context), context.scenario.screen);
+      return null;
+    }
+    if ("bgm" in step) {
+      playBgm(step.bgm);
+      return null;
+    }
+    if ("se" in step) {
+      playSe(step.se);
+      return null;
+    }
+    if ("show" in step || "hide" in step) {
+      const selector = CHARACTERS[step.show ?? step.hide];
+      if (!selector) {
+        console.warn(`立ち絵が見つかりません: ${step.show ?? step.hide}`);
+        return null;
+      }
+      $$(selector).forEach((char) => char.classList.toggle("is-on", "show" in step));
+      await wait(500);
+      return null;
+    }
+    if ("image" in step) {
+      // 背景の上に重ねて中央に出す。null で消す
+      const image = $("[data-scene-image]");
+      if (step.image === null) {
+        image.classList.remove("is-on");
+      } else if (IMAGES[step.image]) {
+        image.src = IMAGES[step.image];
+        image.classList.add("is-on");
+      } else {
+        console.warn(`画像が見つかりません: ${step.image}`);
+      }
+      return null;
+    }
+    if ("oshi" in step) {
+      // 最推しを決める・変える（ステータスウィンドウも同時に変わり「最推しが〇〇になった！」が出る）
+      const key = resolveValue(step.oshi, context);
+      if (MEMBER_BY_KEY[key] && key !== state.oshi) {
+        await announceOshi(key);
+      }
+      return context.token !== runToken ? { stop: true } : null;
+    }
+    if ("title" in step) {
+      // 固定イベントのタイトル（ステータスウィンドウの左下）。null で消す
+      setEventTitle(step.title, null, true); // イベントの最後（タイトルを消してすぐ場面転換）で前のターンの予定が一瞬出ないように
+      return null;
+    }
+    if ("wait" in step) {
+      // セリフウィンドウを心の声の見た目で空にして、指定した秒数だけ待つ
+      clearStack();
+      setLineSpeaker(lineElements(), null);
+      $("[data-line-body]").textContent = "";
+      $("[data-line-next]")?.setAttribute("hidden", "");
+      // タップしたらその時点で進む
+      await new Promise((resolve) => {
+        const timer = setTimeout(done, step.wait * 1000);
+        function done() {
+          clearTimeout(timer);
+          line.skipWait = null;
+          resolve();
+        }
+        line.skipWait = done;
+      });
+      return null;
+    }
+    if ("input" in step || "choose" in step) {
+      await stopSkipAtChoice();
+    }
+    if ("input" in step) {
+      await askName(step);
+      return null;
+    }
+    if ("choose" in step) {
+      // "member"＝8人から選ぶ／配列＝ネイビーの選択肢（"if" が成り立たないものは押せない）
+      // "$変数名" なら、渡された選択肢（配列、または変数から作る関数）を使う（プレゼントなど）
+      let options = step.choose;
+      if (typeof options === "string" && options.startsWith("$")) {
+        options = varOf(options.slice(1), context.vars);
+        options = typeof options === "function" ? options(context.vars) : options;
+      }
+      vars[step.into ?? "choice"] = Array.isArray(options)
+        ? await chooseOption(options, context)
+        : await chooseMember(Boolean(step.closable));
+      if (vars[step.into ?? "choice"] === null) {
+        // × で閉じた：シナリオをやめて、戻る先の詳細ウィンドウへ（ターンは進まない）
+        return { cancel: step.closable };
+      }
+      return null;
+    }
+    if ("if" in step) {
+      return runSteps(evalCondition(step.if, context) ? step.then : step.else, context);
+    }
+    if ("select" in step) {
+      const matched = step.select.find((option) => !option.when || evalCondition(option.when, context));
+      return matched ? runSteps(matched.do, context) : null;
+    }
+    if ("random" in step) {
+      // 重み（weight）の割合で1つを選んで実行する
+      // weight は数値、または "$変数名"（ライブの成功率など、渡された値）
+      const weightOf = (option) => Math.max(0, resolveAmount(option.weight ?? 0, context));
+      const total = step.random.reduce((sum, option) => sum + weightOf(option), 0);
+      let roll = Math.random() * total;
+      const picked = step.random.find((option) => weightOf(option) > 0 && (roll -= weightOf(option)) < 0) ??
+        [...step.random].reverse().find((option) => weightOf(option) > 0);
+      return picked ? runSteps(picked.do, context) : null;
+    }
+    if ("repeat" in step) {
+      for (let count = 1; count <= step.repeat; count += 1) {
+        vars[step.counter ?? "count"] = count;
+        const result = await runSteps(step.do, context);
+        if (result) {
+          return result;
+        }
+        if (step.until && evalCondition(step.until, context)) {
+          break;
+        }
+      }
+      return null;
+    }
+    if ("call" in step) {
+      const block = context.scenario.blocks?.[step.call];
+      if (!block) {
+        console.warn(`ブロックが見つかりません: ${step.call}`);
+        return null;
+      }
+      return runSteps(block, context);
+    }
+    if ("set" in step) {
+      Object.entries(step.set).forEach(([path, value]) => setValue(path, resolveValue(value, context), context));
+      renderMain();
+      return null;
+    }
+    if ("add" in step) {
+      Object.entries(step.add).forEach(([path, amount]) => addValue(path, amount, context));
+      renderMain();
+      // 特典会の回数で最推しが変わったら、その場で「最推しが〇〇になった！」
+      await announcePendingOshi();
+      return context.token !== runToken ? { stop: true } : null;
+    }
+    if ("change" in step) {
+      // 値の変更は、続けて書かれた change とまとめておき、次の命令の前に決まった順で出す（flushChanges）。
+      // "change": "$変数名" なら、渡された { 値: 量 } のまとまりを使う（ライブのチケット別の上昇など）
+      let changes = typeof step.change === "string" ? (varOf(step.change.slice(1), context.vars) ?? {}) : step.change;
+      if (typeof changes === "function") {
+        // 選んだメンバーで変わるもの（推し活など）は、その場で決める
+        changes = changes(context.vars);
+      }
+      Object.entries(changes).forEach(([path, value]) => {
+        context.pending.push({ path, amount: resolveAmount(value, context), thought: step.as === "thought" });
+      });
+      return null;
+    }
+    if ("flush" in step) {
+      // ここまでの増減メッセージを出し切る（続く change と別のまとまりにする）
+      return null;
+    }
+    if ("play" in step) {
+      // 別のシナリオを、画面を切り替えずにその場で続けて再生する（変数は共有。終わったら元のシナリオに戻る）
+      let sub;
+      try {
+        sub = await loadScenario(step.play);
+      } catch (error) {
+        console.error(error);
+        return null;
+      }
+      if (context.token !== runToken) {
+        return { stop: true };
+      }
+      // "resume": [ブロック名…] があれば、ここをセーブの再開位置にする（子シナリオの頭から。終わったら親のそのブロックの続き）
+      if (step.resume) {
+        setCheckpoint(sub.id, context.vars, { then: { id: context.scenario.id, blocks: step.resume } });
+      }
+      const result = await runSteps(sub.steps, { ...context, scenario: { ...sub, screen: context.scenario.screen } });
+      if (step.resume && !result && context.token === runToken) {
+        setCheckpoint(context.scenario.id, context.vars, { entry: step.resume });
+      }
+      return result;
+    }
+    if (("next" in step || "go" in step) && isSkipping() && skippedTransition) {
+      const background = typeof skippedTransition === "string" ? skippedTransition : undefined;
+      skippedTransition = false;
+      await playTransition(context, background);
+      if (context.token !== runToken) {
+        return { stop: true };
+      }
+    }
+    if ("next" in step) {
+      return { next: step.next };
+    }
+    if ("go" in step) {
+      return { go: step.go };
+    }
+    console.warn("対応していない命令です", step);
+    return null;
+  }
+
+  // 増減メッセージの順番（ルール）：お金→体力→好感度→知名度→パフォ→自信→モチベ→ドキドキ
+  const CHANGE_ORDER = ["money", "hp", "好感度", "知名度", "パフォーマンス", "自信", "モチベーション", "doki", "tokuten"];
+
+  function changeRank(parts) {
+    const key = parts[0] === "likes" ? "好感度" : parts[0] === "natsu" ? parts[1] : parts[0];
+    const rank = CHANGE_ORDER.indexOf(key);
+    return rank === -1 ? CHANGE_ORDER.length : rank;
+  }
+
+  let oshiChangedTo = null; // 特典会の回数で最推しが変わったとき、その名前（flushChanges の最後で知らせる）
+
+  // たまっている値の変更を、決まった順に反映してメッセージを出す（変わらなかったときは出さない）。
+  // ふだんは増減メッセージ（一度に表示・積み重ね）。"as": "thought" なら心の声として出す
+  async function flushChanges(context) {
+    const list = context.pending
+      .map((entry, index) => ({ ...entry, index, parts: pathParts(entry.path, context) }))
+      .sort((a, b) => changeRank(a.parts) - changeRank(b.parts) || a.index - b.index);
+    context.pending.length = 0; // 呼び出したシナリオ（"play"）と同じ配列を使うので、作り直さずに空にする
+    for (const entry of list) {
+      const { parts } = entry;
+      let { amount } = entry;
+      if (parts[0] === "doki" && (state.oshi !== "なっちゃん" || isRampage())) {
+        // ドキドキは最推しがなっちゃんのときだけ動く。暴走中は100のまま
+        continue;
+      }
+      if (parts[0] === "doki" && amount > 0 && isHalloweenWeek()) {
+        amount *= 2; // ハロウィンウィーク（10月5週）はドキドキの上昇が2倍
+      }
+      if (parts[0] === "natsu" && amount > 0 && isRampage()) {
+        amount *= 2; // 暴走中は、なっちゃんのステータスの上昇が2倍
+      }
+      const actual = addValue(entry.path, amount, context);
+      let message = actual !== 0 ? changeMessage(parts, actual) : null;
+      if (actual === 0 && amount > 0 && parts[0] === "hp") {
+        // 体力が満タンで回復しなかったとき
+        message = "{=体力はもう満タンだ。}";
+      }
+      if (message) {
+        if (actual === 0) {
+          playSe(SE.same);
+        } else if (parts[0] === "items" || parts[0] === "flags") {
+          playSe(SE.item);
+        } else {
+          playSe(parts[0] === "money" ? SE.money
+            : parts[0] === "hp" && actual > 0 ? SE.heal
+            : parts[0] === "doki" && actual > 0 ? SE.dokiUp
+            : actual > 0 ? SE.up : SE.down);
+        }
+        await say({ who: null, text: message, status: !entry.thought });
+        if (parts[0] === "doki" && actual > 0 && state.doki >= STAT_LIMITS.doki.max && !state.rampageNext) {
+          // ドキドキMAX：次のターンから暴走
+          state.rampageNext = true;
+          playSe(SE.dokiMax);
+          await say({ who: null, text: "{!なっちゃんのことで頭がいっぱいになった！}", status: !entry.thought });
+        }
+      }
+      if (context.token !== runToken) {
+        return { stop: true };
+      }
+    }
+    if (oshiChangedTo) {
+      await announcePendingOshi();
+      if (context.token !== runToken) {
+        return { stop: true };
+      }
+    }
+    return null;
+  }
+
+  // "$pick" のように $ で始まる値は、シナリオ内の変数に置き換える
+  function resolveValue(value, context) {
+    return typeof value === "string" && value.startsWith("$") ? context.vars[value.slice(1)] : value;
+  }
+
+  function pathParts(path, context) {
+    return path.split(".").map((part) => resolveValue(part, context));
+  }
+
+  // 条件：{ "is": { 名前: 値 } }／{ "turn": "12月3週平日" }／{ "not": 条件 }
+  function evalCondition(condition, context) {
+    const valueOf = (key) => {
+      const raw = rawValueOf(key);
+      // 渡された関数（例：hasPresent）は、その場で値を出す
+      return typeof raw === "function" ? raw(context.vars) : raw;
+    };
+    const rawValueOf = (key) => {
+      if (key in context.vars || key in COMPUTED) {
+        return varOf(key, context.vars);
+      }
+      const [head, ...rest] = pathParts(key, context);
+      const table = head in context.vars || head in COMPUTED ? varOf(head, context.vars) : null;
+      if (rest.length > 0 && table && typeof table === "object") {
+        // 渡された表（例："presentFor.$gift"）
+        return rest.reduce((value, part) => (value == null ? undefined : value[part]), table);
+      }
+      return readPath(key, context);
+    };
+    if (condition.is) {
+      // 値が配列なら「どれか1つと等しい」。回数など未設定（undefined）の値は 0 として比べる
+      const ok = Object.entries(condition.is).every(([key, value]) => {
+        let actual = valueOf(key);
+        const expected = resolveValue(value, context);
+        if (Array.isArray(expected)) {
+          return expected.includes(actual);
+        }
+        if (actual === undefined && typeof expected === "number") {
+          actual = 0;
+        }
+        return actual === expected;
+      });
+      if (!ok) {
+        return false;
+      }
+    }
+    if (condition.atLeast) {
+      // { "atLeast": { "money": 2000 } }＝その値以上（"$変数名" も使える）
+      const ok = Object.entries(condition.atLeast).every(([key, value]) => (valueOf(key) ?? 0) >= resolveAmount(value, context));
+      if (!ok) {
+        return false;
+      }
+    }
+    if (condition.never) {
+      return false;
+    }
+    if (condition.has) {
+      // { "has": { "gifted.$pick": "$gift" } }＝その一覧に入っている
+      const ok = Object.entries(condition.has).every(([key, value]) => {
+        const list = valueOf(key);
+        return Array.isArray(list) && list.includes(resolveValue(value, context));
+      });
+      if (!ok) {
+        return false;
+      }
+    }
+    if (condition.turn && dateLabel(state.turn) !== condition.turn) {
+      return false;
+    }
+    if (condition.not && evalCondition(condition.not, context)) {
+      return false;
+    }
+    return true;
+  }
+
+  function readPath(path, context) {
+    return pathParts(path, context).reduce((value, key) => (value == null ? undefined : value[key]), state);
+  }
+
+  // "vars.名前" はシナリオ内の変数、それ以外はゲームデータ（例："oshi"）
+  function setValue(path, value, context) {
+    const parts = pathParts(path, context);
+    if (parts[0] === "vars") {
+      context.vars[parts[1]] = value;
+      return;
+    }
+    let target = state;
+    parts.slice(0, -1).forEach((key) => {
+      target[key] ??= {};
+      target = target[key];
+    });
+    target[parts[parts.length - 1]] = value;
+  }
+
+  // 値を増やす。上限・下限は仕様に合わせる。実際に変わった量を返す
+  function addValue(path, amount, context) {
+    const parts = pathParts(path, context);
+    if (parts.length === 1 && parts[0] in STAT_LIMITS) {
+      return changeStat(parts[0], amount);
+    }
+    const clampAdd = (table, key, max) => {
+      const from = table[key] ?? 0;
+      table[key] = Math.max(0, Math.min(max, from + amount));
+      return table[key] - from;
+    };
+    if (parts[0] === "natsu" && parts[1]) {
+      return clampAdd(state.natsu, parts[1], NATSU_STAT_MAX);
+    }
+    if (parts[0] === "likes" && parts[1]) {
+      return clampAdd(state.likes, parts[1], OTHER_LIKE_MAX);
+    }
+    if (parts[0] === "tokuten" && parts[1]) {
+      const actual = clampAdd(state.tokuten, parts[1], Infinity);
+      oshiChangedTo = updateOshiByTokuten() ?? oshiChangedTo;
+      return actual;
+    }
+    if (parts[0] === "today" && parts[1]) {
+      state.today ??= {};
+      return clampAdd(state.today, parts[1], Infinity);
+    }
+    if (parts[0] === "flags" && parts[1]) {
+      // イベントで得たもの。初めて得たときだけ 1 を返す（メッセージが出る）
+      state.flags ??= {};
+      if (state.flags[parts[1]]) {
+        return 0;
+      }
+      state.flags[parts[1]] = true;
+      return 1;
+    }
+    if (parts[0] === "items" && parts[1]) {
+      // 持ち物（プレゼント）。0個になったら一覧から消す
+      let item = state.items.find((entry) => entry.name === parts[1]);
+      if (!item) {
+        item = { name: parts[1], count: 0 };
+        state.items.push(item);
+      }
+      const from = item.count;
+      item.count = Math.max(0, from + amount);
+      state.items = state.items.filter((entry) => entry.count > 0);
+      return item.count - from;
+    }
+    if (parts[0] === "gifted" && parts[1] && parts[2]) {
+      // そのメンバーに渡したプレゼントとして記録する（メッセージは出さない）
+      state.gifted ??= {};
+      state.gifted[parts[1]] ??= [];
+      if (!state.gifted[parts[1]].includes(parts[2])) {
+        state.gifted[parts[1]].push(parts[2]);
+      }
+      return 0;
+    }
+    console.warn(`増やせない値です: ${path}`);
+    return 0;
+  }
+
+  // 量の指定：数値、または { "random": { "80": 70, "100": 15, "50": 15 } }（量: 確率の重み）
+  function resolveAmount(value, context) {
+    if (typeof value === "number") {
+      return value;
+    }
+    if (typeof value === "string" && value.startsWith("$")) {
+      return Number(varOf(value.slice(1), context?.vars ?? {})) || 0;
+    }
+    const table = Object.entries(value?.random ?? {}).map(([amount, weight]) => [Number(amount), Number(weight)]);
+    const total = table.reduce((sum, [, weight]) => sum + weight, 0);
+    let roll = Math.random() * total;
+    for (const [amount, weight] of table) {
+      roll -= weight;
+      if (roll < 0) {
+        return amount;
+      }
+    }
+    return table.length ? table[table.length - 1][0] : 0;
+  }
+
+  // 最推しの判定：特典会の参加回数が、いまの最推しより1回以上多いメンバーに移る（同じ回数なら今のまま）
+  // 変わったら新しい最推しを返す（変わらなければ null）
+  function updateOshiByTokuten() {
+    const countOf = (key) => state.tokuten[key] ?? 0;
+    let best = state.oshi;
+    MEMBERS.forEach((member) => {
+      if (countOf(member.key) > countOf(best)) {
+        best = member.key;
+      }
+    });
+    // ここでは変えず、知らせるとき（announceOshi）に変える
+    return best === state.oshi ? null : best;
+  }
+
+  // 最推しが変わったとき：ステータスウィンドウを変えて「最推しが〇〇になった！」（増減メッセージ）
+  // 初めて決まるときは「決まった！」と、決まり方の注釈も出す
+  async function announceOshi(key, thought = false) {
+    const first = !state.oshi;
+    state.oshi = key;
+    renderMain();
+    playSe(SE.item);
+    await say({ who: null, text: first ? `{=最推しが${key}に決まった！}` : `{=最推しが${key}になった！}`, status: !thought });
+    if (first) {
+      playSe(SE.same);
+      // 増減メッセージではなく、システムメッセージ（心の声と同じ出し方・薄い緑）
+      await say({ who: null, text: "{~※最推しは特典会に行った回数で決定します。}" });
+    }
+  }
+
+  // 特典会の回数で最推しが変わっていたら知らせる（change・add のあと）
+  async function announcePendingOshi() {
+    if (!oshiChangedTo) {
+      return;
+    }
+    const key = oshiChangedTo;
+    oshiChangedTo = null;
+    if (key !== state.oshi) {
+      await announceOshi(key);
+    }
+  }
+
+  // 増減メッセージでは長い名前を短くする（1行に収めるため。いったん）
+  const STAT_SHORT_NAMES = { パフォーマンス: "パフォ", モチベーション: "モチベ" };
+
+  // "change" で出す決まった文言（{+…} は水色、{-…} は赤）
+  function changeMessage(parts, actual) {
+    const n = Math.abs(actual);
+    const up = actual > 0;
+    if (parts[0] === "flags") {
+      return {
+        offevent: "{=オフイベに参加できることになった！}",
+        rival: "{=ライバルオタクと知り合った！}",
+        rivalFriend: "{=ライバルオタクと交流を深めた（？）}",
+      }[parts[1]] ?? null;
+    }
+    if (parts[0] === "items") {
+      // プレゼントの出し入れは黄色
+      return up ? `{=${parts[1]}を手に入れた！}` : `{=${parts[1]}を手放した！}`;
+    }
+    let body;
+    if (parts[0] === "hp") {
+      body = up ? `体力が${n}回復した！` : `体力が${n}減った！`;
+    } else if (parts[0] === "doki") {
+      body = up ? `なっちゃんのドキドキが${n}上がった！` : `なっちゃんのドキドキが${n}下がった！`;
+    } else if (parts[0] === "money") {
+      body = up ? `所持金が${formatYen(n)}増えた！` : `所持金が${formatYen(n)}減った！`;
+    } else if (parts[0] === "natsu") {
+      body = `なっちゃんの${STAT_SHORT_NAMES[parts[1]] ?? parts[1]}が${n}${up ? "上がった" : "下がった"}！`;
+    } else if (parts[0] === "likes") {
+      body = `${parts[1]}の好感度が${n}${up ? "上がった" : "下がった"}！`;
+    } else if (parts[0] === "tokuten") {
+      // 特典会の回数は内部で持つだけで、メッセージは出さない（最推しが変わったときは「最推しが〇〇になった！」が出る）
+      return null;
+    } else {
+      return null;
+    }
+    if (parts[0] === "doki" && up) {
+      return `{!${body}}`; // ドキドキが上がったときはピンク（下がったときはほかと同じ赤）
+    }
+    return up ? `{+${body}}` : `{-${body}}`;
+  }
+
+  // シナリオ中の背景の画像・位置・幅をそろえる
+  function applySceneBackground(background) {
+    sceneBackground = background;
+    sceneBackgroundKey = Object.keys(BACKGROUNDS).find((key) => BACKGROUNDS[key] === background) ?? null;
+    const img = $(".main-bg--stage");
+    img.src = background.src;
+    img.style.left = `${background.left}px`;
+    img.style.width = `${background.width}px`;
+    img.style.filter = background.dark ? `brightness(${darkLevel(background.dark)})` : ""; // dark：暗くする（場面転換・生誕祭の客席など）
+  }
+
+  function setBackground(key, screen) {
+    const background = BACKGROUNDS[key];
+    if (!background) {
+      console.warn(`背景が見つかりません: ${key}`);
+      return;
+    }
+    if (screen === "prologue") {
+      // 2枚の層を交互に使い、ゆっくり切り替える
+      const layers = $$("[data-prologue-bg]");
+      const next = layers.find((layer) => !layer.classList.contains("is-on")) ?? layers[0];
+      next.innerHTML = `<img src="${background.src}" alt="" style="left:${background.left}px;width:${background.width}px;${background.dark ? `filter:brightness(${darkLevel(background.dark)})` : ""}">`;
+      layers.forEach((layer) => layer.classList.toggle("is-on", layer === next));
+      // プロローグの背景と同じ 1.6 秒でゆっくり切り替える
+      setBackdrop(background, 1.6, SCREEN_BASE.prologue);
+      return;
+    }
+    applySceneBackground(background);
+    // 部屋のままのイベント（room）でも、背景を指定したらその背景に切り替える
+    $(".screen--main").classList.add("is-scene");
+    updateMainBackdrop();
+  }
+
+  /* ---------- 場面転換（シナリオの "（場面転換）"） ---------- */
+
+  // 効果音・背景 title-bg・中央にロゴを重ねて待つ（タップで進む）。終わったら元の背景に戻す（いったん仮の演出）
+  // background：この場面転換だけの背景（"（場面転換）" の行の "transitionBg"）
+  const TRANSITION_SECONDS = 1; // 場面転換の長さ（11時59分 0.5秒＋0時 0.5秒。2026-12-04 2秒から変更）
+  const TRANSITION_CLOCK_MS = 500; // 場面転換の時計が11時59分から0時に変わるまで
+  // 最初の場面転換で時計の画像が遅れて出ないように、先に読み込んでおく
+  new Image().src = "./assets/images/シンデレラの魔法時計三変化.png";
+
+  async function playTransition(context, background) {
+    const screen = $(".screen--main");
+    const before = { scene: screen.classList.contains("is-scene"), background: sceneBackground };
+    playSe("シーン切り替え1");
+    // 場面転換の間は立ち絵を隠し、終わったら元に戻す
+    const shownChars = $$(".scene-char.is-on");
+    shownChars.forEach((char) => char.classList.toggle("is-on", false));
+    // シナリオの "transitionBg" があればその背景（台湾遠征＝空港）。なければ共通の背景
+    setBackground(background ?? context.scenario.transitionBg ?? "transition", context.scenario.screen);
+    // 真ん中に魔法時計（11時59分 → 0.5秒後に0時）
+    const clock = $("[data-scene-clock]");
+    clock.classList.remove("is-midnight");
+    clock.classList.add("is-on");
+    const midnight = setTimeout(() => clock.classList.add("is-midnight"), TRANSITION_CLOCK_MS);
+    await runStep({ wait: TRANSITION_SECONDS, transition: true }, context); // スキップ中でも場面転換の待ちは飛ばさない
+    clearTimeout(midnight);
+    clock.classList.remove("is-on", "is-midnight");
+    if (before.background) {
+      applySceneBackground(before.background);
+    } else {
+      sceneBackgroundKey = null;
+    }
+    sceneBackground = before.background;
+    screen.classList.toggle("is-scene", before.scene);
+    updateMainBackdrop();
+    shownChars.forEach((char) => char.classList.toggle("is-on", true));
+  }
+
+  /* ---------- バイト ---------- */
+
+  // 報酬（平日・土日）と体力の消費量
+  const BAITO = {
+    food: { name: "フードデリバリー", weekday: 6000, weekend: 3000, hp: 10, bg: "delivery", thanks: "ありがとうございました！" },
+    event: { name: "イベントスタッフ", weekday: 20000, weekend: 10000, hp: 25, bg: "stage", thanks: "お疲れさまでした！" },
+    site: { name: "現場作業スタッフ", weekday: 40000, weekend: 20000, hp: 45, bg: "construction", thanks: "お疲れさまでした！" },
+  };
+
+  // 選んだバイトの金額を計算して、バイトのシナリオ（data/scenarios/baito.json）に渡す
+  function startBaito(kind) {
+    const job = BAITO[kind];
+    const pay = isWeekday() ? job.weekday : job.weekend;
+    playScenario("baito", {
+      kind,
+      job: job.name,
+      bg: job.bg, // バイト先の背景
+      thanks: job.thanks, // バイトの終わりのあいさつ
+      tired: state.hp < job.hp, // 体力が足りない（それでもバイトはできる）
+      pay, // 通常成功 100%
+      payGreat: Math.round(pay * 1.3), // 大成功 130%
+      payBad: Math.round(pay * 0.7), // 失敗 70%
+      payTired: Math.round(pay * 0.5), // 体力不足 50%
+      hpCost: -job.hp,
+    });
+  }
+
+  /* ---------- ライブ ---------- */
+
+  // チケット代（ランク①〜④）。ランクは 25%／40%／25%／10%、価格には 0.8〜1.2 倍をかけて100円単位にする
+  const LIVE_PRICES = { front: [3000, 4500, 7000, 10000], general: [0, 1000, 2000, 3000] };
+  const LIVE_RANK_WEIGHTS = [25, 40, 25, 10];
+  const LIVE_HP_COST = 20;
+
+  // 最推しがなっちゃんのときの上昇（ランク①〜④）
+  const LIVE_NATSU_GAIN = {
+    front: [
+      { パフォーマンス: 1, 自信: 1, モチベーション: 1 },
+      { パフォーマンス: 1, 自信: 1, モチベーション: 1, 知名度: 1 },
+      { パフォーマンス: 1, 自信: 1, モチベーション: 1, 知名度: 2 },
+      { パフォーマンス: 1, 自信: 2, モチベーション: 1, 知名度: 2 },
+    ],
+    general: [
+      { パフォーマンス: 1 },
+      { パフォーマンス: 1, 知名度: 1 },
+      { パフォーマンス: 1, 知名度: 2 },
+      { パフォーマンス: 1, 自信: 1, 知名度: 2 },
+    ],
+  };
+  // 最推しがなっちゃん以外のときの、最推しの好感度の上昇（ランク①〜④）
+  const LIVE_OTHER_GAIN = { front: [3, 4, 5, 6], general: [1, 2, 3, 4] };
+
+  let liveTicket = null;
+
+  function drawLiveTicket() {
+    const total = LIVE_RANK_WEIGHTS.reduce((sum, weight) => sum + weight, 0);
+    let roll = Math.random() * total;
+    const rank = LIVE_RANK_WEIGHTS.findIndex((weight) => (roll -= weight) < 0);
+    const priceOf = (base) => Math.round((base * (0.8 + Math.random() * 0.4)) / 100) * 100;
+    liveTicket = {
+      rank: rank === -1 ? LIVE_RANK_WEIGHTS.length - 1 : rank,
+      front: 0,
+      general: 0,
+    };
+    liveTicket.front = priceOf(LIVE_PRICES.front[liveTicket.rank]);
+    liveTicket.general = priceOf(LIVE_PRICES.general[liveTicket.rank]);
+    renderLiveTicket();
+  }
+
+  // 表示する額と払う額は同じ。所持金が足りないチケットは押せない
+  function renderLiveTicket() {
+    if (!liveTicket) {
+      return;
+    }
+    ["front", "general"].forEach((type) => {
+      setText(`price-${type}`, formatPrice(liveTicket[type]));
+      $(`[data-choice="live-${type}"]`).disabled = isRampage()
+        ? type === "general"
+        : state.money < liveTicket[type];
+    });
+  }
+
+  const CHRISTMAS_LIVE_TURN = "12月4週平日";
+
+  function startLive(type) {
+    const ticket = liveTicket;
+    if (!ticket || (isRampage() ? type !== "front" : state.money < ticket[type])) {
+      return;
+    }
+    const natsu = state.oshi === "なっちゃん";
+    // クリスマス当日（12月25日＝12月4週平日）、最推しがなっちゃんならクリスマスライブ（通常のライブ・特典会の代わり。暴走中・体力0でもこちら。変わるのはチケット代だけ）
+    if (natsu && dateLabel(state.turn) === CHRISTMAS_LIVE_TURN && !state.eventsSeen.includes("event_christmas")) {
+      liveTicket = null;
+      state.eventsSeen.push("event_christmas");
+      playScenario("event_christmas", {
+        ticket: type === "front" ? "前方" : "一般",
+        price: -ticket[type],
+      });
+      return;
+    }
+    const vars = {
+      ticket: type === "front" ? "前方" : "一般",
+      price: -ticket[type],
+      natsu,
+      hpCost: -LIVE_HP_COST,
+    };
+    if (natsu) {
+      const gain = LIVE_NATSU_GAIN[type][ticket.rank];
+      const toPaths = (table) => Object.fromEntries(Object.entries(table).map(([key, amount]) => [`natsu.${key}`, amount]));
+      // 成功はチケットの上昇＋パフォーマンス・自信・モチベーション各+1（同じ項目はまとめて1行で出す）
+      const success = { ...gain };
+      ["パフォーマンス", "自信", "モチベーション"].forEach((key) => {
+        success[key] = (success[key] ?? 0) + 1;
+      });
+      const successRate = Math.min(100, (state.natsu["パフォーマンス"] ?? 0) * 0.8);
+      Object.assign(vars, {
+        gain: toPaths(gain),
+        gainSuccess: toPaths(success),
+        lossFail: { "natsu.パフォーマンス": -1, "natsu.自信": -1, "natsu.モチベーション": -1 },
+        successRate,
+        failRate: 5,
+        normalRate: Math.max(0, 100 - successRate - 5),
+      });
+    } else {
+      vars.gain = { [`likes.${state.oshi}`]: LIVE_OTHER_GAIN[type][ticket.rank] };
+    }
+    liveTicket = null;
+    playScenario("live", vars);
+  }
+
+  /* ---------- 推し活（SNS投稿・動画投稿・ファンレター） ---------- */
+
+  // 体力の消費量と、結果（normal 通常80%／great 成功10%／bad 失敗10%）ごとのなっちゃんの上昇。
+  // なっちゃん以外を選んだときは、上がる値を全部足して、そのメンバーの好感度にする
+  const OSHI_ACTIONS = {
+    "oshi-sns": {
+      scenario: "sns",
+      hp: 5,
+      gain: { normal: { 知名度: 2, 好感度: 1 }, great: { 知名度: 3, 好感度: 1 }, bad: { 知名度: 1, 好感度: 1 } },
+    },
+    "oshi-video": {
+      scenario: "video",
+      hp: 15,
+      gain: { normal: { 知名度: 4, 好感度: 2 }, great: { 知名度: 6, 好感度: 2 }, bad: { 知名度: 2, 好感度: 2 } },
+    },
+    "oshi-letter": {
+      scenario: "letter",
+      hp: 5,
+      gain: {
+        normal: { 自信: 1, モチベーション: 1, 好感度: 1 },
+        great: { 自信: 2, モチベーション: 1, 好感度: 1 },
+        bad: { 自信: 0, モチベーション: 1, 好感度: 1 },
+      },
+    },
+  };
+
+  /* ---------- プレゼント（推し活で買い、特典会で渡す） ---------- */
+
+  // 名前・値段・だれ向けか・渡したときの好感度（なっちゃん向けは物ごとに違う。ほかの7人は専用 +8／それ以外 +5）
+  const PRESENTS = [
+    { name: "劇場版 魔法少女まどか☆マギカ ウエハース", price: 176, for: "これい" },
+    { name: "イナズマイレブン クリアカードコレクションガム（1パック）", price: 220, for: "あやな" },
+    { name: "UHA味覚糖 グミだま（55g）", price: 214, for: "さおち" },
+    { name: "KANEBO クリーム イン デイⅡ（40g）", price: 9350, for: "えむる" },
+    { name: "福井銘菓 羽二重餅（8個入り）", price: 1150, for: "りおな" },
+    { name: "ふわふわパンダのぬいぐるみ", price: 1980, for: "ろくちゃん" },
+    { name: "海底撈 MagicCook 麻辣湯（332g）", price: 999, for: "ありたん" },
+    // くじは1回1,100円。A賞が出るまで1〜50回引く（店に並んだときに回数を決める）
+    { name: "くりまんじゅうだらけくじ A賞 超BIGぬいぐるみ", price: 1100, draws: [1, 50], for: "なっちゃん", like: 8 },
+    { name: "ブタメン焼そば とんこつ味", price: 227, for: "なっちゃん", like: 5 },
+    { name: "アンテプリマ スタンダード ミニアトゥーラ", price: 39600, for: "なっちゃん", like: 10 },
+  ];
+  const PRESENT_BY_NAME = Object.fromEntries(PRESENTS.map((present) => [present.name, present]));
+  const PRESENT_LIKE = { dedicated: 8, normal: 5 };
+
+  const priceLabel = (present) => `${present.name}\n（￥${present.price.toLocaleString("ja-JP")}）`;
+
+  // 店に並ぶ3つ（なっちゃん向けを必ず1つ以上）。所持金が足りない物も表示し、押せなくする
+  function startPresentShopping() {
+    const shuffled = (list) => list.map((item) => [Math.random(), item]).sort((a, b) => a[0] - b[0]).map(([, item]) => item);
+    const natsu = shuffled(PRESENTS.filter((present) => present.for === "なっちゃん"));
+    const picked = [natsu[0], ...shuffled(PRESENTS.filter((present) => present !== natsu[0])).slice(0, 2)];
+    playScenario("present", shopVars(shuffled(picked)));
+  }
+
+  // 店に並べる物から、シナリオに渡す値（選択肢・何か買えるか・この店の値段）を作る
+  function shopVars(picked) {
+    // この店で払う額（くじは回数をここで決めて、表示と支払いを同じにする）
+    const shop = picked.map((present) => {
+      if (!present.draws) {
+        return present;
+      }
+      const [min, max] = present.draws;
+      const draws = min + Math.floor(Math.random() * (max - min + 1));
+      return { ...present, price: present.price * draws };
+    });
+    const priceOf = Object.fromEntries(shop.map((present) => [present.name, present.price]));
+    const options = shop.map((present) => ({
+      label: priceLabel(present),
+      value: present.name,
+      if: { atLeast: { money: present.price } },
+    }));
+    return {
+      shopOptions: options,
+      canBuyAny: shop.some((present) => state.money >= present.price),
+      prices: priceOf,
+    };
+  }
+
+  // 誕生日当日の私服特典会：なっちゃん向けのプレゼントだけを並べる
+  function drawBirthdayShop() {
+    const natsu = PRESENTS.filter((present) => present.for === "なっちゃん")
+      .map((item) => [Math.random(), item]).sort((a, b) => a[0] - b[0]).map(([, item]) => item);
+    return shopVars(natsu.slice(0, 3));
+  }
+
+  // シナリオの "$名前" で使う、その場で計算する値（変数はセーブできるように値だけにし、計算はここで行う）
+  const COMPUTED = {
+    // 次のターンが暴走中になるか（台湾どうする？の「今回は行かない」を押せなくする）
+    rampageNextTurn: () => (state.rampage ?? 0) > 1 || (Boolean(state.rampageNext) && state.oshi === "なっちゃん"),
+    // 特典会でプレゼントを渡す
+    hasPresent: () => state.items.some((item) => item.count > 0),
+    giftOptions: () => state.items.filter((item) => item.count > 0).map((item) => ({
+      label: item.count > 1 ? `${item.name}\n（×${item.count}）` : item.name,
+      value: item.name,
+    })),
+    presentFor: () => Object.fromEntries(PRESENTS.map((present) => [present.name, present.for])),
+    giftGain: (vars) => {
+      const present = PRESENT_BY_NAME[vars.gift];
+      const dedicated = present?.for === vars.pick;
+      // ドキドキは会話のときと同じ（なっちゃん+5、ほかのメンバー-5）
+      if (vars.pick === "なっちゃん") {
+        return { "natsu.好感度": dedicated ? present.like : PRESENT_LIKE.normal, doki: 5 };
+      }
+      return { [`likes.${vars.pick}`]: dedicated ? PRESENT_LIKE.dedicated : PRESENT_LIKE.normal, doki: -5 };
+    },
+    // 誕生日当日の私服特典会で、買ったプレゼント（vars.item）をなっちゃんに渡す（重複の判定はしない）
+    birthdayGiftGain: (vars) => COMPUTED.giftGain({ gift: vars.item, pick: "なっちゃん" }),
+    // 生誕祭のチケット代（vars.ticket＝選んだチケット）
+    birthdayTicketPay: (vars) => ({ money: -BIRTHDAY_TICKETS[vars.ticket] }),
+    birthdayTicketName: (vars) => BIRTHDAY_TICKET_NAMES[vars.ticket],
+    birthdayLiveGain: (vars) => {
+      const n = BIRTHDAY_LIVE_GAIN[vars.ticket] ?? 0;
+      return {
+        "natsu.好感度": n, "natsu.知名度": n, "natsu.パフォーマンス": n, "natsu.自信": n, "natsu.モチベーション": n,
+        doki: BIRTHDAY_LIVE_DOKI,
+      };
+    },
+    // 同じメンバーに同じプレゼントをもう一度渡したとき
+    giftLoss: (vars) => (vars.pick === "なっちゃん" ? { "natsu.好感度": -2 } : { [`likes.${vars.pick}`]: -2 }),
+    // プレゼントを買う（vars.prices＝この店の値段）
+    buyChange: (vars) => ({ money: -vars.prices[vars.item], [`items.${vars.item}`]: 1 }),
+    // 推し活（vars.oshiAction＝押したボタン、vars.tired＝始めたときに体力が足りなかったか）
+    gainNormal: (vars) => oshiGain(vars, "normal"),
+    gainGreat: (vars) => oshiGain(vars, "great"),
+    gainBad: (vars) => oshiGain(vars, "bad"),
+    // クラウドファンディング（vars.cf＝選んだ支援額。"none"＝支援しない）
+    cfLabel: (vars) => cfYen(Number(vars.cf)),
+    cfPay: (vars) => ({ money: -Number(vars.cf) }),
+    cfTotal: (vars) => `${(CF_BASE_TOTAL + (Number(vars.cf) || 0)).toLocaleString("ja-JP")}円`,
+    cfOptions: () => CF_AMOUNTS.map((amount) => ({
+      label: `${amount.toLocaleString("ja-JP")}円`, // 選択肢は 3,000円 の書き方（セリフだけ 3千円）
+      value: String(amount),
+      if: { atLeast: { money: amount } },
+    })).concat([{ label: "今回は支援しない", value: "none" }]),
+    cfGain: (vars) => {
+      const gain = CF_GAIN[vars.cf];
+      if (!gain) {
+        return {};
+      }
+      const changes = Object.fromEntries(Object.entries(gain).map(([key, amount]) => [`natsu.${key}`, amount]));
+      if (Number(vars.cf) >= CF_OFFEVENT_MIN) {
+        changes["flags.offevent"] = 1; // オフイベ参加権（増減メッセージの最後に黄色で出る）
+      }
+      return changes;
+    },
+  };
+
+  // クラウドファンディング：支援額と、なっちゃんのステータスの上昇（最推しに関係なく）
+  const CF_AMOUNTS = [3000, 10000, 30000, 100000, 300000, 600000];
+  const CF_GAIN = {
+    3000: { 好感度: 1 },
+    10000: { 好感度: 1, 自信: 1, モチベーション: 1 },
+    30000: { 好感度: 2, 自信: 2, モチベーション: 2, 知名度: 1, パフォーマンス: 1 },
+    100000: { 好感度: 3, 自信: 3, モチベーション: 3, 知名度: 2, パフォーマンス: 2 },
+    300000: { 好感度: 4, 自信: 4, モチベーション: 4, 知名度: 3, パフォーマンス: 3 },
+    600000: { 好感度: 5, 自信: 5, モチベーション: 5, 知名度: 5, パフォーマンス: 5 },
+  };
+  const CF_BASE_TOTAL = 2400000;
+  // 3千円・1万円・10万円 のような書き方
+  const cfYen = (amount) => (amount >= 10000 ? `${amount / 10000}万円` : `${amount / 1000}千円`);
+  const CF_OFFEVENT_MIN = 100000; // 10万円以上でオフイベ参加権
+
+  function varOf(name, vars) {
+    if (name in vars) {
+      return vars[name];
+    }
+    return COMPUTED[name]?.(vars);
+  }
+
+  function startOshi(choice) {
+    const action = OSHI_ACTIONS[choice];
+    // 体力が足りないときも実行できるが、上昇量は半分（切り捨て）。体力は0で止まる
+    playScenario(action.scenario, { oshiAction: choice, tired: state.hp < action.hp });
+  }
+
+  // 推し活の結果の増減。体力の減少も一緒に渡す（表示の順番は CHANGE_ORDER で決まる）
+  function oshiGain(vars, result) {
+    const action = OSHI_ACTIONS[vars.oshiAction];
+    const half = (amount) => (vars.tired ? Math.floor(amount / 2) : amount);
+    const table = action.gain[result];
+    if (vars.pick === "なっちゃん") {
+      return {
+        hp: -action.hp,
+        ...Object.fromEntries(Object.entries(table).map(([key, amount]) => [`natsu.${key}`, half(amount)])),
+      };
+    }
+    return {
+      hp: -action.hp,
+      [`likes.${vars.pick}`]: half(Object.values(table).reduce((sum, amount) => sum + amount, 0)),
+    };
+  }
+
+  /* ---------- メンバー選択（選択肢） ---------- */
+
+  let choiceResolve = null;
+
+  // closable：右上に × を出す（SNS・動画・ファンレター）。× で閉じたら null
+  function chooseMember(closable = false) {
+    return new Promise((resolve) => {
+      choiceResolve = resolve;
+      $("[data-choice-close]").hidden = !closable;
+      const box = $("[data-choice-window]");
+      box.innerHTML = MEMBERS.map((member) =>
+        `<button class="btn3d choice-button" type="button" data-action="choice-pick" data-member="${member.key}" ` +
+        `style="background:var(--btn-sheen), rgba(${member.rgb}, 0.85);text-shadow:${outlineOf(member.deep)}">` +
+        `<span class="choice-icon" style="color:${member.deep};box-shadow:inset 0 0 0 1px ${member.key === "これい" ? "#858795" : "rgba(42, 35, 96, 0.22)"}">` +
+        `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9C3 5.9 5.3 4 7.7 4c1.8 0 3.4 1 4.3 2.6C12.9 5 14.5 4 16.3 4 18.7 4 21 5.9 21 8.9 21 15.2 12 21 12 21z"/></svg>` +
+        `</span><span>${member.full}</span></button>`
+      ).join("");
+      box.hidden = false;
+      toggle(".dim--choice", true);
+    });
+  }
+
+  // ネイビーの選択肢（特典会の会話・この後どうするか など）。承認済みモック S12 の見た目
+  function chooseOption(options, context) {
+    return new Promise((resolve) => {
+      choiceResolve = resolve;
+      const box = $("[data-choice-window]");
+      box.classList.toggle("choice-window--talk", true);
+      // 選択肢が多いとき（クラファンの支援額など）は、メンバー選択と同じ大きさにしてスクロールなしで並べる
+      box.classList.toggle("choice-window--compact", options.length > 4);
+      box.innerHTML = options.map((option) => {
+        const enabled = !option.if || evalCondition(option.if, context);
+        return `<button class="btn3d btn3d--navy choice-button choice-button--talk" type="button" data-action="choice-pick" ` +
+          `data-value="${escapeHtml(option.value)}"${enabled ? "" : " disabled"}><span>${escapeHtml(fillText(option.label, context.vars))}</span></button>`;
+      }).join("");
+      box.hidden = false;
+      toggle(".dim--choice", true);
+    });
+  }
+
+  function pickChoice(button) {
+    const resolve = choiceResolve;
+    choiceResolve = null;
+    const box = $("[data-choice-window]");
+    box.hidden = true;
+    box.classList.toggle("choice-window--talk", false);
+    box.classList.toggle("choice-window--compact", false);
+    $("[data-choice-close]").hidden = true;
+    toggle(".dim--choice", false);
+    resolve?.(button ? (button.dataset.member ?? button.dataset.value) : null);
+  }
+
+  /* ---------- 名前入力 ---------- */
+
+  let nameRequest = null;
+
+  function askName(step) {
+    return new Promise((resolve) => {
+      nameRequest = { step, resolve };
+      const input = $("[data-name-input]");
+      input.value = "";
+      input.maxLength = step.max ?? 10;
+      updateNameCount();
+      $("[data-name-popup]").hidden = false;
+      toggle(".dim--choice", true);
+    });
+  }
+
+  function updateNameCount() {
+    const input = $("[data-name-input]");
+    $("[data-name-count]").textContent = `${[...input.value].length}/${input.maxLength}`;
+  }
+
+  // 空欄のまま決定したら、候補からランダムに選ぶ
+  function confirmName() {
+    if (!nameRequest) {
+      return;
+    }
+    const { step, resolve } = nameRequest;
+    nameRequest = null;
+    const max = step.max ?? 10;
+    let name = [...$("[data-name-input]").value.trim()].slice(0, max).join("");
+    if (!name) {
+      const candidates = step.random ?? [];
+      name = candidates[Math.floor(Math.random() * candidates.length)] ?? "";
+    }
+    state.playerName = name;
+    $("[data-name-input]").blur();
+    $("[data-name-popup]").hidden = true;
+    toggle(".dim--choice", false);
+    resolve();
+  }
+
+  /* ---------- BGM ---------- */
+
+  // BGM の名前とファイル（assets/audio/bgm/）。シナリオの "bgm" でもこの名前を使う
+  // ここにない名前は assets/audio/bgm/<名前>.mp3 を探す
+  const BGM_FILES = {
+    title: "恋音スレイベルBGM.mp3", // タイトル画面
+    prologue: "AppreciateBGM.mp3", // プロローグ
+    main: "Z愛らびゅBGM.mp3", // メイン画面の基本BGM（シナリオで指定がなければこれ）
+    "natsu-center": "なっちゃんセンター曲.mp3", // 生誕祭のなっちゃんセンターの新曲（音源は後日。ファイルを置けば鳴る。なければ無音）
+  };
+
+  // BGM は Web Audio で再生する（曲をまるごと読み込んでループするので、つなぎ目で途切れない）
+  // MP3 は変換時に頭と最後へごく短い無音が付くため、ループする範囲からその無音を除く
+  const BGM_FADE_SECONDS = 0.3; // 曲を切り替えるときに前の曲を消す時間
+  const SILENCE_LEVEL = 0.0005; // これより小さい音は無音とみなす
+  const MAX_TRIM_SECONDS = 0.1; // 頭・最後から削る無音の上限
+
+  // 効果音（assets/audio/se/<名前>.mp3）
+  const SE = {
+    press: "決定ボタンを押す39", // ボタンを押したとき
+    hover: "カーソル移動6", // ボタンにカーソルを合わせたとき（PC）
+    money: "金額表示", // 所持金が変わったとき
+    up: "クイズ正解3", // ステータスが上がったとき
+    down: "クイズ不正解1", // ステータスが下がったとき
+    heal: "ゲージ回復1", // 体力が回復したとき
+    same: "警告音1", // 変化なし（黄色。体力はもう満タンだ。）
+    item: "決定ボタンを押す26", // プレゼントを手に入れた／手放した
+    dokiUp: "決定ボタンを押す21", // ドキドキが上がったとき
+    dokiMax: "決定ボタンを押す27", // ドキドキがMAX（なっちゃんのことで頭がいっぱいになった！）
+    // セリフを1文字ずつ表示しているとき（残りの文字数で使い分ける）
+    typing4: "メッセージ表示音4文字",
+    typing8: "メッセージ表示音8文字",
+    typing12: "メッセージ表示音12文字",
+  };
+
+  const bgm = {
+    context: null,
+    gain: null,
+    source: null,
+    key: "",
+    request: 0,
+    buffers: new Map(),
+  };
+
+  // 音を鳴らす準備。スマホでは画面を触った直後でないと準備できないので、タップのたびに呼ぶ
+  function unlockAudio() {
+    // iPhone のマナーモード（消音スイッチ）中でも、BGM を鳴らせるようにする（iOS 16.4 以降）
+    if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+      try {
+        navigator.audioSession.type = "playback";
+      } catch (error) {
+        // 対応していないブラウザでは何もしない
+      }
+    }
+    if (!bgm.context) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) {
+        return;
+      }
+      bgm.context = new AudioContextClass();
+      bgm.gain = bgm.context.createGain();
+      bgm.gain.gain.value = settings.bgm / 100;
+      bgm.gain.connect(bgm.context.destination);
+      preloadSe();
+    }
+    if (bgm.context.state === "suspended" && !document.hidden) {
+      bgm.context.resume().catch(() => {});
+    }
+  }
+
+  async function loadBgm(key) {
+    if (!bgm.buffers.has(key)) {
+      const file = BGM_FILES[key] ?? `${key}.mp3`;
+      const response = await fetch(`./assets/audio/bgm/${encodeURIComponent(file)}`);
+      if (!response.ok) {
+        throw new Error(`BGM が見つかりません: ${file}`);
+      }
+      const data = await response.arrayBuffer();
+      const buffer = await new Promise((resolve, reject) => bgm.context.decodeAudioData(data, resolve, reject));
+      bgm.buffers.set(key, { buffer, ...loopRangeOf(buffer) });
+    }
+    return bgm.buffers.get(key);
+  }
+
+  // 頭と最後の無音（MP3 の変換で付くもの）を除いたループ範囲（秒）
+  function loopRangeOf(buffer) {
+    const limit = Math.min(Math.floor(buffer.sampleRate * MAX_TRIM_SECONDS), Math.floor(buffer.length / 4));
+    const channels = Array.from({ length: buffer.numberOfChannels }, (_, index) => buffer.getChannelData(index));
+    const isSilent = (index) => channels.every((data) => Math.abs(data[index]) < SILENCE_LEVEL);
+    let first = 0;
+    while (first < limit && isSilent(first)) {
+      first += 1;
+    }
+    let last = buffer.length - 1;
+    while (buffer.length - 1 - last < limit && isSilent(last)) {
+      last -= 1;
+    }
+    return { loopStart: first / buffer.sampleRate, loopEnd: (last + 1) / buffer.sampleRate };
+  }
+
+  // BGM をループで流す。同じ曲が流れていれば最初からにはしない。ファイルがなければ何もしない
+  async function playBgm(key) {
+    unlockAudio();
+    if (!bgm.context || bgm.key === key) {
+      return;
+    }
+    bgm.key = key;
+    const request = ++bgm.request;
+    fadeOutCurrentBgm();
+    let track;
+    try {
+      track = await loadBgm(key);
+    } catch (error) {
+      console.warn(error);
+      if (request === bgm.request) {
+        bgm.key = "";
+      }
+      return;
+    }
+    // 読み込み中に別の曲に切り替わっていたら流さない
+    if (request !== bgm.request) {
+      return;
+    }
+    const source = bgm.context.createBufferSource();
+    source.buffer = track.buffer;
+    source.loop = true;
+    source.loopStart = track.loopStart;
+    source.loopEnd = track.loopEnd;
+    source.connect(bgm.gain);
+    source.start(0, track.loopStart);
+    bgm.source = source;
+  }
+
+  function fadeOutCurrentBgm() {
+    const old = bgm.source;
+    bgm.source = null;
+    if (!old) {
+      return;
+    }
+    // 前の曲だけを小さくしてから止める
+    const fade = bgm.context.createGain();
+    old.disconnect();
+    old.connect(fade);
+    fade.connect(bgm.gain);
+    const now = bgm.context.currentTime;
+    fade.gain.setValueAtTime(1, now);
+    fade.gain.linearRampToValueAtTime(0, now + BGM_FADE_SECONDS);
+    old.stop(now + BGM_FADE_SECONDS);
+  }
+
+  function setBgmVolume(percent) {
+    if (bgm.gain) {
+      bgm.gain.gain.setTargetAtTime(percent / 100, bgm.context.currentTime, 0.05);
+    }
+  }
+
+  // assets/audio/se/<名前>.mp3 を1回鳴らす。ファイルがなければ何もしない
+  // 1文字ずつの表示のように細かく鳴らすので、BGM と同じ Web Audio で遅れなく鳴らす
+  const seBuffers = new Map();
+  let typingSource = null;
+
+  function loadSe(key) {
+    if (!seBuffers.has(key)) {
+      const promise = fetch(`./assets/audio/se/${encodeURIComponent(key)}.mp3`)
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`効果音が見つかりません: ${key}`);
+          }
+          return response.arrayBuffer();
+        })
+        .then((data) => new Promise((resolve, reject) => bgm.context.decodeAudioData(data, resolve, reject)))
+        .catch(() => null);
+      seBuffers.set(key, promise);
+    }
+    return seBuffers.get(key);
+  }
+
+  // よく使う効果音は先に読み込んでおく（音の準備ができたとき）
+  function preloadSe() {
+    if (bgm.context) {
+      Object.values(SE).forEach((key) => loadSe(key));
+    }
+  }
+
+  async function playSe(key, { typing = false } = {}) {
+    if (!bgm.context || settings.se <= 0) {
+      return;
+    }
+    const buffer = await loadSe(key);
+    if (!buffer) {
+      return;
+    }
+    const source = bgm.context.createBufferSource();
+    const gain = bgm.context.createGain();
+    gain.gain.value = settings.se / 100;
+    source.buffer = buffer;
+    source.connect(gain).connect(bgm.context.destination);
+    if (typing) {
+      // 文字の音は前の音を止めてから鳴らし、重ならないようにする
+      stopTypingSe();
+      typingSource = source;
+    }
+    source.start();
+  }
+
+  // シナリオ・セリフを止めて、まっさらな状態にする（タイトルへ戻る・ロード）
+  function abortStory() {
+    runToken += 1;
+    checkpoint = null;
+    inStory = false;
+    resetLine();
+    setSceneMode(false);
+    choiceResolve = null;
+    nameRequest = null;
+    $("[data-choice-window]").hidden = true;
+    $("[data-choice-close]").hidden = true;
+    setEventTitle(null);
+    $("[data-name-popup]").hidden = true;
+    $("[data-shutter]").hidden = true;
+    toggle(".dim--choice", false);
+  }
+
+  /* ========================================
+     お知らせ
+     ======================================== */
+
+  let toastTimer = null;
+
+  function showToast(text) {
+    const toast = $("[data-toast]");
+    clearTimeout(toastTimer);
+    toast.textContent = text;
+    toast.hidden = false;
+    toastTimer = setTimeout(() => {
+      toast.hidden = true;
+    }, TOAST_MS);
+  }
+
+  /* ========================================
+     ハンバーガーメニュー
+     ======================================== */
+
+  // 開いているもの（menu / sub＝ステータス・オプション / popup / items）
+  const overlay = { menu: false, sub: null, popup: null, items: false, optionFrom: null };
+
+  function toggle(selector, on) {
+    $(selector).classList.toggle("is-on", on);
+  }
+
+  function openMenu() {
+    overlay.menu = true;
+    $(".menu-panel").classList.add("is-open");
+    $(".menu-close").classList.add("is-open");
+    toggle(".dim--menu", true);
+    updateMenuOpenClass();
+  }
+
+  // メニュー・持ち物を開いている間は、セリフウィンドウのログボタンを下に隠す
+  function updateMenuOpenClass() {
+    $(".screen--main").classList.toggle("is-menu-open", overlay.menu || overlay.items);
+  }
+
+  function closeMenu() {
+    closeSub();
+    closePopup();
+    overlay.menu = false;
+    $(".menu-panel").classList.remove("is-open");
+    $(".menu-close").classList.remove("is-open");
+    toggle(".dim--menu", false);
+    updateMenuOpenClass();
+  }
+
+  function openStatus() {
+    overlay.sub = "status";
+    renderStatus();
+    $(".status-dialog").hidden = false;
+    toggle(".dim--sub", true);
+  }
+
+  function closeSub() {
+    endPress();
+    if (overlay.sub === "status") {
+      $(".status-dialog").hidden = true;
+    }
+    if (overlay.sub === "option") {
+      closeOption();
+    }
+    overlay.sub = null;
+    toggle(".dim--sub", false);
+  }
+
+  function openPopup(name) {
+    let box = name;
+    if (name === "load") {
+      const save = readJson(SAVE_KEY);
+      if (save === null) {
+        box = "noload";
+      } else {
+        setText("saveInfo", `セーブデータ：${dateLabel(save.state?.turn ?? 0)}`);
+        setText("saveTime", `保存日時：${save.savedAt ?? "―"}`);
+      }
+    }
+    overlay.popup = box;
+    $$("[data-popup-box]").forEach((element) => {
+      element.hidden = element.dataset.popupBox !== box;
+    });
+    toggle(".dim--popup", true);
+  }
+
+  function closePopup() {
+    overlay.popup = null;
+    $$("[data-popup-box]").forEach((element) => {
+      element.hidden = true;
+    });
+    toggle(".dim--popup", false);
+  }
+
+  function closeAllOverlays() {
+    closeMenu();
+    closeItems();
+    closeOption();
+    showPanel("action");
+  }
+
+  function timestamp() {
+    const now = new Date();
+    const pad = (value) => String(value).padStart(2, "0");
+    return `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  }
+
+  function doSave() {
+    closePopup();
+    // シナリオの途中なら、そのシナリオが始まった時点のデータと再開位置をセーブする
+    const data = checkpoint
+      ? { state: checkpoint.state, savedAt: timestamp(), resume: { ...checkpoint, state: undefined } }
+      : { state, savedAt: timestamp() };
+    const ok = writeJson(SAVE_KEY, data);
+    showToast(ok ? "セーブしました" : "セーブできませんでした");
+  }
+
+  // セーブデータからゲームの状態を作る（古いセーブの「認知度」は「知名度」に読み替える）
+  function stateFromSave(save) {
+    const loaded = { ...createInitialState(), ...save.state };
+    loaded.today ??= {};
+    loaded.gifted ??= {};
+    loaded.eventsSeen ??= [];
+    loaded.crowdfunding ??= 0;
+    loaded.flags ??= {};
+    loaded.rampage ??= 0;
+    loaded.rampageNext ??= false;
+    loaded.natsu = { ...createInitialState().natsu, ...save.state.natsu };
+    if ("認知度" in loaded.natsu) {
+      loaded.natsu["知名度"] = loaded.natsu["認知度"];
+      delete loaded.natsu["認知度"];
+    }
+    return loaded;
+  }
+
+  // セーブした場所から再開する（シナリオの途中なら、そのシナリオの頭から）
+  function resumeFromSave(save) {
+    const resume = save.resume;
+    if (!resume) {
+      playHome();
+      return;
+    }
+    playScenario(resume.id, resume.vars ?? {}, { entry: resume.entry, then: resume.then, bg: resume.bg });
+  }
+
+  function doLoad() {
+    closePopup();
+    const save = readJson(SAVE_KEY);
+    if (save === null || typeof save.state !== "object") {
+      showToast("ロードできませんでした");
+      return;
+    }
+    abortStory();
+    state = stateFromSave(save);
+    closeMenu();
+    renderMain();
+    showToast("ロードしました");
+    resumeFromSave(save);
+  }
+
+  /* ========================================
+     ステータス（メンバーを長押ししている間だけ個別ステータスを表示）
+     ======================================== */
+
+  const HEART_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9C3 5.9 5.3 4 7.7 4c1.8 0 3.4 1 4.3 2.6C12.9 5 14.5 4 16.3 4 18.7 4 21 5.9 21 8.9 21 15.2 12 21 12 21z"/></svg>';
+  const CROWN_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>';
+
+  let pressTimer = null;
+  let pressedKey = null;
+
+  function outlineOf(color) {
+    return [
+      "1.5px 0", "-1.5px 0", "0 1.5px", "0 -1.5px", "1px 1px", "-1px 1px", "1px -1px", "-1px -1px",
+    ].map((offset) => `${offset} 0 ${color}`).join(", ");
+  }
+
+  function renderStatus() {
+    const grid = $("[data-member-grid]");
+    grid.textContent = "";
+    MEMBERS.forEach((member) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn3d member-button";
+      button.dataset.member = member.key;
+      button.setAttribute("aria-label", member.full);
+      button.style.background = `var(--btn-sheen), rgb(${member.rgb})`;
+      button.style.textShadow = outlineOf(member.deep);
+      // 最推しには枠線と「最推し」の札を付ける
+      if (member.key === state.oshi) {
+        button.style.border = `2px solid ${member.deep}`;
+      }
+      button.innerHTML =
+        `<span class="member-icon" style="color:${member.deep}">${HEART_SVG}</span>` +
+        `<span>${member.key}</span>` +
+        (member.key === state.oshi
+          ? `<span class="member-badge" style="background:rgb(${member.rgb});text-shadow:${outlineOf(member.deep)}">${CROWN_SVG}最推し</span>`
+          : "");
+      grid.appendChild(button);
+    });
+
+    const power = groupPower();
+    setText("power", String(power));
+    setGauge("powerPct", (power / POWER_GAUGE_MAX) * 100);
+  }
+
+  function showMemberPanel(key) {
+    const member = MEMBER_BY_KEY[key];
+    const panel = $("[data-member-panel]");
+    panel.style.background = windowColorOf(member.rgb);
+    panel.style.textShadow = outlineOf(member.deep);
+    panel.style.setProperty("--gauge-deep", member.deep);
+
+    const plate = $(".member-plate", panel);
+    plate.style.background = `rgb(${member.rgb})`;
+    setText("selFull", member.full);
+    setText("selNick", `あだ名：${member.key}`);
+    setText("selColor", `メンバーカラー：${member.color}`);
+
+    const avatar = $("[data-member-avatar]", panel);
+    avatar.style.boxShadow = `inset 0 0 0 3px rgb(${member.rgb})`;
+    avatar.style.color = member.deep;
+    avatar.innerHTML = key === "なっちゃん"
+      ? '<img src="./assets/images/nacchan-1.png" alt="">'
+      : HEART_SVG;
+
+    const stats = key === "なっちゃん"
+      ? NATSU_STATS.map((name) => ({ label: name, value: state.natsu[name] ?? 0, max: NATSU_STAT_MAX }))
+      : [{ label: "好感度", value: state.likes[key] ?? 0, max: OTHER_LIKE_MAX }];
+    const list = $("[data-member-stats]", panel);
+    list.innerHTML = stats.map((stat) =>
+      `<div class="stat-row"><span class="stat-label">${stat.label}</span>` +
+      `<div class="gauge"><div class="gauge-fill" style="width:${Math.min(100, (stat.value / stat.max) * 100)}%"></div></div>` +
+      `<span class="stat-value">${stat.value}</span></div>`
+    ).join("");
+
+    $$(".member-button").forEach((button) => {
+      button.classList.toggle("is-pressed", button.dataset.member === key);
+      if (button.dataset.member === key) {
+        button.style.outline = "3px solid #ffffff";
+        button.style.outlineOffset = "-3px";
+      }
+    });
+    $(".member-panel-wrap").classList.add("is-open");
+    $(".dim--press").classList.add("is-on");
+    $(".dim--press-inner").classList.add("is-on");
+    $(".status-hint").classList.add("is-hidden");
+  }
+
+  function endPress() {
+    hideLog();
+    clearTimeout(pressTimer);
+    pressTimer = null;
+    if (pressedKey === null) {
+      return;
+    }
+    pressedKey = null;
+    $$(".member-button").forEach((button) => {
+      button.classList.remove("is-pressed");
+      button.style.outline = "";
+    });
+    $(".member-panel-wrap").classList.remove("is-open");
+    $(".dim--press").classList.remove("is-on");
+    $(".dim--press-inner").classList.remove("is-on");
+    $(".status-hint").classList.remove("is-hidden");
+  }
+
+  function handlePointerDown(event) {
+    const logButton = event.target.closest("[data-log-button]");
+    if (logButton) {
+      showLog(logButton);
+      return;
+    }
+    const button = event.target.closest(".member-button");
+    if (!button) {
+      return;
+    }
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
+      pressTimer = null;
+      pressedKey = button.dataset.member;
+      showMemberPanel(pressedKey);
+    }, LONG_PRESS_MS);
+  }
+
+  /* ========================================
+     持ち物
+     ======================================== */
+
+  const GIFT_SVG = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11.5" rx="1.5"/><path d="M2.5 9h19M12 9v11.5"/><path d="M12 9c-1.5-3-5-4-5.5-1.8C6.2 8.6 9 9 12 9zM12 9c1.5-3 5-4 5.5-1.8C17.8 8.6 15 9 12 9z"/></svg>';
+
+  function openItems() {
+    const list = $("[data-items-list]");
+    const items = state.items.filter((item) => item.count > 0);
+    list.innerHTML = items.map((item) => {
+      const row = document.createElement("div");
+      row.className = "item-row";
+      row.innerHTML = `<span class="item-image" aria-label="仮画像">${GIFT_SVG}</span><span class="item-name"></span><span class="item-count"></span>`;
+      $(".item-name", row).textContent = item.name;
+      $(".item-count", row).textContent = `×${item.count}`;
+      return row.outerHTML;
+    }).join("");
+    list.hidden = items.length === 0;
+    $("[data-items-empty]").hidden = items.length > 0;
+    overlay.items = true;
+    $(".items-dialog").hidden = false;
+    toggle(".dim--items", true);
+    updateMenuOpenClass();
+  }
+
+  function closeItems() {
+    overlay.items = false;
+    $(".items-dialog").hidden = true;
+    toggle(".dim--items", false);
+    updateMenuOpenClass();
+  }
+
+  /* ========================================
+     オプション（BGM・SE音量）
+     ======================================== */
+
+  const settings = { bgm: 70, se: 80, ...readJson(SETTINGS_KEY) };
+
+  function renderSettings() {
+    $$("[data-setting]").forEach((input) => {
+      input.value = settings[input.dataset.setting];
+    });
+    setText("bgm", String(settings.bgm));
+    setText("se", String(settings.se));
+  }
+
+  function openOption() {
+    renderSettings();
+    const fromMenu = currentScreen === SCREEN.MAIN && overlay.menu;
+    overlay.optionFrom = fromMenu ? "menu" : "title";
+    $("[data-option-back]").textContent = fromMenu ? "メニュー" : "戻る";
+    if (fromMenu) {
+      overlay.sub = "option";
+      toggle(".dim--sub", true);
+    } else {
+      toggle(".dim--option", true);
+    }
+    $(".option-dialog").hidden = false;
+  }
+
+  function closeOption() {
+    $(".option-dialog").hidden = true;
+    toggle(".dim--option", false);
+    if (overlay.optionFrom === "menu" && overlay.sub === "option") {
+      overlay.sub = null;
+      toggle(".dim--sub", false);
+    }
+    overlay.optionFrom = null;
+  }
+
+  function handleSettingInput(event) {
+    if (event.target.closest("[data-name-input]")) {
+      updateNameCount();
+      return;
+    }
+    const input = event.target.closest("[data-setting]");
+    if (!input) {
+      return;
+    }
+    settings[input.dataset.setting] = Number(input.value);
+    setText(input.dataset.setting, input.value);
+    writeJson(SETTINGS_KEY, settings);
+    setBgmVolume(settings.bgm);
+  }
+
+  /* ========================================
      操作
      ======================================== */
 
-  // data-go-to を付けたボタンは、指定した画面へ移動する
+  const actions = {
+    "install-next": () => changeScreen(SCREEN.NOTICE),
+    "notice-next": () => changeScreen(SCREEN.TITLE),
+    "new-game": () => {
+      // 新しく始めても、古いセーブデータは残す（上書きは手動セーブ時）
+      abortStory();
+      state = createInitialState();
+      playScenario("prologue");
+    },
+    continue: async () => {
+      const save = readJson(SAVE_KEY);
+      if (save === null) {
+        return;
+      }
+      abortStory();
+      state = stateFromSave(save);
+      if (save.resume) {
+        resumeFromSave(save);
+        return;
+      }
+      await changeScreen(SCREEN.MAIN);
+      playHome();
+    },
+    "open-option": () => openOption(),
+    "close-option": () => closeOption(),
+    detail: (button) => {
+      // ライブはボタンを押したときにチケット代を抽選し、詳細ウィンドウを出している間は固定
+      if (button.dataset.detail === "live") {
+        drawLiveTicket();
+      }
+      showPanel(button.dataset.detail);
+    },
+    "back-action": () => showPanel("action"),
+    choose: (button) => {
+      const choice = button.dataset.choice;
+      if (choice.startsWith("baito-")) {
+        startBaito(choice.slice("baito-".length));
+        return;
+      }
+      if (choice.startsWith("live-")) {
+        startLive(choice.slice("live-".length));
+        return;
+      }
+      if (choice === "oshi-present") {
+        startPresentShopping();
+        return;
+      }
+      if (choice in OSHI_ACTIONS) {
+        startOshi(choice);
+        return;
+      }
+      // ライブ・推し活は第3段階で作る。今は選んだらアクションウィンドウに戻る
+      showPanel("action");
+      showToast("この先は次の段階で作ります");
+    },
+    rest: () => playScenario("rest"),
+    "choice-close": () => pickChoice(null),
+    "line-next": () => tapLine(),
+    none: () => {},
+    "open-menu": () => openMenu(),
+    "close-menu": () => closeMenu(),
+    "open-status": () => openStatus(),
+    "back-menu": () => closeSub(),
+    "open-popup": (button) => openPopup(button.dataset.popup),
+    "close-popup": () => closePopup(),
+    "do-save": () => doSave(),
+    "do-load": () => doLoad(),
+    "open-skip": () => openSkipPopup(true),
+    "close-skip": () => openSkipPopup(false),
+    "do-skip": () => startSkip(),
+    "do-title": () => {
+      closePopup();
+      abortStory();
+      changeScreen(SCREEN.TITLE);
+    },
+    "choice-pick": (button) => pickChoice(button),
+    "name-ok": () => confirmName(),
+    "open-items": () => openItems(),
+    "close-items": () => closeItems(),
+  };
+
   function handleClick(event) {
-    const button = event.target.closest("[data-go-to]");
-    if (button) {
-      changeScreen(button.dataset.goTo);
+    const target = event.target.closest("[data-action]");
+    if (!target || isTransitioning) {
+      return;
     }
+    actions[target.dataset.action]?.(target);
   }
 
   /* ========================================
@@ -105,12 +3212,91 @@
      ======================================== */
 
   function init() {
-    document.documentElement.style.setProperty(
-      "--fade-duration",
-      `${FADE_DURATION_MS}ms`
-    );
+    document.documentElement.style.setProperty("--fade-duration", `${FADE_DURATION_MS}ms`);
+    fitStage();
+    window.addEventListener("resize", fitStage);
+    window.addEventListener("orientationchange", fitStage);
+
     appElement.addEventListener("click", handleClick);
-    showScreen(SCREEN.TITLE);
+    // ボタンの効果音：押したとき／カーソルを合わせたとき（マウスのある PC だけ）
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest(".btn3d");
+      if (button && !button.disabled) {
+        playSe(SE.press);
+      }
+    });
+    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
+    let hoveredButton = null;
+    document.addEventListener("mouseover", (event) => {
+      const button = event.target.closest(".btn3d");
+      if (button !== hoveredButton) {
+        hoveredButton = button;
+        if (button && !button.disabled && canHover.matches) {
+          playSe(SE.hover);
+        }
+      }
+    });
+    // ゲーム画面の中の暗転に合わせて、余白も暗くする
+    new MutationObserver(syncBackdropDim).observe(appElement, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    appElement.addEventListener("input", handleSettingInput);
+    // 名前入力は Enter キーでも決定できる
+    appElement.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && event.target.closest("[data-name-input]") && !event.isComposing) {
+        confirmName();
+      }
+    });
+    // 音はタップしたときに鳴らす準備をする（スマホのブラウザの決まり）
+    // iPhone は指を離したとき（touchend・click）でないと準備できないので、そちらでも呼ぶ
+    ["pointerdown", "touchend", "click"].forEach((type) => document.addEventListener(type, unlockAudio));
+    // アプリを閉じたり別のタブに移ったら音を止め、戻ったら再開する
+    document.addEventListener("visibilitychange", () => {
+      if (!bgm.context) {
+        return;
+      }
+      if (document.hidden) {
+        bgm.context.suspend().catch(() => {});
+      } else {
+        bgm.context.resume().catch(() => {});
+      }
+    });
+    // ステータスのメンバー長押し
+    appElement.addEventListener("pointerdown", handlePointerDown);
+    ["pointerup", "pointercancel"].forEach((type) => appElement.addEventListener(type, endPress));
+    appElement.addEventListener("pointerleave", endPress);
+    appElement.addEventListener("contextmenu", (event) => {
+      if (event.target.closest(".member-button, [data-log-button]")) {
+        event.preventDefault();
+      }
+    });
+
+    // iPhone・Androidのスマホをブラウザで開いたときだけ、最初に「ホーム画面に追加」をすすめる
+    const installOs = installGuideOs();
+    if (installOs !== null) {
+      $(`[data-install-os="${installOs}"]`).hidden = false;
+      showScreen(SCREEN.INSTALL);
+    } else {
+      showScreen(SCREEN.NOTICE);
+    }
+    setBackdrop(null, 0, SCREEN_BASE.notice);
+  }
+
+  // おすすめを出す端末（"ios"／"android"）。ホーム画面から開いたとき・PC・タブレットは null
+  function installGuideOs() {
+    const fromHomeScreen =
+      navigator.standalone === true ||
+      window.matchMedia("(display-mode: fullscreen)").matches ||
+      window.matchMedia("(display-mode: standalone)").matches;
+    if (fromHomeScreen) {
+      return null;
+    }
+    const ua = navigator.userAgent;
+    if (/iPhone|iPod/.test(ua)) {
+      return "ios";
+    }
+    if (/Android/.test(ua) && /Mobile/.test(ua)) {
+      return "android";
+    }
+    return null;
   }
 
   init();

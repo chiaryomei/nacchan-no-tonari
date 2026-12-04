@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>モック：場面転換の魔法時計</title>
+<style>
+  body { margin: 0; background: #222; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; }
+  .screen { position: relative; width: 390px; height: 844px; overflow: hidden; background: #000; }
+  .bg { position: absolute; top: 0; left: -42px; width: 475px; height: 100%; object-fit: cover; }
+  /* セリフウィンドウ（心の声の見た目・文字なし）の位置の目安 */
+  .line { position: absolute; left: 14px; right: 14px; bottom: 26px; height: 150px; border-radius: 18px; background: rgba(120, 120, 190, 0.55); border: 2px solid rgba(255,255,255,0.7); }
+  /* 時計（1枚の画像から1つだけ切り出して表示。300×380） */
+  .clock {
+    position: absolute; left: 50%; top: 452px; width: 300px; height: 380px;
+    transform: translate(-50%, -50%);
+    background-image: url("../assets/images/シンデレラの魔法時計三変化.png");
+    background-size: 662px 993px;
+    background-repeat: no-repeat;
+    background-position: -354px -111px; /* 右上の時計（11時59分） */
+  }
+  .clock.is-midnight { background-position: -189px -566px; } /* 下の時計（0時） */
+  .note { font-size: 14px; line-height: 1.6; max-width: 390px; }
+  button { font-size: 15px; padding: 6px 14px; }
+</style>
+</head>
+<body>
+  <div class="note">場面転換（2秒）の間、真ん中の画像を「11時59分」→（0.5秒後）→「0時」に切り替えます。3秒ごとに繰り返します。</div>
+  <div class="screen">
+    <img class="bg" src="../assets/images/夢見るオレンジの魔法馬車.png" alt="">
+    <div class="clock" id="clock"></div>
+    <div class="line"></div>
+  </div>
+  <button id="replay">もう一度</button>
+<script>
+  const clock = document.getElementById("clock");
+  function play() {
+    clock.classList.remove("is-midnight");
+    setTimeout(() => clock.classList.add("is-midnight"), 500);
+  }
+  play();
+  setInterval(play, 3000);
+  document.getElementById("replay").onclick = play;
+</script>
+</body>
+</html>

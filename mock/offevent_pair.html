@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>モック：オフイベの立ち絵2人並び</title>
+<style>
+  body { margin: 0; background: #222; color: #fff; font-family: sans-serif; display: flex; gap: 16px; padding: 16px; }
+  .screen { position: relative; width: 390px; height: 844px; overflow: hidden; background: #000; flex: none; }
+  .bg { position: absolute; top: 0; left: -586px; width: 1500px; height: 844px; }
+  /* ステータスウィンドウ・イベントタイトル・セリフウィンドウの位置の目安 */
+  .status { position: absolute; left: 14px; right: 14px; top: 38px; height: 182px; border-radius: 18px; background: rgba(255, 170, 110, 0.85); }
+  .tag { position: absolute; left: 0; top: 238px; width: 255px; height: 34px; border-radius: 0 17px 17px 0; background: #e98a4f; }
+  .line { position: absolute; left: 14px; right: 14px; bottom: 26px; height: 160px; border-radius: 18px; background: rgba(255, 170, 110, 0.85); border: 2px solid rgba(255,255,255,0.8); }
+  .plate { position: absolute; left: 34px; bottom: 170px; padding: 6px 22px; border-radius: 16px; background: #fff; color: #c25a1a; font-weight: bold; }
+  .text { position: absolute; left: 40px; right: 40px; bottom: 120px; color: #fff; font-weight: bold; font-size: 17px; }
+  /* 立ち絵（どちらも縦横比3:4。同じ大きさで横に並べる） */
+  .char { position: absolute; }
+  .char--natsu { left: -166px; top: 78px; width: 617px; height: 823px; z-index: 2; }
+  .char--ayana { left: 38px; top: 138px; width: 537px; height: 716px; z-index: 1; } /* 顔の大きさをそろえるため、あやなは約13%小さく */
+  .status, .tag, .line, .plate, .text { z-index: 3; }
+  .note { font-size: 14px; line-height: 1.7; max-width: 360px; }
+</style>
+</head>
+<body>
+  <div class="screen">
+    <img class="bg" src="../assets/images/Island-kitchen1.jpg" alt="">
+    <img class="char char--ayana" src="../assets/images/ayana-2.png" alt="あやな">
+    <img class="char char--natsu" src="../assets/images/nacchan-3.png" alt="なっちゃん">
+    <div class="status"></div>
+    <div class="tag"></div>
+    <div class="line"></div>
+    <div class="plate">島田菜津美</div>
+    <div class="text">「みんな、お待たせー！」</div>
+  </div>
+  <div class="note">
+    2人がいっしょに出てくる場面（会場への登場・グラタンの仕上げ）の案です。<br>
+    ・左になっちゃん、右にあやな<br>
+    ・顔の大きさをそろえるため、あやなを約13%小さく<br>
+    ・頭のてっぺんの高さはそろえる<br>
+    ・重なるところは、なっちゃんが手前
+  </div>
+</body>
+</html>

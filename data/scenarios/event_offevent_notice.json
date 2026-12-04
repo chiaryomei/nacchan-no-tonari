@@ -1,0 +1,44 @@
+{
+  "id": "event_offevent_notice",
+  "title": "生誕オフイベ告知",
+  "screen": "room",
+  "steps": [
+    {
+      "show": "sns-phone"
+    },
+    {
+      "who": "なっちゃん",
+      "text": "生誕のクラファンのオフイベは、何種類かのお料理を作ろうかなって思ってる♡どうかな？",
+      "center": true
+    },
+    {
+      "hide": "sns-phone"
+    },
+    {
+      "text": "なっちゃんの手料理、、だと！？"
+    },
+    {
+      "text": "行かない選択肢無いじゃん！"
+    },
+    {
+      "text": "絶対にオフイベ参加できるように頑張らないと！"
+    },
+    {
+      "change": {
+        "natsu.自信": 5
+      }
+    },
+    {
+      "flush": true
+    },
+    {
+      "title": null
+    },
+    {
+      "text": "（場面転換）"
+    },
+    {
+      "go": "home"
+    }
+  ]
+}

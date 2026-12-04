@@ -4,38 +4,439 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="format-detection" content="telephone=no">
-  <title>なっちゃんのとなりで</title>
-  <!-- アイコン未用意のため、favicon.ico の 404 を防ぐ仮指定 -->
-  <link rel="icon" href="data:,">
+  <title>なっちゃんのとなりで ～シンデレラチケット～</title>
+  <!-- ホーム画面に追加して開いたとき、URL欄なしで表示する（アイコンは仮。のちほど差し替え） -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#120f26">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="なっちゃんのとなりで">
+  <!-- iPhone の時計・バッテリー表示の下からゲームを表示する（表示に重ならないよう black を使う） -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
+  <link rel="preload" href="./assets/fonts/LightNovelPOPv2.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="./style.css">
   <script src="./script.js" defer></script>
 </head>
 <body>
-  <!-- ゲーム全体。画面を追加するときは data-screen 付きの section を増やす -->
+  <!-- 画面の比率が合わずに余った部分（左右・上下）に、今の背景をぼかして広げる -->
+  <div class="backdrop" aria-hidden="true">
+    <div class="backdrop-layer" data-backdrop-layer><img alt=""></div>
+    <div class="backdrop-layer" data-backdrop-layer><img alt=""></div>
+  </div>
+
+  <!--
+    ゲーム全体は 390×844 の固定サイズで作り、script.js で画面に合わせて拡大縮小する。
+    画面を追加するときは data-screen 付きの section を増やす。
+  -->
   <main id="app" class="app">
 
-    <!-- タイトル画面 -->
-    <section class="screen screen--title" data-screen="title" aria-label="タイトル画面" tabindex="-1">
-      <h1 class="title-logo"><span>なっちゃんの</span><span>となりで</span></h1>
-      <div class="placeholder">タイトル画像（仮）</div>
-      <button class="button" type="button" data-go-to="game">はじめる</button>
+    <!-- ===== 注意書き（起動直後。どこをタップしてもタイトルへ） ===== -->
+    <!-- ===== ホーム画面に追加のおすすめ（iPhone・Androidのスマホをブラウザで開いたときだけ） ===== -->
+    <section class="screen screen--notice" data-screen="install" aria-label="ホーム画面に追加のおすすめ" tabindex="-1" hidden>
+      <button class="notice-tap install-tap" type="button" data-action="install-next" aria-label="タップして注意書きへ">
+        <p class="notice-lead">ホーム画面に追加して<br>遊ぶのがおすすめです。</p>
+        <p class="notice-body">ホーム画面のアイコンから開くと、全画面で表示され、より快適に遊べます。</p>
+        <div class="install-guide" data-install-os="ios" hidden>
+          <p class="install-os">iPhone（Safari）</p>
+          <ol class="install-steps">
+            <li>画面下の <svg class="install-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7.5 7.5L12 3l4.5 4.5"/><path d="M6 11H5v10h14V11h-1"/></svg>（共有）をタップ</li>
+            <li>「ホーム画面に追加」をタップ</li>
+            <li>ホーム画面のアイコンから開く</li>
+          </ol>
+          <p class="install-note">※ホーム画面のアイコンとSafariでは、セーブデータが別々に保存されます。</p>
+        </div>
+        <div class="install-guide" data-install-os="android" hidden>
+          <p class="install-os">Android（Chrome）</p>
+          <ol class="install-steps">
+            <li>画面右上の <svg class="install-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>（メニュー）をタップ</li>
+            <li>「ホーム画面に追加」または「アプリをインストール」をタップ</li>
+            <li>ホーム画面のアイコンから開く</li>
+          </ol>
+        </div>
+        <p class="install-hint">タップして進む</p>
+      </button>
     </section>
 
-    <!-- ゲーム画面 -->
-    <section class="screen screen--game" data-screen="game" aria-label="ゲーム画面" tabindex="-1" hidden>
-      <header class="game-header">
-        <button class="button button--small" type="button" data-go-to="title">タイトルへ</button>
-        <div class="placeholder placeholder--audio">音声（仮）</div>
-      </header>
-      <!-- ゲーム本体はこの中に追加する -->
-      <div id="game-content" class="game-content">
-        <div class="placeholder">ゲーム画像（仮）</div>
+    <section class="screen screen--notice" data-screen="notice" aria-label="注意書き" tabindex="-1" hidden>
+      <button class="notice-tap" type="button" data-action="notice-next" aria-label="タップしてタイトルへ">
+        <p class="notice-lead">この物語はフィクションです。</p>
+        <p class="notice-body">※本作は非公式のファン制作作品です。登場する人物・団体・名称・画像・音源等の権利は、それぞれの権利者に帰属します。権利者様からご指摘をいただいた場合は、該当素材の差し替えなど、順次アップデートにて対応いたします。</p>
+      </button>
+    </section>
+
+    <!-- ===== タイトル ===== -->
+    <section class="screen screen--title" data-screen="title" aria-label="タイトル画面" tabindex="-1" hidden>
+      <img class="title-bg" src="./assets/images/title-bg.png" alt="">
+      <!-- なっちゃんの写真は2枚から毎回ランダムに選ぶ -->
+      <img class="title-photo title-photo--1" src="./assets/images/nacchan-1.png" alt="なっちゃん" data-title-photo="1">
+      <img class="title-photo title-photo--2" src="./assets/images/nacchan-2.png" alt="なっちゃん" data-title-photo="2" hidden>
+      <div class="title-sns">
+        <a class="btn3d btn3d--black sns-button" href="https://x.com/Natsumi_SwAl" target="_blank" rel="noopener noreferrer" aria-label="X（新しいタブで開く）">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>
+        </a>
+        <a class="btn3d btn3d--black sns-button" href="https://www.tiktok.com/@natsumi_swal" target="_blank" rel="noopener noreferrer" aria-label="TikTok（新しいタブで開く）">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.890-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.150-.23-3.020.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
+        </a>
+        <a class="btn3d btn3d--black sns-button" href="https://www.instagram.com/shimada__natsumi/" target="_blank" rel="noopener noreferrer" aria-label="Instagram（新しいタブで開く）">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1.1" fill="currentColor" stroke="none"/></svg>
+        </a>
+        <a class="btn3d btn3d--black sns-button" href="https://www.threads.com/@shimada__natsumi" target="_blank" rel="noopener noreferrer" aria-label="Threads（新しいタブで開く）">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z"/></svg>
+        </a>
+      </div>
+      <img class="title-logo" src="./assets/images/title-logo.png" alt="なっちゃんのとなりで ～シンデレラチケット～">
+      <div class="title-menu">
+        <button class="btn3d btn3d--lavender title-button" type="button" data-action="new-game">はじめから</button>
+        <button class="btn3d btn3d--lavender title-button" type="button" data-action="continue" data-continue>つづきから</button>
+        <button class="btn3d btn3d--lavender title-button" type="button" data-action="open-option">オプション</button>
       </div>
     </section>
 
+    <!-- ===== プロローグ（背景＋画面下部に文字だけ。枠・名前プレートなし） ===== -->
+    <section class="screen screen--prologue" data-screen="prologue" aria-label="プロローグ" tabindex="-1" hidden>
+      <div class="prologue-bg" data-prologue-bg="a"></div>
+      <div class="prologue-bg" data-prologue-bg="b"></div>
+      <div class="prologue-shade" aria-hidden="true"></div>
+      <div class="prologue-tap" data-action="line-next"></div>
+      <div class="prologue-text" aria-live="polite" data-prologue-text></div>
+      <svg class="prologue-next" data-prologue-next width="14" height="12" viewBox="0 0 14 12" fill="#ffffff" role="img" aria-label="タップで次へ" hidden><path d="M1 1h12L7 11z"/></svg>
+      <button class="btn3d btn3d--navy prologue-skip" type="button" data-skip-button data-action="open-skip" aria-label="スキップ" disabled>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg>
+      </button>
+      <button class="btn3d btn3d--navy prologue-log" type="button" data-log-button data-action="none" aria-label="ログ（押している間だけ表示）">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>ログ</span>
+      </button>
+    </section>
+
+    <!-- ===== メイン画面（ホーム／シナリオ再生中） ===== -->
+    <section class="screen screen--main" data-screen="main" aria-label="メイン画面" tabindex="-1" hidden>
+      <img class="main-bg main-bg--room" src="./assets/images/room.jpg" alt="プレイヤーの部屋">
+      <!-- シナリオ再生中だけ表示する背景と立ち絵 -->
+      <img class="main-bg main-bg--stage" src="./assets/images/stage.png" alt="ライブ会場">
+      <img class="scene-char" data-char="nacchan" src="./assets/images/nacchan-1.png" alt="なっちゃん">
+      <img class="scene-char scene-char--nacchan-casual" data-char="nacchan-casual" src="./assets/images/nacchan-3.png" alt="なっちゃん">
+      <img class="scene-char scene-char--ayana-casual" data-char="ayana-casual" src="./assets/images/ayana-2.png" alt="あやな">
+      <img class="scene-char scene-char--pair-ayana" data-char="pair-ayana" src="./assets/images/ayana-2.png" alt="あやな">
+      <img class="scene-char scene-char--pair-nacchan" data-char="pair-nacchan" src="./assets/images/nacchan-3.png" alt="なっちゃん">
+      <img class="scene-char scene-char--phone" data-char="sns-phone" src="./assets/images/ぼかしたSNS画面の斜めスマホモックアップ.png" alt="SNSの画面">
+      <!-- 背景の上に重ねて中央に出す画像（シナリオの "image"。ターンが変わるときのロゴなど） -->
+      <img class="scene-image" data-scene-image alt="">
+      <!-- 場面転換の魔法時計（シンデレラの魔法時計三変化.png から1つずつ切り出して表示。11時59分 → 0時） -->
+      <div class="scene-clock" data-scene-clock aria-hidden="true"></div>
+      <!-- セリフ表示中は画面のどこをタップしても先へ進む -->
+      <div class="line-tap" data-action="line-next" hidden></div>
+
+      <!-- ステータスウィンドウ（色は最推しのテーマカラー） -->
+      <div class="status-window">
+        <div class="status-oshi">
+          <span class="status-oshi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></span>
+          <span class="status-oshi-label">最推し</span>
+          <span class="status-oshi-name" data-bind="oshiName"></span>
+        </div>
+        <div class="status-row">
+          <span class="status-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 7l3.5 5 3.5-5M12 12v5.5M9 13h6M9 15.5h6"/></svg></span>
+          <span class="status-label">所持金</span>
+          <span class="status-money" data-bind="money" data-stat-value="money"></span>
+          <span class="stat-delta" data-delta="money"></span>
+        </div>
+        <div class="status-row">
+          <span class="status-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 2L4.5 13.5h6L9.5 22l9.5-12h-6.5z"/></svg></span>
+          <span class="status-label">体力</span>
+          <div class="gauge"><div class="gauge-fill" data-bind-width="hp"></div></div>
+          <span class="status-value" data-bind="hp" data-stat-value="hp"></span>
+          <span class="stat-delta" data-delta="hp"></span>
+        </div>
+        <div class="status-row" data-doki-row>
+          <span class="status-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9C3 5.9 5.3 4 7.7 4c1.8 0 3.4 1 4.3 2.6C12.9 5 14.5 4 16.3 4 18.7 4 21 5.9 21 8.9 21 15.2 12 21 12 21z"/></svg></span>
+          <span class="status-label">ドキドキ</span>
+          <div class="gauge"><div class="gauge-fill" data-bind-width="doki"></div></div>
+          <span class="status-value" data-bind="doki" data-stat-value="doki"></span>
+          <span class="stat-delta" data-delta="doki"></span>
+        </div>
+        <div class="status-date" data-bind="date"></div>
+        <div class="event-title" data-event-title hidden></div>
+        <div class="turn-plan" data-turn-plan hidden></div>
+        <div class="rampage-badge" data-rampage-badge hidden><svg class="rampage-heart" width="18" height="18" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9C3 5.9 5.3 4 7.7 4c1.8 0 3.4 1 4.3 2.6C12.9 5 14.5 4 16.3 4 18.7 4 21 5.9 21 8.9 21 15.2 12 21 12 21z"/></svg>溺沼中</div>
+        <button class="btn3d btn3d--oshi status-bag" type="button" data-action="open-items" aria-label="持ち物">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.5H6.2L5 8z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg>
+        </button>
+        <button class="btn3d btn3d--oshi status-menu" type="button" data-action="open-menu" aria-label="メニュー">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+
+      <!-- アクションエリア：ウィンドウは常に1つだけ表示する -->
+      <div class="action-area">
+        <!-- セリフウィンドウ（心の声は名前プレートなし・上下中央） -->
+        <div class="win line-window" data-panel="line" data-action="line-next" hidden>
+          <div class="line-plate" data-line-plate hidden></div>
+          <div class="line-body" data-line-body></div>
+          <button class="btn3d line-log" type="button" data-log-button data-action="none" aria-label="ログ（押している間だけ表示）">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>ログ</span>
+          </button>
+          <!-- 固定イベントのスキップ（固定イベント中だけ押せる。色はログボタンと同じ） -->
+          <button class="btn3d line-log line-skip" type="button" data-skip-button data-action="open-skip" aria-label="イベントをスキップ" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg>
+          </button>
+          <svg class="line-next" data-line-next width="14" height="12" viewBox="0 0 14 12" fill="#ffffff" role="img" aria-label="タップで次へ" hidden><path d="M1 1h12L7 11z"/></svg>
+        </div>
+
+        <!-- アクションウィンドウ -->
+        <div class="win win--player action-window" data-panel="action">
+          <div class="win-head">
+            <span class="win-head-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>
+            <span class="win-head-title">何をする？</span>
+          </div>
+          <!-- スキップ（ログボタンのある画面にはすべて置く。ここは固定イベントではないのでいつも押せない） -->
+          <button class="btn3d line-log action-log line-skip" type="button" data-skip-button data-action="open-skip" aria-label="スキップ" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg>
+          </button>
+          <button class="btn3d line-log action-log" type="button" data-log-button data-action="none" aria-label="ログ（押している間だけ表示）">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>ログ</span>
+          </button>
+          <nav class="action-buttons" aria-label="行動">
+            <button class="btn3d btn3d--navy action-button" type="button" data-action="detail" data-detail="baito">
+              <span class="action-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V8M3 13h18"/></svg></span>
+              <span>バイト</span>
+            </button>
+            <button class="btn3d btn3d--navy action-button" type="button" data-action="detail" data-detail="live">
+              <span class="action-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg></span>
+              <span>ライブ</span>
+            </button>
+            <button class="btn3d btn3d--navy action-button" type="button" data-action="detail" data-detail="oshi">
+              <span class="action-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 17.1 6.7 20l1.1-6L3.4 9.8l6-.8z"/></svg></span>
+              <span>推し活</span>
+            </button>
+            <button class="btn3d btn3d--navy action-button" type="button" data-action="rest">
+              <span class="action-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></span>
+              <span>休む</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- アクション詳細：バイト -->
+        <div class="win win--player detail-window" data-panel="baito" hidden>
+          <div class="win-head">
+            <span class="win-head-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M9 8V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V8M3 13h18"/></svg></span>
+            <span class="win-head-title">バイト</span>
+            <span class="win-head-question">どれにする？</span>
+          </div>
+          <div class="detail-buttons detail-buttons--3">
+            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="baito-food"><span>フード</span><span>デリバリー</span><span data-bind="pay-food"></span></button>
+            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="baito-event"><span>イベント</span><span>スタッフ</span><span data-bind="pay-event"></span></button>
+            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="baito-site"><span>現場作業</span><span>スタッフ</span><span data-bind="pay-site"></span></button>
+          </div>
+          <button class="btn3d btn3d--navy back-button" type="button" data-action="back-action">戻る</button>
+        </div>
+
+        <!-- アクション詳細：ライブ -->
+        <div class="win win--player detail-window" data-panel="live" hidden>
+          <div class="win-head">
+            <span class="win-head-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg></span>
+            <span class="win-head-title">ライブ</span>
+            <span class="win-head-question">どのチケットを買う？</span>
+          </div>
+          <div class="detail-buttons detail-buttons--2">
+            <button class="btn3d btn3d--navy detail-button detail-button--large" type="button" data-action="choose" data-choice="live-front"><span>前方チケット</span><span data-bind="price-front"></span></button>
+            <button class="btn3d btn3d--navy detail-button detail-button--large" type="button" data-action="choose" data-choice="live-general"><span>一般チケット</span><span data-bind="price-general"></span></button>
+          </div>
+          <button class="btn3d btn3d--navy back-button" type="button" data-action="back-action">戻る</button>
+        </div>
+
+        <!-- アクション詳細：推し活 -->
+        <div class="win win--player detail-window" data-panel="oshi" hidden>
+          <div class="win-head">
+            <span class="win-head-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 17.1 6.7 20l1.1-6L3.4 9.8l6-.8z"/></svg></span>
+            <span class="win-head-title">推し活</span>
+            <span class="win-head-question">なにをする？</span>
+          </div>
+          <div class="detail-buttons detail-buttons--4">
+            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="oshi-sns"><span>SNS</span><span>投稿</span></button>
+            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="oshi-video"><span>動画</span><span>投稿</span></button>
+            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="oshi-letter"><span>ファン</span><span>レター</span></button>
+            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="oshi-present"><span>プレゼント</span><span>購入</span></button>
+          </div>
+          <button class="btn3d btn3d--navy back-button" type="button" data-action="back-action">戻る</button>
+        </div>
+      </div>
+
+      <!-- ===== シナリオの演出 ===== -->
+      <!-- 撮影（パシャ） -->
+      <div class="shutter" data-shutter hidden>
+        <div class="shutter-flash"></div>
+        <div class="shutter-mark">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          <span>パシャ</span>
+        </div>
+      </div>
+      <!-- 選択肢（メンバー選択など） -->
+      <div class="dim dim--choice" aria-hidden="true"></div>
+      <div class="choice-window" role="group" aria-label="選択肢" data-choice-window hidden></div>
+      <button class="btn3d btn3d--navy choice-close" type="button" data-action="choice-close" aria-label="選ぶのをやめる" data-choice-close hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <!-- 名前入力 -->
+      <div class="popup name-popup" role="dialog" aria-label="名前入力" data-name-popup hidden>
+        <label class="name-label" for="player-name">名前（10文字まで）</label>
+        <div class="name-row">
+          <input id="player-name" class="name-input" type="text" maxlength="10" autocomplete="off" data-name-input>
+          <span class="name-count" data-name-count>0/10</span>
+        </div>
+        <button class="btn3d btn3d--navy popup-button" type="button" data-action="name-ok">決定</button>
+      </div>
+
+      <!-- ===== ハンバーガーメニュー ===== -->
+      <div class="dim dim--menu" data-action="close-menu" aria-hidden="true"></div>
+      <nav class="menu-panel" aria-label="メニュー">
+        <button class="btn3d btn3d--navy menu-item" type="button" data-action="open-status">
+          <span class="menu-item-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span>ステータス</span>
+        </button>
+        <button class="btn3d btn3d--navy menu-item" type="button" data-action="open-popup" data-popup="save">
+          <span class="menu-item-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg></span><span>セーブ</span>
+        </button>
+        <button class="btn3d btn3d--navy menu-item" type="button" data-action="open-popup" data-popup="load">
+          <span class="menu-item-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v11H3z"/><path d="M12 18v-6M9 15l3-3 3 3"/></svg></span><span>ロード</span>
+        </button>
+        <button class="btn3d btn3d--navy menu-item" type="button" data-action="open-option">
+          <span class="menu-item-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span><span>オプション</span>
+        </button>
+        <button class="btn3d btn3d--navy menu-item" type="button" data-action="open-popup" data-popup="title">
+          <span class="menu-item-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span><span>タイトルに戻る</span>
+        </button>
+      </nav>
+      <div class="dim dim--sub" aria-hidden="true"></div>
+      <button class="btn3d btn3d--navy menu-close" type="button" data-action="close-menu" aria-label="メニューを閉じる">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+
+      <!-- ステータス（メンバーを長押ししている間だけ個別ステータスを表示） -->
+      <div class="dim dim--press" aria-hidden="true"></div>
+      <div class="win win--player dialog status-dialog" role="dialog" aria-label="ステータス" hidden>
+        <div class="dim dim--press-inner" aria-hidden="true"></div>
+        <div class="dialog-head">
+          <span class="win-head-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+          <span class="dialog-title">ステータス</span>
+          <button class="btn3d btn3d--navy dialog-back" type="button" data-action="back-menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>メニュー</span></button>
+        </div>
+        <div class="member-grid" data-member-grid></div>
+        <div class="member-panel-wrap">
+          <div class="member-panel" data-member-panel>
+            <span class="member-plate" data-bind="selFull"></span>
+            <div class="member-profile">
+              <span class="member-avatar" data-member-avatar></span>
+              <div class="member-texts"><span data-bind="selNick"></span><span data-bind="selColor"></span></div>
+            </div>
+            <div class="member-stats" data-member-stats></div>
+          </div>
+        </div>
+        <div class="power-box">
+          <div class="power-head"><span class="power-label">すいあれぱわー</span><span class="power-value" data-bind="power"></span></div>
+          <div class="gauge gauge--power"><div class="gauge-fill" data-bind-width="powerPct"></div></div>
+        </div>
+        <p class="status-hint">メンバーを長押しするとステータスを表示します</p>
+      </div>
+
+      <!-- 持ち物 -->
+      <div class="dim dim--items" data-action="close-items" aria-hidden="true"></div>
+      <div class="win win--player dialog items-dialog" role="dialog" aria-label="持ち物" hidden>
+        <div class="dialog-head">
+          <span class="win-head-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.5H6.2L5 8z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg></span>
+          <span class="dialog-title">持ち物</span>
+          <button class="btn3d btn3d--navy dialog-back" type="button" data-action="close-items"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>戻る</span></button>
+        </div>
+        <div class="items-list" data-items-list></div>
+        <div class="items-empty" data-items-empty hidden>
+          <span class="items-empty-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12.5H6.2L5 8z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg></span>
+          <p>まだ何も持っていないみたい。</p>
+        </div>
+      </div>
+
+      <!-- 確認ポップアップ（セーブ・ロード・タイトルに戻る） -->
+      <div class="dim dim--popup" aria-hidden="true"></div>
+      <div class="popup" role="dialog" aria-label="セーブ" data-popup-box="save" hidden>
+        <p class="popup-title">セーブ</p>
+        <div class="popup-text"><p>現在の進行状況をセーブしますか？</p><p>前のセーブデータは上書きされます。</p></div>
+        <div class="popup-buttons">
+          <button class="btn3d btn3d--navy popup-button" type="button" data-action="do-save">セーブする</button>
+          <button class="btn3d btn3d--lavender popup-button" type="button" data-action="close-popup">キャンセル</button>
+        </div>
+      </div>
+      <div class="popup" role="dialog" aria-label="ロード" data-popup-box="load" hidden>
+        <p class="popup-title">ロード</p>
+        <div class="popup-text"><p data-bind="saveInfo"></p><p data-bind="saveTime"></p><p>ロードしますか？（今の進行状況は失われます）</p></div>
+        <div class="popup-buttons">
+          <button class="btn3d btn3d--navy popup-button" type="button" data-action="do-load">ロードする</button>
+          <button class="btn3d btn3d--lavender popup-button" type="button" data-action="close-popup">キャンセル</button>
+        </div>
+      </div>
+      <div class="popup" role="dialog" aria-label="セーブデータなし" data-popup-box="noload" hidden>
+        <p class="popup-title">ロード</p>
+        <div class="popup-text"><p>セーブデータがありません。</p></div>
+        <div class="popup-buttons popup-buttons--single">
+          <button class="btn3d btn3d--lavender popup-button" type="button" data-action="close-popup">閉じる</button>
+        </div>
+      </div>
+      <div class="popup" role="dialog" aria-label="タイトルに戻る" data-popup-box="title" hidden>
+        <p class="popup-title">タイトルに戻る</p>
+        <div class="popup-text"><p>タイトル画面に戻りますか？</p><p>セーブしていない進行状況は失われます。</p></div>
+        <div class="popup-buttons">
+          <button class="btn3d btn3d--navy popup-button" type="button" data-action="do-title">タイトルに戻る</button>
+          <button class="btn3d btn3d--lavender popup-button" type="button" data-action="close-popup">キャンセル</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== スキップの確認（メイン画面・プロローグ共通） ===== -->
+    <div class="dim dim--skip" data-action="close-skip" aria-hidden="true"></div>
+    <div class="popup skip-popup" role="dialog" aria-label="スキップ" data-skip-popup hidden>
+      <p class="popup-title">スキップ</p>
+      <div class="popup-text"><p>イベントをスキップしますか？</p><p>ステータスの増減は反映されます。</p></div>
+      <div class="popup-buttons">
+        <button class="btn3d btn3d--navy popup-button" type="button" data-action="do-skip">スキップする</button>
+        <button class="btn3d btn3d--lavender popup-button" type="button" data-action="close-skip">キャンセル</button>
+      </div>
+    </div>
+
+    <!-- ===== オプション（タイトル・メニューの両方から開く） ===== -->
+    <div class="dim dim--option" data-action="close-option" aria-hidden="true"></div>
+    <div class="win win--player dialog option-dialog" role="dialog" aria-label="オプション" hidden>
+      <div class="dialog-head">
+        <span class="win-head-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span>
+        <span class="dialog-title">オプション</span>
+        <button class="btn3d btn3d--navy dialog-back" type="button" data-action="close-option"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span data-option-back>戻る</span></button>
+      </div>
+      <div class="option-box">
+        <div class="option-head"><label for="vol-bgm">BGM音量</label><span data-bind="bgm"></span></div>
+        <input id="vol-bgm" class="option-range" type="range" min="0" max="100" step="1" data-setting="bgm">
+      </div>
+      <div class="option-box">
+        <div class="option-head"><label for="vol-se">SE音量</label><span data-bind="se"></span></div>
+        <input id="vol-se" class="option-range" type="range" min="0" max="100" step="1" data-setting="se">
+      </div>
+    </div>
+
+    <!-- ===== ログ（ログボタンを押している間だけ表示。メイン画面・プロローグ共通） ===== -->
+    <div class="dim dim--log" aria-hidden="true"></div>
+    <div class="win win--player log-window" role="log" aria-label="ログ">
+      <div class="dialog-head">
+        <span class="win-head-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg></span>
+        <span class="dialog-title">ログ</span>
+      </div>
+      <div class="log-list" data-log-list></div>
+    </div>
+
+    <!-- 短いお知らせ（セーブしました 等） -->
+    <div class="toast" role="status" data-toast hidden></div>
+
     <!-- 画面切り替え用のフェード幕 -->
-    <div id="fade" class="fade" aria-hidden="true"></div>
   </main>
+
+  <!-- 余白にも同じ暗さを重ねる（ゲーム画面の中を暗くしているあいだ） -->
+  <div class="backdrop-dim" aria-hidden="true"></div>
+  <!-- 画面切り替え用のフェード幕（余白も含めて画面全体を覆う） -->
+  <div id="fade" class="fade" aria-hidden="true"></div>
 
   <!-- スマートフォンを横向きにしたときだけ表示 -->
   <p class="rotate-notice">スマートフォンを縦向きにしてください</p>
