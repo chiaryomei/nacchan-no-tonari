@@ -1071,6 +1071,15 @@ img {
   line-height: 1.6;
 }
 
+/* セリフ・プロローグ・ログは文節の区切り（script.js が入れる <wbr>）でだけ折り返す。
+   1つの文節が1行に入りきらないときだけ途中で折り返す（2026-12-05 承認 mock/wrap_compare.png） */
+.line-body,
+.prologue-text,
+.log-text {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 .log-entry--thought .log-text {
   padding: 0 0 0 12px;
   border-left: 3px solid rgba(255, 255, 255, 0.75);
@@ -1188,6 +1197,95 @@ img {
 
 .scene-clock.is-midnight {
   background-position: -189px -566px;
+}
+
+/* シンデレラモードの光の演出（2026-12-04 承認。mock/cinderella_mode.html）
+   is-pieces：5つのピースが頭の上に弧を描いて現れ光る → is-gather：胸のあたりへ吸い込まれる
+   → is-glow：なっちゃんを包む金色の光・まわりにきらきら → is-midnight：光ときらきらがゆっくり消える */
+.cin-glow,
+.cin-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cin-glow {
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  background: radial-gradient(ellipse 230px 360px at 185px 470px, rgba(255, 250, 228, 0.9), rgba(255, 226, 150, 0.5) 45%, rgba(255, 226, 150, 0) 78%);
+  mix-blend-mode: screen;
+}
+
+.cin-piece {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 2px #fff3c4, 0 0 18px 6px rgba(255, 226, 140, 0.9);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.6s ease, transform 0.6s ease, left 1.2s ease-in, top 1.2s ease-in;
+}
+
+.cin-piece svg { width: 36px; height: 36px; }
+
+.cin-fx.is-pieces .cin-piece {
+  opacity: 1;
+  transform: scale(1);
+  animation: cinPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes cinPulse {
+  50% { box-shadow: 0 0 0 2px #fff3c4, 0 0 30px 12px rgba(255, 236, 170, 1); }
+}
+
+.cin-fx.is-gather .cin-piece {
+  left: 180px !important;
+  top: 470px !important;
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+.cin-sparkles {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.cin-sparkles span {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px;
+  animation: cinTwinkle 1.6s ease-in-out infinite;
+}
+
+.cin-sparkles span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fffbe6;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  filter: drop-shadow(0 0 6px #ffd95a);
+}
+
+@keyframes cinTwinkle {
+  0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(45deg); }
+}
+
+.cin-glow.is-glow,
+.cin-fx.is-glow .cin-sparkles { opacity: 1; }
+
+.cin-glow.is-midnight,
+.cin-fx.is-midnight .cin-sparkles {
+  opacity: 0;
+  transition-duration: 2.5s;
 }
 
 /* 撮影（パシャ） */
@@ -1331,6 +1429,187 @@ img {
   color: #5a5190;
   font-size: 14px;
   text-shadow: var(--soft-text);
+}
+
+/* ========================================
+   エンドロール（2026-12-05 承認 mock/endroll.html）
+   背景と文字は script.js の ENDROLL の速さで、別々に上へ流す
+   ======================================== */
+.screen--endroll {
+  background: #0d0b1e;
+  overflow: hidden;
+}
+
+/* 背景：縦にくり返して上へ流す */
+.endroll-bg {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-y;
+  background-size: 100% auto;
+  filter: brightness(0.55);
+}
+
+/* 文字を読みやすくする上下の暗がり（枠ではなくグラデーション） */
+.endroll-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(13, 11, 30, 0.85) 0%, rgba(13, 11, 30, 0) 16%, rgba(13, 11, 30, 0) 84%, rgba(13, 11, 30, 0.85) 100%);
+  pointer-events: none;
+}
+
+/* クレジット：画面の下から上へ（中央揃え） */
+.endroll-text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  text-align: center;
+  will-change: transform;
+}
+
+.endroll-credit {
+  margin-bottom: var(--endroll-gap, 130px);
+}
+
+.endroll-credit.is-group {
+  margin-bottom: 18px; /* 「出演」のグループ名とメンバーは続けて見せる */
+}
+
+.endroll-head {
+  margin-bottom: 14px;
+  font-size: 15px;
+  letter-spacing: 0.25em;
+  color: #e7d6ff;
+  text-shadow: 0 0 8px rgba(183, 155, 230, 0.9);
+}
+
+.endroll-head::before,
+.endroll-head::after {
+  content: "✦";
+  margin: 0 10px;
+  font-size: 10px;
+  color: #ffd98a;
+  vertical-align: middle;
+}
+
+.endroll-name {
+  font-size: 22px;
+  line-height: 1.9;
+  color: #ffffff;
+  text-shadow: 0 0 2px #3d3477, 0 0 10px rgba(183, 155, 230, 0.8);
+}
+
+.endroll-credit.is-group .endroll-name {
+  margin-bottom: 10px;
+  font-size: 28px;
+}
+
+/* 誕生日メッセージ（エンドロールのあと・スキップしたときも） */
+.endroll-birthday {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0d0b1e;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.6s ease;
+}
+
+.endroll-birthday.is-on {
+  opacity: 1;
+}
+
+.endroll-birthday p {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.8;
+  color: #ffffff;
+  text-align: center;
+  text-shadow: 0 0 2px #c03a12, 0 0 14px rgba(255, 171, 92, 0.9);
+}
+
+.endroll-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 60px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.endroll-birthday.is-ready .endroll-hint {
+  opacity: 1;
+  animation: endroll-blink 1.6s ease-in-out infinite;
+}
+
+@keyframes endroll-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* 画面全体のタップ（流れている間＝スキップ、メッセージ＝次へ） */
+.endroll-tap {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+/* ========================================
+   エンディング表示（2026-12-05 承認 mock/endcard.html）
+   黒い画面の真ん中に、どのエンドかの名前だけ（BAD END など）→ 下に「タップでタイトルへ」
+   ======================================== */
+.screen--ending {
+  background: #000000;
+  overflow: hidden;
+}
+
+.ending-kind {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  margin: 0;
+  transform: translateY(-50%);
+  color: #ffffff;
+  font-size: 30px;
+  letter-spacing: 0.3em;
+  padding-left: 0.3em; /* 字間の分、真ん中にそろえる */
+  text-align: center;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+
+.screen--ending.is-on .ending-kind {
+  opacity: 1;
+}
+
+.ending-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 60px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.screen--ending.is-ready .ending-hint {
+  opacity: 1;
+  animation: endroll-blink 1.6s ease-in-out infinite;
+}
+
+.ending-tap {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
 }
 
 /* ========================================
@@ -1673,6 +1952,72 @@ img {
   text-align: right;
 }
 
+/* シンデレラピース（なっちゃんのパネルだけ。ゲージの間隔を少し詰めて、すいあれぱわーが枠からはみ出さないように。2026-12-04 承認） */
+.member-panel.has-cinderella { gap: 10px; }
+.member-panel.has-cinderella .member-stats { gap: 8px; }
+.member-panel.has-cinderella .stat-row { height: 24px; }
+
+.cin-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1.5px dashed rgba(255, 255, 255, 0.6);
+}
+
+.cin-box[hidden] { display: none; }
+
+.cin-title { font-size: 15px; }
+
+.cin-items {
+  display: flex;
+  justify-content: space-between;
+}
+
+.cin-item {
+  width: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 10px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 入手済み：白い丸に本来の色・金色にふんわり光る */
+.cin-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  box-shadow: 0 0 0 2px #fff3c4, 0 0 10px 2px rgba(255, 226, 140, 0.95);
+  text-shadow: none;
+}
+
+.cin-icon svg { width: 28px; height: 28px; }
+
+/* 名前はアイコンの下の端に重ねる */
+.cin-name {
+  position: relative;
+  margin-top: -9px;
+}
+
+/* 未入手：暗い丸にグレーで薄く */
+.cin-item.is-locked .cin-icon {
+  background: rgba(0, 0, 0, 0.22);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+}
+
+.cin-item.is-locked .cin-icon svg {
+  filter: grayscale(1) brightness(1.6);
+  opacity: 0.45;
+}
+
+.cin-item.is-locked .cin-name { opacity: 0.55; }
+
 .power-box {
   flex-shrink: 0;
   padding: 12px 14px 14px;
@@ -1911,6 +2256,28 @@ img {
 /* ========================================
    お知らせ・フェード
    ======================================== */
+/* シナリオ（JSON）が読めないときの知らせ（画面の上。タップで閉じる。2026-12-05） */
+.scenario-error {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 12px;
+  padding: 12px 16px;
+  border: 2px solid #ffffff;
+  border-radius: 14px;
+  background: rgba(176, 28, 52, 0.95);
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-line;
+  z-index: 200;
+  cursor: pointer;
+}
+
+.scenario-error[hidden] {
+  display: none;
+}
+
 .toast {
   --ol: var(--player-deep);
   position: absolute;
@@ -2143,6 +2510,47 @@ img {
 
 .event-title.event-title--rival::before {
   color: #c99a1e;
+}
+
+/* エピローグ（JSON の "hideStatus": true）はステータスウィンドウを隠し、イベントタイトルのタグだけを画面の上に出す（2026-12-06） */
+.status-window.is-hidden {
+  visibility: hidden;
+}
+
+.status-window.is-hidden .event-title {
+  visibility: visible;
+  top: 0;
+}
+
+/* エピローグでもハンバーガーメニューのボタンだけは出す（セーブ・タイトルに戻る。持ち物は隠したまま。2026-12-06） */
+.status-window.is-hidden .status-menu {
+  visibility: visible;
+  /* 色はメニューの×（.menu-close）と同じ：ネイビーに白い線・濃いネイビーの縁取り（2026-12-06） */
+  background: var(--btn-sheen), rgb(var(--player-rgb));
+  color: #ffffff;
+}
+
+.status-window.is-hidden .status-menu svg {
+  filter:
+    drop-shadow(1.2px 0 0 var(--player-deep)) drop-shadow(-1.2px 0 0 var(--player-deep))
+    drop-shadow(0 1.2px 0 var(--player-deep)) drop-shadow(0 -1.2px 0 var(--player-deep));
+}
+
+/* イベントタイトル：エピローグ（JSON の "titleColor": "epilogue"）はラベンダー・ラベルは「EPILOGUE」（2026-12-05） */
+.event-title.event-title--epilogue {
+  background: var(--btn-sheen), linear-gradient(180deg, #cbc2f0, var(--lavender) 45%, #8d80cf);
+  box-shadow: 0 3px 8px rgba(61, 52, 119, 0.3);
+  text-shadow:
+    1.5px 0 0 var(--lavender-deep), -1.5px 0 0 var(--lavender-deep), 0 1.5px 0 var(--lavender-deep), 0 -1.5px 0 var(--lavender-deep),
+    1px 1px 0 var(--lavender-deep), -1px 1px 0 var(--lavender-deep), 1px -1px 0 var(--lavender-deep), -1px -1px 0 var(--lavender-deep);
+}
+
+.event-title.event-title--epilogue::before {
+  content: "EPILOGUE";
+  padding: 3px 5px;
+  color: #6f62b8;
+  font-size: 9.5px;
+  letter-spacing: 0;
 }
 
 /* そのターンの予定（イベントタイトルと同じ形で、右から出る。ハロウィン・クリスマス） */

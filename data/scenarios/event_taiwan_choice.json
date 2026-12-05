@@ -3,107 +3,44 @@
   "title": "台湾どうする？",
   "screen": "room",
   "steps": [
-    {
-      "text": "今週末はスイアレの台湾遠征がある。"
-    },
-    {
-      "text": "台湾か……。"
-    },
-    {
-      "text": "オフイベやワンマンライブもあるらしい。"
-    },
-    {
-      "text": "どうしようかな。"
-    },
+    { "text": "今週末はスイアレの台湾遠征がある。" },
+    { "text": "台湾か……。" },
+    { "text": "オフイベやワンマンライブもあるらしい。" },
+    { "text": "どうしようかな。" },
     {
       "choose": [
-        {
-          "label": "台湾遠征に行く\n{taiwanPrice}",
-          "value": "go",
-          "if": {
-            "atLeast": {
-              "money": "$taiwanCost"
-            }
-          }
-        },
-        {
-          "label": "今回は行かない",
-          "value": "skip",
-          "if": {
-            "is": {
-              "rampageNextTurn": false
-            }
-          }
-        }
+        { "label": "台湾遠征に行く\n{taiwanPrice}", "value": "go", "if": { "atLeast": { "money": "$taiwanCost" } } },
+        { "label": "今回は行かない", "value": "skip", "if": { "is": { "rampageNextTurn": false } } }
       ],
       "into": "taiwan"
     },
+    { "set": { "flags.taiwan": "$taiwan" } },
     {
-      "set": {
-        "flags.taiwan": "$taiwan"
-      }
-    },
-    {
-      "if": {
-        "is": {
-          "taiwan": "go"
-        }
-      },
+      "if": { "is": { "taiwan": "go" } },
       "then": [
-        {
-          "text": "よし、しっかり現地で応援するぞ！"
-        },
-        {
-          "change": {
-            "money": "$taiwanPay"
-          }
-        },
-        {
-          "flush": true
-        }
+        { "text": "よし、しっかり現地で応援するぞ！" },
+        { "change": { "money": "$taiwanPay" } },
+        { "flush": true }
       ]
     },
     {
-      "if": {
-        "is": {
-          "taiwan": "skip"
-        }
-      },
+      "if": { "is": { "taiwan": "skip" } },
       "then": [
-        {
-          "text": "今回は台湾遠征を見送ることにした。"
-        },
-        {
-          "text": "日本から全力で応援するぞ！"
-        },
-        {
-          "text": "その分、次に会える日を楽しみにしておこう。"
-        }
+        { "text": "今回は台湾遠征を見送ることにした。" },
+        { "text": "日本から全力で応援するぞ！" },
+        { "text": "その分、次に会える日を楽しみにしておこう。" }
       ]
     },
+    { "title": null },
     {
-      "title": null
-    },
-    {
-      "if": {
-        "is": {
-          "taiwan": "go"
-        }
-      },
+      "if": { "is": { "taiwan": "go" } },
       "then": [
-        {
-          "text": "（場面転換）",
-          "transitionBg": "airport"
-        }
+        { "text": "（場面転換）", "transitionBg": "airport" }
       ],
       "else": [
-        {
-          "text": "（場面転換）"
-        }
+        { "text": "（場面転換）" }
       ]
     },
-    {
-      "go": "next-turn"
-    }
+    { "go": "next-turn" }
   ]
 }

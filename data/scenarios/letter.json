@@ -2,65 +2,37 @@
   "id": "letter",
   "screen": "room",
   "steps": [
-    {
-      "choose": "member",
-      "into": "pick",
-      "closable": "oshi"
-    },
-    {
-      "text": "{pickCall}に手紙を書いてみよう！"
-    },
-    {
-      "text": "（場面転換）"
-    },
+    { "choose": "member", "into": "pick", "closable": "oshi" },
+    { "text": "{pickCall}に手紙を書いてみよう！" },
+    { "text": "（場面転換）" },
     {
       "random": [
         {
           "weight": 80,
           "do": [
-            {
-              "text": "いい感じにかけた気がする！"
-            },
-            {
-              "change": "$gainNormal"
-            }
+            { "text": "いい感じにかけた気がする！" },
+            { "change": "$gainNormal" }
           ]
         },
         {
           "weight": 10,
           "do": [
-            {
-              "text": "気持ちが溢れすぎて、便箋が足りない！！"
-            },
-            {
-              "text": "我ながら最高のファンレターが書けたぞ！"
-            },
-            {
-              "text": "これ、もはやラブレターじゃないか……！？"
-            },
-            {
-              "change": "$gainGreat"
-            }
+            { "text": "気持ちが溢れすぎて、便箋が足りない！！" },
+            { "text": "我ながら最高のファンレターが書けたぞ！" },
+            { "text": "これ、もはやラブレターじゃないか……！？" },
+            { "change": "$gainGreat" }
           ]
         },
         {
           "weight": 10,
           "do": [
-            {
-              "text": "何も思いつかなかった。"
-            },
-            {
-              "change": "$gainBad"
-            }
+            { "text": "何も思いつかなかった。" },
+            { "change": "$gainBad" }
           ]
         }
       ]
     },
-    {
-      "text": "（場面転換）"
-    },
-    {
-      "go": "next-turn"
-    }
+    { "text": "（場面転換）" },
+    { "go": "next-turn" }
   ]
 }

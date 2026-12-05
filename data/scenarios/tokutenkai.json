@@ -7,186 +7,88 @@
         {
           "weight": 50,
           "do": [
-            {
-              "who": "スタッフ",
-              "text": "「ツーショいきまーす！」"
-            }
+            { "who": "スタッフ", "text": "「ツーショいきまーす！」" }
           ]
         },
         {
           "weight": 50,
           "do": [
-            {
-              "who": "スタッフ",
-              "text": "「ソロいきまーす！」"
-            }
+            { "who": "スタッフ", "text": "「ソロいきまーす！」" }
           ]
         }
       ]
     },
     {
-      "if": {
-        "is": {
-          "pick": "なっちゃん"
-        }
-      },
+      "if": { "is": { "pick": "なっちゃん" } },
       "then": [
-        {
-          "show": "nacchan"
-        }
+        { "show": "nacchan" }
       ]
     },
+    { "se": "カメラのシャッター1" },
+    { "text": "パシャ！" },
     {
-      "se": "カメラのシャッター1"
-    },
-    {
-      "text": "パシャ！"
-    },
-    {
-      "if": {
-        "is": {
-          "pick": "これい",
-          "playerName": [
-            "ぽん",
-            "ぼん",
-            "塊",
-            "魂"
-          ]
-        }
-      },
+      "if": { "is": { "pick": "これい", "playerName": ["ぽん", "ぼん", "塊", "魂"] } },
       "then": [
-        {
-          "call": "korei"
-        }
+        { "call": "korei" }
       ],
       "else": [
-        {
-          "call": "greeting"
-        }
+        { "call": "greeting" }
       ]
     },
-    {
-      "text": "何話そうかな。"
-    },
+    { "text": "何話そうかな。" },
     {
       "choose": [
-        {
-          "label": "今日のライブについて",
-          "value": "live"
-        },
-        {
-          "label": "プレゼントを渡す",
-          "value": "present",
-          "if": {
-            "is": {
-              "hasPresent": true
-            }
-          }
-        }
+        { "label": "今日のライブについて", "value": "live" },
+        { "label": "プレゼントを渡す", "value": "present", "if": { "is": { "hasPresent": true } } }
       ],
       "into": "talk"
     },
     {
-      "if": {
-        "is": {
-          "talk": "present"
-        }
-      },
+      "if": { "is": { "talk": "present" } },
       "then": [
-        {
-          "call": "gift"
-        }
+        { "call": "gift" }
       ],
       "else": [
-        {
-          "call": "talkLive"
-        }
+        { "call": "talkLive" }
       ]
     },
-    {
-      "add": {
-        "tokuten.$pick": 1,
-        "today.$pick": 1
-      }
-    },
-    {
-      "hide": "nacchan"
-    },
-    {
-      "text": "（場面転換）"
-    }
+    { "add": { "tokuten.$pick": 1, "today.$pick": 1 } },
+    { "hide": "nacchan" },
+    { "text": "（場面転換）" }
   ],
   "blocks": {
     "greeting": [
       {
         "select": [
           {
-            "when": {
-              "is": {
-                "pick": "なっちゃん",
-                "today.$pick": 0
-              }
-            },
+            "when": { "is": { "pick": "なっちゃん", "today.$pick": 0 } },
             "do": [
-              {
-                "who": "$pick",
-                "text": "「ありがとー！」"
-              }
+              { "who": "$pick", "text": "「ありがとー！」" }
             ]
           },
           {
-            "when": {
-              "is": {
-                "pick": "なっちゃん"
-              }
-            },
+            "when": { "is": { "pick": "なっちゃん" } },
             "do": [
-              {
-                "who": "$pick",
-                "text": "「おかえりなさい！」"
-              }
+              { "who": "$pick", "text": "「おかえりなさい！」" }
             ]
           },
           {
-            "when": {
-              "is": {
-                "tokuten.$pick": 0
-              }
-            },
+            "when": { "is": { "tokuten.$pick": 0 } },
             "do": [
-              {
-                "who": "$pick",
-                "text": "「あれ、はじめまして？」"
-              },
-              {
-                "who": "プレイヤー",
-                "text": "「うん、初めまして！」"
-              },
-              {
-                "who": "$pick",
-                "text": "「ありがとー！」"
-              }
+              { "who": "$pick", "text": "「あれ、はじめまして？」" },
+              { "who": "プレイヤー", "text": "「うん、初めまして！」" },
+              { "who": "$pick", "text": "「ありがとー！」" }
             ]
           },
           {
-            "when": {
-              "is": {
-                "today.$pick": 0
-              }
-            },
+            "when": { "is": { "today.$pick": 0 } },
             "do": [
-              {
-                "who": "$pick",
-                "text": "「ありがとう！」"
-              }
+              { "who": "$pick", "text": "「ありがとう！」" }
             ]
           },
           {
             "do": [
-              {
-                "who": "$pick",
-                "text": "「おかえり！」"
-              }
+              { "who": "$pick", "text": "「おかえり！」" }
             ]
           }
         ]
@@ -196,228 +98,86 @@
       {
         "select": [
           {
-            "when": {
-              "is": {
-                "playerName": [
-                  "ぽん",
-                  "ぼん"
-                ]
-              }
-            },
+            "when": { "is": { "playerName": ["ぽん", "ぼん"] } },
             "do": [
-              {
-                "who": "これい",
-                "text": "「ぽん！！ぽん！！」"
-              },
-              {
-                "change": {
-                  "likes.これい": 2
-                }
-              },
-              {
-                "who": "これい",
-                "text": "「うちのこと好き？」"
-              },
-              {
-                "who": "プレイヤー",
-                "text": "「いや、別に。」"
-              },
-              {
-                "change": {
-                  "likes.これい": -1
-                }
-              }
+              { "who": "これい", "text": "「ぽん！！ぽん！！」" },
+              { "change": { "likes.これい": 2 } },
+              { "who": "これい", "text": "「うちのこと好き？」" },
+              { "who": "プレイヤー", "text": "「いや、別に。」" },
+              { "change": { "likes.これい": -1 } }
             ]
           },
           {
-            "when": {
-              "is": {
-                "playerName": [
-                  "塊",
-                  "魂"
-                ]
-              }
-            },
+            "when": { "is": { "playerName": ["塊", "魂"] } },
             "do": [
-              {
-                "who": "これい",
-                "text": "「塊！！塊！！」"
-              },
-              {
-                "who": "プレイヤー",
-                "text": "「う〜〜〜〜〜〜！！」"
-              },
-              {
-                "who": "これい",
-                "text": "「きらいきらい。」"
-              },
-              {
-                "change": {
-                  "likes.これい": -1
-                }
-              },
-              {
-                "who": "プレイヤー",
-                "text": "「あっ、嫌いにならないで。」"
-              }
+              { "who": "これい", "text": "「塊！！塊！！」" },
+              { "who": "プレイヤー", "text": "「う〜〜〜〜〜〜！！」" },
+              { "who": "これい", "text": "「きらいきらい。」" },
+              { "change": { "likes.これい": -1 } },
+              { "who": "プレイヤー", "text": "「あっ、嫌いにならないで。」" }
             ]
           }
         ]
       }
     ],
     "talkLive": [
+      { "who": "プレイヤー", "text": "「今日のライブ、すごく楽しかったよ！」" },
       {
-        "who": "プレイヤー",
-        "text": "「今日のライブ、すごく楽しかったよ！」"
-      },
-      {
-        "if": {
-          "is": {
-            "pick": "なっちゃん"
-          }
-        },
+        "if": { "is": { "pick": "なっちゃん" } },
         "then": [
-          {
-            "who": "$pick",
-            "text": "「ほんとー！？ありがとー！」"
-          }
+          { "who": "$pick", "text": "「ほんとー！？ありがとー！」" }
         ],
         "else": [
-          {
-            "who": "$pick",
-            "text": "「ほんとー！？ありがとう！」"
-          }
+          { "who": "$pick", "text": "「ほんとー！？ありがとう！」" }
         ]
       },
+      { "text": "（場面転換）" },
+      { "who": "プレイヤー", "text": "「またライブ見に来るね！」" },
+      { "who": "$pick", "text": "「待ってるねー！」" },
       {
-        "text": "（場面転換）"
-      },
-      {
-        "who": "プレイヤー",
-        "text": "「またライブ見に来るね！」"
-      },
-      {
-        "who": "$pick",
-        "text": "「待ってるねー！」"
-      },
-      {
-        "if": {
-          "is": {
-            "pick": "なっちゃん"
-          }
-        },
+        "if": { "is": { "pick": "なっちゃん" } },
         "then": [
-          {
-            "change": {
-              "natsu.好感度": 3,
-              "doki": 5
-            }
-          }
+          { "change": { "natsu.好感度": 3, "doki": 5 } }
         ],
         "else": [
-          {
-            "change": {
-              "likes.$pick": 3,
-              "doki": -5
-            }
-          }
+          { "change": { "likes.$pick": 3, "doki": -5 } }
         ]
       }
     ],
     "gift": [
+      { "who": "プレイヤー", "text": "「そうだ、今日はプレゼントを持ってきたんだ！」" },
+      { "choose": "$giftOptions", "into": "gift" },
+      { "who": "プレイヤー", "text": "「これ、よかったら受け取って！」" },
       {
-        "who": "プレイヤー",
-        "text": "「そうだ、今日はプレゼントを持ってきたんだ！」"
-      },
-      {
-        "choose": "$giftOptions",
-        "into": "gift"
-      },
-      {
-        "who": "プレイヤー",
-        "text": "「これ、よかったら受け取って！」"
-      },
-      {
-        "if": {
-          "has": {
-            "gifted.$pick": "$gift"
-          }
-        },
+        "if": { "has": { "gifted.$pick": "$gift" } },
         "then": [
-          {
-            "who": "$pick",
-            "text": "「え、前にもらったんだけど、、。」"
-          },
-          {
-            "who": "プレイヤー",
-            "text": "「あっ、、。」"
-          },
-          {
-            "change": {
-              "items.$gift": -1
-            }
-          },
-          {
-            "flush": true
-          },
-          {
-            "change": "$giftLoss"
-          }
+          { "who": "$pick", "text": "「え、前にもらったんだけど、、。」" },
+          { "who": "プレイヤー", "text": "「あっ、、。」" },
+          { "change": { "items.$gift": -1 } },
+          { "flush": true },
+          { "change": "$giftLoss" }
         ],
         "else": [
+          { "change": { "items.$gift": -1 } },
+          { "who": "$pick", "text": "「えっ！プレゼント！？」" },
           {
-            "change": {
-              "items.$gift": -1
-            }
-          },
-          {
-            "who": "$pick",
-            "text": "「えっ！プレゼント！？」"
-          },
-          {
-            "if": {
-              "is": {
-                "presentFor.$gift": "$pick"
-              }
-            },
+            "if": { "is": { "presentFor.$gift": "$pick" } },
             "then": [
-              {
-                "who": "$pick",
-                "text": "「これ欲しかったやつだ！！」"
-              }
+              { "who": "$pick", "text": "「これ欲しかったやつだ！！」" }
             ]
           },
           {
-            "if": {
-              "is": {
-                "pick": "なっちゃん"
-              }
-            },
+            "if": { "is": { "pick": "なっちゃん" } },
             "then": [
-              {
-                "who": "$pick",
-                "text": "「ありがとー！！」"
-              }
+              { "who": "$pick", "text": "「ありがとー！！」" }
             ],
             "else": [
-              {
-                "who": "$pick",
-                "text": "「ありがとうー！！」"
-              }
+              { "who": "$pick", "text": "「ありがとうー！！」" }
             ]
           },
-          {
-            "who": "プレイヤー",
-            "text": "「喜んでもらえてよかった！」"
-          },
-          {
-            "change": "$giftGain"
-          },
-          {
-            "add": {
-              "gifted.$pick.$gift": 1
-            }
-          }
+          { "who": "プレイヤー", "text": "「喜んでもらえてよかった！」" },
+          { "change": "$giftGain" },
+          { "add": { "gifted.$pick.$gift": 1 } }
         ]
       }
     ]

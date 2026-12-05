@@ -2,59 +2,35 @@
   "id": "video",
   "screen": "room",
   "steps": [
-    {
-      "choose": "member",
-      "into": "pick",
-      "closable": "oshi"
-    },
-    {
-      "text": "{pickCall}の魅力がもっと伝わる動画を投稿するぞ！"
-    },
-    {
-      "text": "（場面転換）"
-    },
+    { "choose": "member", "into": "pick", "closable": "oshi" },
+    { "text": "{pickCall}の魅力がもっと伝わる動画を投稿するぞ！" },
+    { "text": "（場面転換）" },
     {
       "random": [
         {
           "weight": 80,
           "do": [
-            {
-              "text": "{pick}がいいねしてくれた！"
-            },
-            {
-              "change": "$gainNormal"
-            }
+            { "text": "{pick}がいいねしてくれた！" },
+            { "change": "$gainNormal" }
           ]
         },
         {
           "weight": 10,
           "do": [
-            {
-              "text": "{pick}が再投稿してくれた！"
-            },
-            {
-              "change": "$gainGreat"
-            }
+            { "text": "{pick}が再投稿してくれた！" },
+            { "change": "$gainGreat" }
           ]
         },
         {
           "weight": 10,
           "do": [
-            {
-              "text": "あまり再生されなかった……。"
-            },
-            {
-              "change": "$gainBad"
-            }
+            { "text": "あまり再生されなかった……。" },
+            { "change": "$gainBad" }
           ]
         }
       ]
     },
-    {
-      "text": "（場面転換）"
-    },
-    {
-      "go": "next-turn"
-    }
+    { "text": "（場面転換）" },
+    { "go": "next-turn" }
   ]
 }

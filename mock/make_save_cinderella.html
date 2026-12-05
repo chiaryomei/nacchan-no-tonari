@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>確認用：シンデレラモードに行けるセーブデータを作る</title>
+<style>
+  body { margin: 0; padding: 24px; background: #222; color: #fff; font-family: sans-serif; line-height: 1.8; }
+  button { display: block; margin: 16px 0; padding: 12px 20px; font-size: 16px; border-radius: 10px; border: none; cursor: pointer; }
+  .main { background: #f0a050; color: #fff; font-weight: bold; }
+  .sub { background: #555; color: #fff; }
+  #msg { color: #ffd76a; }
+</style>
+</head>
+<body>
+  <h2>シンデレラモード確認用のセーブデータ</h2>
+  <p>
+    12月4週週末（最後のターン）のホームから始まるセーブデータを作ります。<br>
+    ・クラファン10万円支援済み（オフイベに参加できる）<br>
+    ・最推しはなっちゃん、シンデレラピース5つ入手済み<br>
+    ・なっちゃんの5ステータスはすべて60<br>
+    ホームで何か行動（「休む」など）をすると、そのあとオフイベ → シンデレラモードへ進みます。
+  </p>
+  <p>今あるセーブデータは別の場所に退避し、下の「元に戻す」で戻せます。</p>
+  <button class="main" id="make">セーブデータを作ってゲームを開く</button>
+  <button class="sub" id="restore">元のセーブデータに戻す</button>
+  <p id="msg"></p>
+<script>
+  const SAVE_KEY = "nacchan-tonari-save";
+  const BACKUP_KEY = "nacchan-tonari-save-backup";
+  const msg = document.getElementById("msg");
+
+  document.getElementById("make").addEventListener("click", () => {
+    const current = localStorage.getItem(SAVE_KEY);
+    // 退避は1回だけ（何度押しても、最初の本物のセーブを残す）
+    if (current !== null && localStorage.getItem(BACKUP_KEY) === null) {
+      localStorage.setItem(BACKUP_KEY, current);
+    }
+    const state = {
+      turn: 29, // 12月4週週末
+      money: 100000,
+      hp: 100,
+      doki: 0,
+      oshi: "なっちゃん",
+      natsu: { 好感度: 60, 知名度: 60, パフォーマンス: 60, 自信: 60, モチベーション: 60 },
+      likes: { りおな: 0, さおち: 0, ありたん: 0, えむる: 0, あやな: 0, これい: 0, ろくちゃん: 0 },
+      items: [],
+      log: [],
+      playerName: "ぼん",
+      tokuten: { なっちゃん: 2 },
+      today: {},
+      rampage: 0,
+      rampageNext: false,
+      gifted: {},
+      homeSeen: -1,
+      eventsSeen: [],
+      crowdfunding: 100000,
+      flags: { offevent: true, rival: true, rivalFriend: true },
+      cinderella: { glassSlipper: true, tiara: true, dress: true, pumpkinCarriage: true, magicWand: true },
+      cinderellaMode: null,
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ state, savedAt: "確認用 12月4週週末" }));
+    location.href = "../index.html";
+  });
+
+  document.getElementById("restore").addEventListener("click", () => {
+    const backup = localStorage.getItem(BACKUP_KEY);
+    if (backup === null) {
+      msg.textContent = "退避したセーブデータはありません。";
+      return;
+    }
+    localStorage.setItem(SAVE_KEY, backup);
+    localStorage.removeItem(BACKUP_KEY);
+    msg.textContent = "元のセーブデータに戻しました。";
+  });
+</script>
+</body>
+</html>

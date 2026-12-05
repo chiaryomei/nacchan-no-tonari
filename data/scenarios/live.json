@@ -3,450 +3,214 @@
   "screen": "room",
   "steps": [
     {
-      "if": {
-        "is": {
-          "ticket": "前方"
-        }
-      },
+      "if": { "is": { "ticket": "前方" } },
       "then": [
-        {
-          "text": "よし、前方チケットを買おう！"
-        }
+        { "text": "よし、前方チケットを買おう！" }
       ],
       "else": [
-        {
-          "text": "よし、一般チケットを買おう！"
-        }
+        { "text": "よし、一般チケットを買おう！" }
       ]
     },
-    {
-      "change": {
-        "money": "$price"
-      }
-    },
-    {
-      "text": "（場面転換）"
-    },
-    {
-      "bg": "stage"
-    },
+    { "change": { "money": "$price" } },
+    { "text": "（場面転換）" },
+    { "bg": "stage" },
     {
       "random": [
         {
           "weight": 20,
           "do": [
-            {
-              "who": "なっちゃん",
-              "text": "「まぁキュンしちゃうのはしょうがないか♡」"
-            },
-            {
-              "who": "プレイヤー",
-              "text": "「らぶこれ！ぎゃああああ！！」"
-            }
+            { "who": "なっちゃん", "text": "「まぁキュンしちゃうのはしょうがないか♡」" },
+            { "who": "プレイヤー", "text": "「らぶこれ！ぎゃああああ！！」" }
           ]
         },
         {
           "weight": 20,
           "do": [
-            {
-              "who": "なっちゃん",
-              "text": "「あいしてるぜー！」"
-            },
-            {
-              "who": "プレイヤー",
-              "text": "「Z愛らびゅ、Z！」"
-            }
+            { "who": "なっちゃん", "text": "「あいしてるぜー！」" },
+            { "who": "プレイヤー", "text": "「Z愛らびゅ、Z！」" }
           ]
         },
         {
           "weight": 20,
           "do": [
-            {
-              "who": "なっちゃん",
-              "text": "「どっきゅんどっきゅん！」"
-            },
-            {
-              "who": "プレイヤー",
-              "text": "「カオティックハートビート、うぉおおおお！！」"
-            }
+            { "who": "なっちゃん", "text": "「どっきゅんどっきゅん！」" },
+            { "who": "プレイヤー", "text": "「カオティックハートビート、うぉおおおお！！」" }
           ]
         },
         {
           "weight": 20,
           "do": [
-            {
-              "who": "なっちゃん",
-              "text": "「愛してる？」"
-            },
-            {
-              "who": "プレイヤー",
-              "text": "「ぎみぎみらぶ、愛してるー！！」"
-            }
+            { "who": "なっちゃん", "text": "「愛してる？」" },
+            { "who": "プレイヤー", "text": "「ぎみぎみらぶ、愛してるー！！」" }
           ]
         },
         {
           "weight": 20,
           "do": [
-            {
-              "who": "なっちゃん",
-              "text": "「ラスト行くよー！」"
-            },
-            {
-              "who": "プレイヤー",
-              "text": "「渚の恋砂紋、僕の好きな曲！」"
-            }
+            { "who": "なっちゃん", "text": "「ラスト行くよー！」" },
+            { "who": "プレイヤー", "text": "「渚の恋砂紋、僕の好きな曲！」" }
           ]
         }
       ]
     },
     {
-      "if": {
-        "is": {
-          "natsu": true
-        }
-      },
+      "if": { "is": { "natsu": true } },
       "then": [
         {
           "random": [
             {
               "weight": "$successRate",
               "do": [
-                {
-                  "text": "今日のなっちゃん、すごいぞ！！"
-                },
-                {
-                  "text": "ニコニコ笑顔、キュン！！"
-                },
-                {
-                  "text": "挑発的な表情、グハッ！！"
-                },
-                {
-                  "change": "$gainSuccess"
-                }
+                { "text": "今日のなっちゃん、すごいぞ！！" },
+                { "text": "ニコニコ笑顔、キュン！！" },
+                { "text": "挑発的な表情、グハッ！！" },
+                { "change": "$gainSuccess" }
               ]
             },
             {
               "weight": "$failRate",
               "do": [
-                {
-                  "text": "今日のなっちゃんは本調子じゃなさそうだ。"
-                },
-                {
-                  "change": "$lossFail"
-                }
+                { "text": "今日のなっちゃんは本調子じゃなさそうだ。" },
+                { "change": "$lossFail" }
               ]
             },
             {
               "weight": "$normalRate",
               "do": [
-                {
-                  "text": "今日のライブも最高だった。"
-                },
-                {
-                  "change": "$gain"
-                }
+                { "text": "今日のライブも最高だった。" },
+                { "change": "$gain" }
               ]
             }
           ]
         }
       ],
       "else": [
-        {
-          "change": "$gain"
-        }
+        { "change": "$gain" }
       ]
     },
+    { "change": { "hp": "$hpCost" } },
     {
-      "change": {
-        "hp": "$hpCost"
-      }
-    },
-    {
-      "if": {
-        "is": {
-          "hp": 0
-        }
-      },
+      "if": { "is": { "hp": 0 } },
       "then": [
         {
-          "if": {
-            "atLeast": {
-              "rampage": 1
-            }
-          },
+          "if": { "atLeast": { "rampage": 1 } },
           "then": [
-            {
-              "text": "なっちゃんに会いたい……今すぐ会いに行きたい！"
-            },
-            {
-              "text": "こんなところで休んでる場合じゃない！"
-            },
-            {
-              "text": "よーし、行くぞー！！"
-            },
-            {
-              "text": "……あれ？"
-            },
-            {
-              "se": "ペタッ"
-            },
-            {
-              "text": "バタッ！"
-            },
-            {
-              "text": "（場面転換）"
-            },
-            {
-              "text": "気絶してしまった……"
-            },
-            {
-              "set": {
-                "rampage": 0,
-                "rampageNext": false,
-                "doki": 0
-              }
-            },
-            {
-              "go": "next-turn"
-            }
+            { "text": "なっちゃんに会いたい……今すぐ会いに行きたい！" },
+            { "text": "こんなところで休んでる場合じゃない！" },
+            { "text": "よーし、行くぞー！！" },
+            { "text": "……あれ？" },
+            { "se": "ペタッ" },
+            { "text": "バタッ！" },
+            { "text": "（場面転換）" },
+            { "text": "気絶してしまった……" },
+            { "set": { "rampage": 0, "rampageNext": false, "doki": 0 } },
+            { "go": "next-turn" }
           ],
           "else": [
-            {
-              "text": "今日は疲れたから帰ろう、、。"
-            },
-            {
-              "text": "（場面転換）"
-            },
-            {
-              "go": "next-turn"
-            }
+            { "text": "今日は疲れたから帰ろう、、。" },
+            { "text": "（場面転換）" },
+            { "go": "next-turn" }
           ]
         }
       ]
     },
+    { "text": "（場面転換）" },
+    { "bg": "stage2" },
+    { "text": "ライブが終わり、待ちに待った特典会の時間だ！" },
     {
-      "text": "（場面転換）"
-    },
-    {
-      "bg": "stage2"
-    },
-    {
-      "text": "ライブが終わり、待ちに待った特典会の時間だ！"
-    },
-    {
-      "if": {
-        "atLeast": {
-          "rampage": 1
-        }
-      },
+      "if": { "atLeast": { "rampage": 1 } },
       "then": [
-        {
-          "call": "rampageCheki"
-        }
+        { "call": "rampageCheki" }
       ],
       "else": [
-        {
-          "call": "firstCheki"
-        }
+        { "call": "firstCheki" }
       ]
     }
   ],
   "blocks": {
     "visit": [
-      {
-        "text": "誰のチェキ券を買おうかな。"
-      },
-      {
-        "choose": "member",
-        "into": "pick"
-      },
-      {
-        "text": "{pickCall}にしよう！"
-      },
-      {
-        "change": {
-          "money": -2000
-        }
-      },
-      {
-        "text": "（場面転換）"
-      },
-      {
-        "play": "tokutenkai",
-        "resume": [
-          "moreCheki",
-          "end"
-        ]
-      }
+      { "text": "誰のチェキ券を買おうかな。" },
+      { "choose": "member", "into": "pick" },
+      { "text": "{pickCall}にしよう！" },
+      { "change": { "money": -2000 } },
+      { "text": "（場面転換）" },
+      { "play": "tokutenkai", "resume": ["moreCheki", "end"] }
     ],
     "firstCheki": [
-      {
-        "text": "この後はどうしようかな。"
-      },
+      { "text": "この後はどうしようかな。" },
       {
         "choose": [
-          {
-            "label": "チェキ券を買う",
-            "value": "buy",
-            "if": {
-              "atLeast": {
-                "money": 2000
-              }
-            }
-          },
-          {
-            "label": "今日はやめておく",
-            "value": "quit"
-          }
+          { "label": "チェキ券を買う", "value": "buy", "if": { "atLeast": { "money": 2000 } } },
+          { "label": "今日はやめておく", "value": "quit" }
         ],
         "into": "after"
       },
       {
-        "if": {
-          "is": {
-            "after": "quit"
-          }
-        },
+        "if": { "is": { "after": "quit" } },
         "then": [
-          {
-            "text": "今日はやめておくか。"
-          }
+          { "text": "今日はやめておくか。" }
         ],
         "else": [
-          {
-            "call": "visit"
-          },
-          {
-            "call": "moreCheki"
-          }
+          { "call": "visit" },
+          { "call": "moreCheki" }
         ]
       },
-      {
-        "call": "end"
-      }
+      { "call": "end" }
     ],
     "moreCheki": [
       {
         "repeat": 99,
         "counter": "round",
-        "until": {
-          "is": {
-            "quit": true
-          }
-        },
+        "until": { "is": { "quit": true } },
         "do": [
-          {
-            "text": "この後はどうしようかな。"
-          },
+          { "text": "この後はどうしようかな。" },
           {
             "choose": [
-              {
-                "label": "追加でチェキ券を買う",
-                "value": "buy",
-                "if": {
-                  "atLeast": {
-                    "money": 2000
-                  }
-                }
-              },
-              {
-                "label": "今日はここまでにする",
-                "value": "quit"
-              }
+              { "label": "追加でチェキ券を買う", "value": "buy", "if": { "atLeast": { "money": 2000 } } },
+              { "label": "今日はここまでにする", "value": "quit" }
             ],
             "into": "after"
           },
           {
-            "if": {
-              "is": {
-                "after": "quit"
-              }
-            },
+            "if": { "is": { "after": "quit" } },
             "then": [
-              {
-                "text": "今日はここまでにしておこう。"
-              },
-              {
-                "set": {
-                  "vars.quit": true
-                }
-              }
+              { "text": "今日はここまでにしておこう。" },
+              { "set": { "vars.quit": true } }
             ],
             "else": [
-              {
-                "call": "visit"
-              }
+              { "call": "visit" }
             ]
           }
         ]
       }
     ],
     "end": [
-      {
-        "text": "（場面転換）"
-      },
-      {
-        "go": "next-turn"
-      }
+      { "text": "（場面転換）" },
+      { "go": "next-turn" }
     ],
     "rampageCheki": [
-      {
-        "call": "rampageMore"
-      },
-      {
-        "call": "rampageEnd"
-      }
+      { "call": "rampageMore" },
+      { "call": "rampageEnd" }
     ],
     "rampageMore": [
       {
         "repeat": 5,
         "counter": "round",
-        "until": {
-          "atLeast": {
-            "today.なっちゃん": 5
-          }
-        },
+        "until": { "atLeast": { "today.なっちゃん": 5 } },
         "do": [
-          {
-            "text": "よし、なっちゃんのチェキ券を買いに行くぞ！"
-          },
-          {
-            "set": {
-              "vars.pick": "なっちゃん"
-            }
-          },
-          {
-            "change": {
-              "money": -2000
-            }
-          },
-          {
-            "text": "（場面転換）"
-          },
-          {
-            "play": "tokutenkai",
-            "resume": [
-              "rampageMore",
-              "rampageEnd"
-            ]
-          }
+          { "text": "よし、なっちゃんのチェキ券を買いに行くぞ！" },
+          { "set": { "vars.pick": "なっちゃん" } },
+          { "change": { "money": -2000 } },
+          { "text": "（場面転換）" },
+          { "play": "tokutenkai", "resume": ["rampageMore", "rampageEnd"] }
         ]
       }
     ],
     "rampageEnd": [
-      {
-        "who": "スタッフ",
-        "text": "「Sweet Alley特典会終了でーす！」"
-      },
-      {
-        "text": "特典会が終わってしまった。"
-      },
-      {
-        "text": "（場面転換）"
-      },
-      {
-        "go": "next-turn"
-      }
+      { "who": "スタッフ", "text": "「Sweet Alley特典会終了でーす！」" },
+      { "text": "特典会が終わってしまった。" },
+      { "text": "（場面転換）" },
+      { "go": "next-turn" }
     ]
   }
 }

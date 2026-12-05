@@ -17,6 +17,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
   <link rel="preload" href="./assets/fonts/LightNovelPOPv2.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="./style.css">
+  <script src="./assets/vendor/budoux-ja-model.js" defer></script>
   <script src="./script.js" defer></script>
 </head>
 <body>
@@ -110,6 +111,25 @@
       </button>
     </section>
 
+    <!-- ===== エンドロール（2026-12-05 承認 mock/endroll.html。動画は使わず、背景と文字を別々の速さで上へ流す） ===== -->
+    <section class="screen screen--endroll" data-screen="endroll" aria-label="エンドロール" tabindex="-1" hidden>
+      <div class="endroll-bg" data-endroll-bg></div>
+      <div class="endroll-shade" aria-hidden="true"></div>
+      <div class="endroll-text" data-endroll-text></div>
+      <div class="endroll-birthday" data-endroll-birthday>
+        <p>なっちゃん<br>お誕生日おめでとう。</p>
+        <div class="endroll-hint">タップで次へ</div>
+      </div>
+      <div class="endroll-tap" data-action="endroll-tap"></div>
+    </section>
+
+    <!-- ===== エンディング表示（2026-12-05 承認 mock/endcard.html。結末のあと、どのエンドかの名前だけを出す。タップでタイトルへ） ===== -->
+    <section class="screen screen--ending" data-screen="ending" aria-label="エンディング" tabindex="-1" hidden>
+      <p class="ending-kind" data-ending-kind></p>
+      <div class="ending-hint">タップでタイトルへ</div>
+      <div class="ending-tap" data-action="ending-tap"></div>
+    </section>
+
     <!-- ===== メイン画面（ホーム／シナリオ再生中） ===== -->
     <section class="screen screen--main" data-screen="main" aria-label="メイン画面" tabindex="-1" hidden>
       <img class="main-bg main-bg--room" src="./assets/images/room.jpg" alt="プレイヤーの部屋">
@@ -121,6 +141,10 @@
       <img class="scene-char scene-char--pair-ayana" data-char="pair-ayana" src="./assets/images/ayana-2.png" alt="あやな">
       <img class="scene-char scene-char--pair-nacchan" data-char="pair-nacchan" src="./assets/images/nacchan-3.png" alt="なっちゃん">
       <img class="scene-char scene-char--phone" data-char="sns-phone" src="./assets/images/ぼかしたSNS画面の斜めスマホモックアップ.png" alt="SNSの画面">
+      <!-- シンデレラモードの光（なっちゃんに重ねてやわらかく光らせる。シナリオの "cinderella"） -->
+      <div class="cin-glow" data-cin-glow aria-hidden="true"></div>
+      <!-- シンデレラモードの5つのピースときらきら（中身は script.js で作る） -->
+      <div class="cin-fx" data-cin-fx aria-hidden="true"><div class="cin-sparkles" data-cin-sparkles></div></div>
       <!-- 背景の上に重ねて中央に出す画像（シナリオの "image"。ターンが変わるときのロゴなど） -->
       <img class="scene-image" data-scene-image alt="">
       <!-- 場面転換の魔法時計（シンデレラの魔法時計三変化.png から1つずつ切り出して表示。11時59分 → 0時） -->
@@ -329,6 +353,10 @@
               <div class="member-texts"><span data-bind="selNick"></span><span data-bind="selColor"></span></div>
             </div>
             <div class="member-stats" data-member-stats></div>
+            <div class="cin-box" data-cinderella hidden>
+              <span class="cin-title">シンデレラピース</span>
+              <div class="cin-items" data-cinderella-items></div>
+            </div>
           </div>
         </div>
         <div class="power-box">
@@ -429,6 +457,8 @@
 
     <!-- 短いお知らせ（セーブしました 等） -->
     <div class="toast" role="status" data-toast hidden></div>
+    <!-- シナリオ（JSON）が読めないときの知らせ（どのファイルの何行目か）。タップで閉じる -->
+    <div class="scenario-error" role="alert" data-scenario-error data-action="close-scenario-error" hidden></div>
 
     <!-- 画面切り替え用のフェード幕 -->
   </main>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>確認用：BAD END（epilogue_badend）を見るセーブデータ</title>
+<style>
+  body { margin: 0; padding: 24px; background: #222; color: #fff; font-family: sans-serif; line-height: 1.8; }
+  button { display: block; width: 100%; max-width: 420px; margin: 14px 0; padding: 12px 20px; font-size: 16px; border-radius: 10px; border: none; cursor: pointer; text-align: left; }
+  .main { background: #b3a8e3; color: #2b2456; font-weight: bold; }
+  .sub { background: #555; color: #fff; }
+  small { display: block; font-weight: normal; font-size: 13px; }
+  #msg { color: #ffd76a; }
+</style>
+</head>
+<body>
+  <h2>BAD END（さよなら、Sweet Alley）確認用</h2>
+  <p>
+    12月4週週末（最後のターン）のホームから始まるセーブデータを作り、ゲームを開きます。すいあれぱわーは50（100未満）です。<br>
+    「つづきから」で始めて、ホームで何か行動（「休む」など）→ エンドロール（タップでスキップ）→ 誕生日メッセージ → BAD END → 「BAD END」の表示 → タップでタイトル の順に進みます。
+  </p>
+  <button class="main" data-oshi="なっちゃん">
+    最推しがなっちゃん
+    <small>なっちゃん専用の最後の挨拶（立ち絵あり）</small>
+  </button>
+  <button class="main" data-oshi="りおな">
+    最推しがりおな（なっちゃん以外）
+    <small>共通の最後の挨拶・「もっとりおなを応援したかった。」</small>
+  </button>
+  <p>今あるセーブデータは別の場所に退避し、下の「元に戻す」で戻せます。</p>
+  <button class="sub" id="restore">元のセーブデータに戻す</button>
+  <p id="msg"></p>
+<script>
+  const SAVE_KEY = "nacchan-tonari-save";
+  const BACKUP_KEY = "nacchan-tonari-save-backup";
+  const msg = document.getElementById("msg");
+
+  document.querySelectorAll("[data-oshi]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const oshi = button.dataset.oshi;
+      const isNatsu = oshi === "なっちゃん";
+      const current = localStorage.getItem(SAVE_KEY);
+      // 退避は1回だけ（何度押しても、最初の本物のセーブを残す）
+      if (current !== null && localStorage.getItem(BACKUP_KEY) === null) {
+        localStorage.setItem(BACKUP_KEY, current);
+      }
+      const likes = { りおな: 0, さおち: 0, ありたん: 0, えむる: 0, あやな: 0, これい: 0, ろくちゃん: 0 };
+      if (!isNatsu) {
+        likes[oshi] = 10;
+      }
+      const state = {
+        turn: 29, // 12月4週週末
+        money: 30000,
+        hp: 100,
+        doki: 0,
+        oshi,
+        // すいあれぱわー：なっちゃん 8×5＝40 ＋ ほかのメンバー（りおなのときは10）。どちらも100未満
+        natsu: { 好感度: isNatsu ? 18 : 8, 知名度: 8, パフォーマンス: 8, 自信: 8, モチベーション: 8 },
+        likes,
+        items: [],
+        log: [],
+        playerName: "ぼん",
+        tokuten: isNatsu ? { なっちゃん: 2 } : { [oshi]: 2 },
+        today: {},
+        rampage: 0,
+        rampageNext: false,
+        gifted: {},
+        homeSeen: -1,
+        eventsSeen: [],
+        crowdfunding: 0,
+        flags: { rival: true, rivalFriend: true, firstNatsu: isNatsu },
+        cinderella: { glassSlipper: true, tiara: true, dress: true, pumpkinCarriage: true, magicWand: true },
+        cinderellaMode: null,
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ state, savedAt: "確認用 BAD END" }));
+      location.href = "../index.html";
+    });
+  });
+
+  document.getElementById("restore").addEventListener("click", () => {
+    const backup = localStorage.getItem(BACKUP_KEY);
+    if (backup === null) {
+      msg.textContent = "退避したセーブデータはありません。";
+      return;
+    }
+    localStorage.setItem(SAVE_KEY, backup);
+    localStorage.removeItem(BACKUP_KEY);
+    msg.textContent = "元のセーブデータに戻しました。";
+  });
+</script>
+</body>
+</html>

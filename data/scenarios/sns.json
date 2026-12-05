@@ -2,59 +2,35 @@
   "id": "sns",
   "screen": "room",
   "steps": [
-    {
-      "choose": "member",
-      "into": "pick",
-      "closable": "oshi"
-    },
-    {
-      "text": "{pickCall}のことをXに投稿するぞ！"
-    },
-    {
-      "text": "（場面転換）"
-    },
+    { "choose": "member", "into": "pick", "closable": "oshi" },
+    { "text": "{pickCall}のことをXに投稿するぞ！" },
+    { "text": "（場面転換）" },
     {
       "random": [
         {
           "weight": 80,
           "do": [
-            {
-              "text": "{pick}がいいねしてくれた！"
-            },
-            {
-              "change": "$gainNormal"
-            }
+            { "text": "{pick}がいいねしてくれた！" },
+            { "change": "$gainNormal" }
           ]
         },
         {
           "weight": 10,
           "do": [
-            {
-              "text": "{pick}がリポストしてくれた！"
-            },
-            {
-              "change": "$gainGreat"
-            }
+            { "text": "{pick}がリポストしてくれた！" },
+            { "change": "$gainGreat" }
           ]
         },
         {
           "weight": 10,
           "do": [
-            {
-              "text": "あまり反応がなかった……。"
-            },
-            {
-              "change": "$gainBad"
-            }
+            { "text": "あまり反応がなかった……。" },
+            { "change": "$gainBad" }
           ]
         }
       ]
     },
-    {
-      "text": "（場面転換）"
-    },
-    {
-      "go": "next-turn"
-    }
+    { "text": "（場面転換）" },
+    { "go": "next-turn" }
   ]
 }

@@ -2,53 +2,24 @@
   "id": "present",
   "screen": "room",
   "steps": [
+    { "text": "よし、特典会で渡すプレゼントを探しに行くぞ！" },
+    { "text": "（場面転換）" },
+    { "bg": "shopping-mall" },
+    { "text": "どれにしようかな？" },
     {
-      "text": "よし、特典会で渡すプレゼントを探しに行くぞ！"
-    },
-    {
-      "text": "（場面転換）"
-    },
-    {
-      "bg": "shopping-mall"
-    },
-    {
-      "text": "どれにしようかな？"
-    },
-    {
-      "if": {
-        "is": {
-          "canBuyAny": true
-        }
-      },
+      "if": { "is": { "canBuyAny": true } },
       "then": [
-        {
-          "choose": "$shopOptions",
-          "into": "item"
-        },
-        {
-          "text": "{item}にしよう！"
-        },
-        {
-          "text": "喜んでくれるといいな。"
-        },
-        {
-          "change": "$buyChange"
-        }
+        { "choose": "$shopOptions", "into": "item" },
+        { "text": "{item}にしよう！" },
+        { "text": "喜んでくれるといいな。" },
+        { "change": "$buyChange" }
       ],
       "else": [
-        {
-          "se": "不安（ピアノ演奏）"
-        },
-        {
-          "text": "お金が足りなくて、何も買えなかった……。"
-        }
+        { "se": "不安（ピアノ演奏）" },
+        { "text": "お金が足りなくて、何も買えなかった……。" }
       ]
     },
-    {
-      "text": "（場面転換）"
-    },
-    {
-      "go": "next-turn"
-    }
+    { "text": "（場面転換）" },
+    { "go": "next-turn" }
   ]
 }
