@@ -3,8 +3,9 @@
   "title": "さよなら、Sweet Alley",
   "titleColor": "epilogue",
   "hideStatus": true,
-  "screen": "room",
+  "screen": "scene",
   "steps": [
+    { "bgm": "My_Precious_dayBGM" },
     { "bg": "room-night" },
     { "text": "いつものようにSNSを開く。" },
     { "text": "そこには、Sweet Alleyの公式アカウントから投稿された、一つのお知らせがあった。" },

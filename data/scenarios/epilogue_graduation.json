@@ -3,8 +3,9 @@
   "title": "ガラスの靴を持って",
   "titleColor": "epilogue",
   "hideStatus": true,
-  "screen": "room",
+  "screen": "scene",
   "steps": [
+    { "bgm": "イロドリの世界BGM" },
     { "text": "（場面転換）" },
     { "bg": "room-night" },
     { "text": "あれから、ずいぶん時間が経った。" },

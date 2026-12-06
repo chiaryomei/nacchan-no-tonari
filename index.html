@@ -2,7 +2,8 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- maximum-scale=1：iPhone で入力欄を押したときの自動ズームを防ぐ（指での拡大は iPhone ではそのままできる） -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="format-detection" content="telephone=no">
   <title>なっちゃんのとなりで ～シンデレラチケット～</title>
   <!-- ホーム画面に追加して開いたとき、URL欄なしで表示する（アイコンは仮。のちほど差し替え） -->
@@ -69,10 +70,10 @@
 
     <!-- ===== タイトル ===== -->
     <section class="screen screen--title" data-screen="title" aria-label="タイトル画面" tabindex="-1" hidden>
-      <img class="title-bg" src="./assets/images/title-bg.png" alt="">
+      <img class="title-bg" src="./assets/images/title-bg.webp" alt="">
       <!-- なっちゃんの写真は2枚から毎回ランダムに選ぶ -->
-      <img class="title-photo title-photo--1" src="./assets/images/nacchan-1.png" alt="なっちゃん" data-title-photo="1">
-      <img class="title-photo title-photo--2" src="./assets/images/nacchan-2.png" alt="なっちゃん" data-title-photo="2" hidden>
+      <img class="title-photo title-photo--1" src="./assets/images/nacchan-1.webp" alt="なっちゃん" data-title-photo="1">
+      <img class="title-photo title-photo--2" src="./assets/images/nacchan-2.webp" alt="なっちゃん" data-title-photo="2" hidden>
       <div class="title-sns">
         <a class="btn3d btn3d--black sns-button" href="https://x.com/Natsumi_SwAl" target="_blank" rel="noopener noreferrer" aria-label="X（新しいタブで開く）">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>
@@ -87,10 +88,10 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z"/></svg>
         </a>
       </div>
-      <img class="title-logo" src="./assets/images/title-logo.png" alt="なっちゃんのとなりで ～シンデレラチケット～">
+      <img class="title-logo" src="./assets/images/title-logo.webp" alt="なっちゃんのとなりで ～シンデレラチケット～">
       <div class="title-menu">
-        <button class="btn3d btn3d--lavender title-button" type="button" data-action="new-game">はじめから</button>
-        <button class="btn3d btn3d--lavender title-button" type="button" data-action="continue" data-continue>つづきから</button>
+        <button class="btn3d btn3d--lavender title-button" type="button" data-action="new-game" data-se="なっちゃんでーすSE">はじめから</button>
+        <button class="btn3d btn3d--lavender title-button" type="button" data-action="continue" data-continue data-se="なっちゃんでーすSE">つづきから</button>
         <button class="btn3d btn3d--lavender title-button" type="button" data-action="open-option">オプション</button>
       </div>
     </section>
@@ -134,20 +135,20 @@
     <section class="screen screen--main" data-screen="main" aria-label="メイン画面" tabindex="-1" hidden>
       <img class="main-bg main-bg--room" src="./assets/images/room.jpg" alt="プレイヤーの部屋">
       <!-- シナリオ再生中だけ表示する背景と立ち絵 -->
-      <img class="main-bg main-bg--stage" src="./assets/images/stage.png" alt="ライブ会場">
-      <img class="scene-char" data-char="nacchan" src="./assets/images/nacchan-1.png" alt="なっちゃん">
-      <img class="scene-char scene-char--nacchan-casual" data-char="nacchan-casual" src="./assets/images/nacchan-3.png" alt="なっちゃん">
-      <img class="scene-char scene-char--ayana-casual" data-char="ayana-casual" src="./assets/images/ayana-2.png" alt="あやな">
-      <img class="scene-char scene-char--pair-ayana" data-char="pair-ayana" src="./assets/images/ayana-2.png" alt="あやな">
-      <img class="scene-char scene-char--pair-nacchan" data-char="pair-nacchan" src="./assets/images/nacchan-3.png" alt="なっちゃん">
-      <img class="scene-char scene-char--phone" data-char="sns-phone" src="./assets/images/ぼかしたSNS画面の斜めスマホモックアップ.png" alt="SNSの画面">
+      <img class="main-bg main-bg--stage" src="./assets/images/stage.webp" alt="ライブ会場">
+      <img class="scene-char" data-char="nacchan" src="./assets/images/nacchan-1.webp" alt="なっちゃん">
+      <img class="scene-char scene-char--nacchan-casual" data-char="nacchan-casual" src="./assets/images/nacchan-3.webp" alt="なっちゃん">
+      <img class="scene-char scene-char--ayana-casual" data-char="ayana-casual" src="./assets/images/ayana-2.webp" alt="あやな">
+      <img class="scene-char scene-char--pair-ayana" data-char="pair-ayana" src="./assets/images/ayana-2.webp" alt="あやな">
+      <img class="scene-char scene-char--pair-nacchan" data-char="pair-nacchan" src="./assets/images/nacchan-3.webp" alt="なっちゃん">
+      <img class="scene-char scene-char--phone" data-char="sns-phone" src="./assets/images/ぼかしたSNS画面の斜めスマホモックアップ.webp" alt="SNSの画面">
       <!-- シンデレラモードの光（なっちゃんに重ねてやわらかく光らせる。シナリオの "cinderella"） -->
       <div class="cin-glow" data-cin-glow aria-hidden="true"></div>
       <!-- シンデレラモードの5つのピースときらきら（中身は script.js で作る） -->
       <div class="cin-fx" data-cin-fx aria-hidden="true"><div class="cin-sparkles" data-cin-sparkles></div></div>
       <!-- 背景の上に重ねて中央に出す画像（シナリオの "image"。ターンが変わるときのロゴなど） -->
       <img class="scene-image" data-scene-image alt="">
-      <!-- 場面転換の魔法時計（シンデレラの魔法時計三変化.png から1つずつ切り出して表示。11時59分 → 0時） -->
+      <!-- 場面転換の魔法時計（シンデレラの魔法時計三変化.webp から1つずつ切り出して表示。11時59分 → 0時） -->
       <div class="scene-clock" data-scene-clock aria-hidden="true"></div>
       <!-- セリフ表示中は画面のどこをタップしても先へ進む -->
       <div class="line-tap" data-action="line-next" hidden></div>
@@ -465,6 +466,8 @@
 
   <!-- 余白にも同じ暗さを重ねる（ゲーム画面の中を暗くしているあいだ） -->
   <div class="backdrop-dim" aria-hidden="true"></div>
+  <!-- 画面の大きさを測るための見えない枠（script.js の fitStage） -->
+  <div class="viewport-probe" aria-hidden="true"></div>
   <!-- 画面切り替え用のフェード幕（余白も含めて画面全体を覆う） -->
   <div id="fade" class="fade" aria-hidden="true"></div>
 

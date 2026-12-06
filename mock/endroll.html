@@ -70,7 +70,7 @@
     ・ほかが流れ切ってしばらくすると監督がフェードアウトし、消え切ってから誕生日メッセージへ<br>
     ・流れている間（止まっている間も）に画面をタップするとスキップし、誕生日メッセージへ移ります<br>
     ・誕生日メッセージは、タップを待ってからエピローグへ進みます<br>
-    <span class="note">背景は仮（title-bg.png を縦にくり返し。つなぎ目が見えますが、本番の画像は後日差し替え）。BGM は未指定のため無音です。</span>
+    <span class="note">背景は仮（title-bg.webp を縦にくり返し。つなぎ目が見えますが、本番の画像は後日差し替え）。BGM は未指定のため無音です。</span>
 
     <label>文字の速さ：<span id="textSpeedLabel"></span> px/秒
       <input type="range" id="textSpeed" min="20" max="120" step="5" value="45"></label>
@@ -87,7 +87,7 @@
 <script>
   // ===== 後から変えられる設定（本番では script.js の ENDROLL にまとめる） =====
   const ENDROLL = {
-    bg: "../assets/images/title-bg.png", // 背景（後日指定）
+    bg: "../assets/images/title-bg.webp", // 背景（後日指定）
     bgSpeed: 14,    // 背景が上へ流れる速さ（px/秒）
     textSpeed: 45,  // 文字が上へ流れる速さ（px/秒）
     gap: 130,       // クレジット同士の間隔（px）

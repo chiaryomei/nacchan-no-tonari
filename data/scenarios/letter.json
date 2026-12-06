@@ -2,6 +2,7 @@
   "id": "letter",
   "screen": "room",
   "steps": [
+    { "text": "誰に書こうかな。" },
     { "choose": "member", "into": "pick", "closable": "oshi" },
     { "text": "{pickCall}に手紙を書いてみよう！" },
     { "text": "（場面転換）" },

@@ -213,16 +213,34 @@
      画面サイズ（390×844 を端末に合わせて拡大縮小）
      ======================================== */
 
+  // 画面の大きさ。iPhone のホーム画面から開いたときなどに innerHeight が実際より大きくなることがあるので、
+  // 画面いっぱいの見えない枠（.viewport-probe）を測り、ほかの値と比べて小さいほうを使う
+  function viewportSize() {
+    const rect = document.querySelector(".viewport-probe")?.getBoundingClientRect();
+    const sizes = [
+      [window.innerWidth, window.innerHeight],
+      [document.documentElement.clientWidth, document.documentElement.clientHeight],
+    ];
+    if (rect) sizes.push([rect.width, rect.height]);
+    const pick = (i) => Math.min(...sizes.map((size) => size[i]).filter((v) => v > 0));
+    return { width: pick(0), height: pick(1) };
+  }
+
   function fitStage() {
-    const scale = Math.min(window.innerWidth / STAGE_WIDTH, window.innerHeight / STAGE_HEIGHT);
-    const left = (window.innerWidth - STAGE_WIDTH * scale) / 2;
-    const top = (window.innerHeight - STAGE_HEIGHT * scale) / 2;
+    const { width, height } = viewportSize();
+    // キーボードなどで上にずれたままにならないよう、ページの位置を戻す
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    const scale = Math.min(width / STAGE_WIDTH, height / STAGE_HEIGHT);
+    const left = (width - STAGE_WIDTH * scale) / 2;
+    const top = (height - STAGE_HEIGHT * scale) / 2;
     appElement.style.transform = `translate(${left}px, ${top}px) scale(${scale})`;
 
     // 余白用の背景は、画面全体を覆う大きさにする（ぼかしの端が見えないよう少し大きめ）
-    const cover = Math.max(window.innerWidth / STAGE_WIDTH, window.innerHeight / STAGE_HEIGHT) * 1.08;
-    const backdropLeft = (window.innerWidth - STAGE_WIDTH * cover) / 2;
-    const backdropTop = (window.innerHeight - STAGE_HEIGHT * cover) / 2;
+    const cover = Math.max(width / STAGE_WIDTH, height / STAGE_HEIGHT) * 1.08;
+    const backdropLeft = (width - STAGE_WIDTH * cover) / 2;
+    const backdropTop = (height - STAGE_HEIGHT * cover) / 2;
     document.querySelector(".backdrop").style.transform =
       `translate(${backdropLeft}px, ${backdropTop}px) scale(${cover})`;
   }
@@ -295,7 +313,7 @@
       onEnter() {
         playBgm("title");
         setStatusHidden(false); // エピローグで隠したステータスウィンドウを戻す
-        setBackdrop({ src: "./assets/images/title-bg.png", left: -42, width: 475 }, 0, SCREEN_BASE.title);
+        setBackdrop({ src: "./assets/images/title-bg.webp", left: -42, width: 475 }, 0, SCREEN_BASE.title);
         // なっちゃんの写真を2枚から半々の確率で選ぶ
         const pick = Math.random() < 0.5 ? "1" : "2";
         $$("[data-title-photo]").forEach((element) => {
@@ -306,8 +324,10 @@
     },
     [SCREEN.MAIN]: {
       onEnter() {
-        // メイン画面の基本BGM（シナリオで "bgm" が指定されたらそちらに切り替わる）
-        playBgm("main");
+        // メイン画面の基本BGM（シナリオで "bgm" が指定されたらそちらに切り替わる）。
+        // シナリオの頭で BGM を指定しているとき（エピローグなど）は、main を一瞬鳴らさずに最初からその曲
+        playBgm(enterBgm ?? "main");
+        enterBgm = null;
         renderMain();
         updateMainBackdrop();
       },
@@ -804,13 +824,15 @@
     line.shown = item.status || item.instant ? line.total : 0;
     renderCurrentRow();
     if (line.shown < line.total) {
-      playTypingSe();
+      if (!item.voice) {
+        playTypingSe(); // 声の効果音があるセリフでは、文字の音は鳴らさない
+      }
       line.timer = setInterval(() => {
         line.shown += 1;
         renderCurrentRow();
         if (line.shown >= line.total) {
           clearInterval(line.timer);
-        } else if (line.shown >= line.nextSeAt) {
+        } else if (!item.voice && line.shown >= line.nextSeAt) {
           playTypingSe();
         }
       }, TYPE_INTERVAL_MS);
@@ -1070,28 +1092,28 @@
 
   const BACKGROUNDS = {
     "prologue-room": { src: "./assets/images/room.jpg", left: 0, width: 1500, dark: true },
-    "prologue-hall": { src: "./assets/images/stage.png", left: -42, width: 475, dark: true },
+    "prologue-hall": { src: "./assets/images/stage.webp", left: -42, width: 475, dark: true },
     // ターンが変わるときの場面転換（仮）
-    "title-bg": { src: "./assets/images/title-bg.png", left: -42, width: 475 },
+    "title-bg": { src: "./assets/images/title-bg.webp", left: -42, width: 475 },
     // 場面転換の背景
-    transition: { src: "./assets/images/夢見るオレンジの魔法馬車.png", left: -42, width: 475, dark: 0.5 }, // 暗く＝明るさ50%（2026-12-04）
+    transition: { src: "./assets/images/夢見るオレンジの魔法馬車.webp", left: -42, width: 475, dark: 0.5 }, // 暗く＝明るさ50%（2026-12-04）
     // シンデレラモード（オフイベの最後。場面転換と同じ画像を暗くせずに）
-    cinderella: { src: "./assets/images/夢見るオレンジの魔法馬車.png", left: -42, width: 475 },
+    cinderella: { src: "./assets/images/夢見るオレンジの魔法馬車.webp", left: -42, width: 475 },
     // バイト先（横長の写真は高さ844に合わせ、真ん中を見せる）
     delivery: { src: "./assets/images/デリバリー.jpg", left: -555, width: 1500 },
     construction: { src: "./assets/images/工事現場.jpg", left: -555, width: 1500 },
-    stage: { src: "./assets/images/stage.png", left: -42, width: 475 },
+    stage: { src: "./assets/images/stage.webp", left: -42, width: 475 },
     // BAD END の誰もいなくなったステージ（仮：ライブ会場を暗く。2026-12-05）
     // 武道館（BUDOKAN END などの武道館達成シナリオ。画像が届くまでは仮にライブ会場。2026-12-06）
-    budokan: { src: "./assets/images/紫の魔法が輝くシンデレラステージ.png", left: -42, width: 475 },
-    "budokan-seats": { src: "./assets/images/紫の魔法が輝くシンデレラステージ.png", left: -42, width: 475, dark: 0.55 },
+    budokan: { src: "./assets/images/紫の魔法が輝くシンデレラステージ.webp", left: -42, width: 475 },
+    "budokan-seats": { src: "./assets/images/紫の魔法が輝くシンデレラステージ.webp", left: -42, width: 475, dark: 0.55 },
     // NORMAL END の結末（東京ガーデンシアター公演。2026-12-06）：入場前の歩道橋・開演前の客席（暗く）・ステージ
-    // BEST END の卒業シナリオ（ガラスの靴を持って）：初めて会ったライブハウスの前。画像が届くまでは仮に街中の裏通り（夜）.jpg（2026-12-06）
-    "o-east": { src: "./assets/images/街中の裏通り（夜）.jpg", left: -250, width: 1500 },
+    // BEST END の卒業シナリオ（ガラスの靴を持って）：初めて会ったライブハウス（2026-12-07）
+    "o-east": { src: "./assets/images/紫の王冠とガラス靴の宮殿会場.webp", left: -42, width: 475 },
     "garden-theater-road": { src: "./assets/images/歩道橋（日中）.jpg", left: -700, width: 1500 },
     "garden-theater-seats": { src: "./assets/images/stage4.jpg", left: -555, width: 1500, dark: 0.55 },
     "garden-theater": { src: "./assets/images/stage4.jpg", left: -555, width: 1500 },
-    "stage-empty": { src: "./assets/images/stage.png", left: -42, width: 475, dark: 0.5 },
+    "stage-empty": { src: "./assets/images/stage.webp", left: -42, width: 475, dark: 0.5 },
     // 部屋（room.jpg）のベッド・窓のあたり（休む）
     "room-bed": { src: "./assets/images/room2.jpg", left: -586, width: 1500 },
     // 休むの成功（しっかり休めた）：朝の部屋（room.jpg のベッドのあたり）
@@ -1100,50 +1122,50 @@
     "room-night": { src: "./assets/images/room3.jpg", left: -586, width: 1500 },
     "room-window": { src: "./assets/images/room.jpg", left: -977, width: 1500 },
     // 特典会
-    stage2: { src: "./assets/images/stage2.png", left: -42, width: 475 },
+    stage2: { src: "./assets/images/stage2.webp", left: -42, width: 475 },
     // 誕生日当日の私服特典会（white-wall1.jpg）
     "birthday-tokuten": { src: "./assets/images/white-wall1.jpg", left: -555, width: 1500 },
     // プレゼントを買いに行く（推し活・誕生日当日の私服特典会）。右のクリスマスツリーが映らないように、エスカレーターのあたり
     "shopping-mall": { src: "./assets/images/shopping-mall.jpg", left: -450, width: 1500 },
-    // 生誕祭（12月21日）：客席（stage.png を暗く）
-    "hall-seats": { src: "./assets/images/stage.png", left: -42, width: 475, dark: 0.55 },
+    // 生誕祭（12月21日）：客席（stage.webp を暗く）
+    "hall-seats": { src: "./assets/images/stage.webp", left: -42, width: 475, dark: 0.55 },
     // 島田菜津美生誕祭2026（2026-12-05）。客席＝ステージの画像を暗く。特典会も同じ画像（特典会・客席の画像は後日差し替え）
-    "birthday-seats": { src: "./assets/images/紫の光に包まれた夢幻の城ステージ.png", left: -42, width: 475, dark: 0.55 },
-    "birthday-stage": { src: "./assets/images/紫の光に包まれた夢幻の城ステージ.png", left: -42, width: 475 },
-    "birthday-live-tokuten": { src: "./assets/images/青白い光の童話宮殿ステージ.png", left: -42, width: 475 },
+    "birthday-seats": { src: "./assets/images/紫の光に包まれた夢幻の城ステージ.webp", left: -42, width: 475, dark: 0.55 },
+    "birthday-stage": { src: "./assets/images/紫の光に包まれた夢幻の城ステージ.webp", left: -42, width: 475 },
+    "birthday-live-tokuten": { src: "./assets/images/青白い光の童話宮殿ステージ.webp", left: -42, width: 475 },
     // 帰り道（夜の駅前。クリスマスライブの最後）。駅の入口のあたり
     "station-night": { src: "./assets/images/繁華街の駅前（夜）.jpg", left: -300, width: 1500 },
     // 生誕祭の会場の前（夕方の駅前）
     "station-evening": { src: "./assets/images/繁華街の駅前（夕方）.jpg", left: -300, width: 1500 },
-    // 台湾遠征（お食事会＝レストラン（日中）.jpg のテーブルのあたり。ライブ＝stage3.png、特典会は日本と同じ stage2.png）
+    // 台湾遠征（お食事会＝レストラン（日中）.jpg のテーブルのあたり。ライブ＝stage3.webp、特典会は日本と同じ stage2.webp）
     // 台湾遠征の場面転換（空港。飛行機のあたりを見せる）
     airport: { src: "./assets/images/airport5.jpg", left: -705, width: 1500, dark: 0.5 }, // 場面転換用なので暗く＝明るさ50%（2026-12-04）
     "taiwan-dinner": { src: "./assets/images/レストラン（日中）.jpg", left: -586, width: 1500 },
-    "taiwan-live": { src: "./assets/images/stage3.png", left: -42, width: 475 },
-    "taiwan-tokuten": { src: "./assets/images/stage2.png", left: -42, width: 475 },
+    "taiwan-live": { src: "./assets/images/stage3.webp", left: -42, width: 475 },
+    "taiwan-tokuten": { src: "./assets/images/stage2.webp", left: -42, width: 475 },
     // クラファンオフイベ（12月4週週末の終わり）。会場は Island-kitchen3.jpg（2026-12-05 変更）。会場へ向かう道は画像が届くまで仮
     "offevent-road": { src: "./assets/images/繁華街の駅前（夕方）.jpg", left: -300, width: 1500 }, // 会場へ向かう道（仮）
-    "offevent-hall": { src: "./assets/images/Island-kitchen3.jpg", left: -594, width: 1500 }, // 会場内（調理・一対一の会話も。アイランドキッチンのあたり）
-    "offevent-dining": { src: "./assets/images/Island-kitchen3.jpg", left: -150, width: 1500 }, // 食事スペース（ダイニングテーブルのあたり）
+    "offevent-hall": { src: "./assets/images/エレガントな紫色のパーティーダイニング空間.webp", left: -42, width: 475 }, // 会場内（調理・一対一の会話も。2026-12-07）
+    "offevent-dining": { src: "./assets/images/エレガントな紫色のパーティーダイニング空間.webp", left: -42, width: 475 }, // 食事スペース（2026-12-07）
   };
 
   // 立ち絵（シナリオの "show" / "hide" で指定する名前）
   const CHARACTERS = {
     nacchan: '[data-char="nacchan"]',
-    // クラファンオフイベの私服（なっちゃん＝nacchan-3.png、あやな＝ayana-2.png）
+    // クラファンオフイベの私服（なっちゃん＝nacchan-3.webp、あやな＝ayana-2.webp）
     "nacchan-casual": '[data-char="nacchan-casual"]',
     "ayana-casual": '[data-char="ayana-casual"]',
     // オフイベで2人いっしょにいる場面（左になっちゃん・右にあやな。顔の大きさと頭の高さをそろえる。2026-12-04 承認）
     pair: '[data-char="pair-ayana"], [data-char="pair-nacchan"]',
     // SNSを見ている場面（クラファン関連のなっちゃんの投稿）
     "sns-phone": '[data-char="sns-phone"]',
-    // 卒業後のなっちゃん（卒業シナリオ。画像はユーザーが用意。届くまでは仮に私服の nacchan-3.png。2026-12-06）
+    // 卒業後のなっちゃん（卒業シナリオ。画像はユーザーが用意。届くまでは仮に私服の nacchan-3.webp。2026-12-06）
     "nacchan-graduate": '[data-char="nacchan-casual"]',
   };
 
   // 背景の上に重ねて中央に出す画像（シナリオの "image" で指定する名前）
   const IMAGES = {
-    "title-logo": "./assets/images/title-logo.png",
+    "title-logo": "./assets/images/title-logo.webp",
   };
 
   // 「次は〇〇のとこに行ってみようかな。」などで使う呼び方
@@ -1244,6 +1266,7 @@
       const text = await response.text();
       try {
         scenarioCache.set(id, JSON.parse(text));
+        preloadScenarioImages(scenarioCache.get(id));
       } catch (error) {
         throw showScenarioError(`${id}.json が読めません（${jsonErrorLine(text, error)}）。\nカンマ「,」の抜け・余分なカンマ・かっこの閉じ忘れなどを確かめてください。`);
       }
@@ -1312,6 +1335,7 @@
   // options.then：最後まで行ったら、親シナリオのこのブロックを続ける（セーブからの再開）
   async function playScenario(id, initialVars = {}, options = {}) {
     const token = ++runToken;
+    prefetchEndrollBgm();
     currentScenarioId = id;
     skipToken = 0;
     skippedTransition = false;
@@ -1339,12 +1363,14 @@
       setEventTitle(scenario.title, scenario.titleColor ?? null);
     }
     const resumeBg = options.bg ? BACKGROUNDS[options.bg] : null;
+    enterBgm = firstBgmOf(scenario);
     await enterScenarioScreen(scenario.screen, resumeBg ?? firstBackgroundOf(scenario));
+    enterBgm = null; // 画面を切り替えなかったとき（すでにメイン画面）は使わずに消す
     if (token !== runToken) {
       return;
     }
     if (options.bg && scenario.screen !== "prologue") {
-      setBackground(options.bg, scenario.screen);
+      await setBackground(options.bg, scenario.screen);
     }
     const context = { scenario, vars: { ...initialVars }, token, pending: [] };
     // イベントタイトル（JSON の "title"）。最初から出し、シナリオの {"title": null} かシナリオの終わりで消す
@@ -1419,6 +1445,20 @@
   }
 
   // シナリオの最初の背景（セリフより前に "bg" があればそれ）。画面が見える前に用意して、別の背景が一瞬映らないようにする
+  // メイン画面に入るときに流す BGM（シナリオの頭の "bgm"。セリフより前にあるときだけ）
+  let enterBgm = null;
+  function firstBgmOf(scenario) {
+    for (const step of scenario.steps ?? []) {
+      if ("bgm" in step) {
+        return step.bgm;
+      }
+      if ("text" in step || "choose" in step || "input" in step || "shutter" in step) {
+        return null;
+      }
+    }
+    return null;
+  }
+
   function firstBackgroundOf(scenario) {
     for (const step of scenario.steps ?? []) {
       if ("bg" in step) {
@@ -1449,6 +1489,14 @@
       return;
     }
     line.view = "main";
+    // 最初の背景の読み込みを待つ（最大 IMAGE_WAIT_MS。暗転が明けたときに前の背景が見えないように）
+    if (firstBackground) {
+      const token = runToken;
+      await waitImage(firstBackground.src);
+      if (token !== runToken) {
+        return; // 待っている間に別のシナリオが始まった
+      }
+    }
     // シナリオ表示の準備（暗転中に済ませ、ホーム画面が一瞬見えないようにする）
     const prepare = () => {
       // room＝部屋のままのイベント（休むなど）。途中でセーブできないようにする
@@ -1500,6 +1548,7 @@
     "10月4週平日": "event_stage_deco",
     "10月4週週末": "crowdfunding",
     "10月5週平日": "event_halloween", // ハロウィンウィーク
+    "11月2週平日": "event_birthday_notice", // 生誕祭告知（2026-12-07）
     "11月4週平日": [
       { scenario: "event_christmas_talk", oshi: "なっちゃん" },
       { scenario: "event_taiwan_choice", at: "end", vars: drawTaiwanCost }, // 台湾どうする？
@@ -1698,7 +1747,7 @@
         return null;
       }
       await playTransition(context, step.transitionBg);
-      return null;
+      return context.token !== runToken ? { stop: true } : null;
     }
     if (isSkipping() && (("text" in step && !step.status) || "shutter" in step || "se" in step || ("wait" in step && !step.transition))) {
       // スキップ中はセリフ・効果音・待ち時間を飛ばす（増減メッセージは flushChanges で出る）
@@ -1708,7 +1757,10 @@
       return null;
     }
     if ("text" in step) {
-      await say({ who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), status: Boolean(step.status), center: Boolean(step.center), thought: Boolean(step.thought) });
+      if (step.voice) {
+        playSe(step.voice); // 声の効果音（セリフと同時に鳴らし、その間は文字の音を鳴らさない）
+      }
+      await say({ who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), status: Boolean(step.status), center: Boolean(step.center), thought: Boolean(step.thought), voice: Boolean(step.voice) });
       return null;
     }
     if ("shutter" in step) {
@@ -1719,8 +1771,8 @@
       return null;
     }
     if ("bg" in step) {
-      setBackground(resolveValue(step.bg, context), context.scenario.screen);
-      return null;
+      await setBackground(resolveValue(step.bg, context), context.scenario.screen);
+      return context.token !== runToken ? { stop: true } : null;
     }
     if ("bgm" in step) {
       playBgm(step.bgm);
@@ -2256,6 +2308,58 @@
     return up ? `{+${body}}` : `{-${body}}`;
   }
 
+  /* ---------- 画像の先読み（背景が遅れて出て、前の背景が一瞬映らないように。2026-12-06） ---------- */
+
+  const imageCache = new Map(); // src → 読み込み・デコードが終わると解決する Promise（Image も持っておく）
+  const IMAGE_WAIT_MS = 1000; // 背景を変えるとき、読み込みを待つ最大の時間（これを過ぎたら待たずに進める）
+
+  function loadImage(src) {
+    if (!imageCache.has(src)) {
+      const image = new Image();
+      image.src = src;
+      const ready = (image.decode ? image.decode() : new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = reject;
+      })).catch(() => {}); // 読めなくても止めない
+      imageCache.set(src, ready.then(() => image));
+    }
+    return imageCache.get(src);
+  }
+
+  // 読み込みを待つ（最大 IMAGE_WAIT_MS）
+  function waitImage(src) {
+    return Promise.race([loadImage(src), wait(IMAGE_WAIT_MS)]);
+  }
+
+  // シナリオの中で使う背景（"bg"・"transitionBg"）を先に読み込んでおく
+  function preloadScenarioImages(scenario) {
+    const keys = new Set(["transition"]);
+    const walk = (value) => {
+      if (Array.isArray(value)) {
+        value.forEach(walk);
+      } else if (value && typeof value === "object") {
+        for (const [key, child] of Object.entries(value)) {
+          if ((key === "bg" || key === "transitionBg") && typeof child === "string") {
+            keys.add(child);
+          }
+          walk(child);
+        }
+      }
+    };
+    walk(scenario);
+    keys.forEach((key) => {
+      if (BACKGROUNDS[key]) loadImage(BACKGROUNDS[key].src);
+    });
+  }
+
+  // すべての背景を、1枚ずつ順に読み込んでおく（起動してから少しあとに。ゲームの邪魔をしないよう順番に）
+  async function preloadAllBackgrounds() {
+    const sources = [...new Set(Object.values(BACKGROUNDS).map((background) => background.src))];
+    for (const src of sources) {
+      await loadImage(src);
+    }
+  }
+
   // シナリオ中の背景の画像・位置・幅をそろえる
   function applySceneBackground(background) {
     sceneBackground = background;
@@ -2267,10 +2371,17 @@
     img.style.filter = background.dark ? `brightness(${darkLevel(background.dark)})` : ""; // dark：暗くする（場面転換・生誕祭の客席など）
   }
 
-  function setBackground(key, screen) {
+  // 画像の読み込みを待ってから切り替える（最大 IMAGE_WAIT_MS。前の背景が一瞬映らないように）
+  let backgroundSeq = 0; // 待っている間に別の背景が指定されたら、古いほうは切り替えない
+  async function setBackground(key, screen) {
     const background = BACKGROUNDS[key];
     if (!background) {
       console.warn(`背景が見つかりません: ${key}`);
+      return;
+    }
+    const seq = ++backgroundSeq;
+    await waitImage(background.src);
+    if (seq !== backgroundSeq) {
       return;
     }
     if (screen === "prologue") {
@@ -2296,7 +2407,7 @@
   const TRANSITION_SECONDS = 1; // 場面転換の長さ（11時59分 0.5秒＋0時 0.5秒。2026-12-04 2秒から変更）
   const TRANSITION_CLOCK_MS = 500; // 場面転換の時計が11時59分から0時に変わるまで
   // 最初の場面転換で時計の画像が遅れて出ないように、先に読み込んでおく
-  new Image().src = "./assets/images/シンデレラの魔法時計三変化.png";
+  new Image().src = "./assets/images/シンデレラの魔法時計三変化.webp";
 
   async function playTransition(context, background) {
     const screen = $(".screen--main");
@@ -2306,7 +2417,10 @@
     const shownChars = $$(".scene-char.is-on");
     shownChars.forEach((char) => char.classList.toggle("is-on", false));
     // シナリオの "transitionBg" があればその背景（台湾遠征＝空港）。なければ共通の背景
-    setBackground(background ?? context.scenario.transitionBg ?? "transition", context.scenario.screen);
+    await setBackground(background ?? context.scenario.transitionBg ?? "transition", context.scenario.screen);
+    if (context.token !== runToken) {
+      return; // 待っている間に別のシナリオが始まった
+    }
     // 真ん中に魔法時計（11時59分 → 0.5秒後に0時）
     const clock = $("[data-scene-clock]");
     clock.classList.remove("is-midnight");
@@ -2326,30 +2440,44 @@
     shownChars.forEach((char) => char.classList.toggle("is-on", true));
   }
 
+  /* ---------- 休む ---------- */
+
+  // 体力の回復量（しっかり休めた・快眠・夜更かし）。平日は土日の倍（2026-12-06）
+  const REST_HP = {
+    weekday: { restGood: 80, restGreat: 100, restBad: 50 },
+    weekend: { restGood: 40, restGreat: 50, restBad: 25 },
+  };
+
+  function startRest() {
+    playScenario("rest", { ...(isWeekday() ? REST_HP.weekday : REST_HP.weekend) });
+  }
+
   /* ---------- バイト ---------- */
 
   // 報酬（平日・土日）と体力の消費量
   const BAITO = {
-    food: { name: "フードデリバリー", weekday: 6000, weekend: 3000, hp: 10, bg: "delivery", thanks: "ありがとうございました！" },
-    event: { name: "イベントスタッフ", weekday: 20000, weekend: 10000, hp: 25, bg: "stage", thanks: "お疲れさまでした！" },
-    site: { name: "現場作業スタッフ", weekday: 40000, weekend: 20000, hp: 45, bg: "construction", thanks: "お疲れさまでした！" },
+    // 体力の消費量もバイト代に比例・平日は土日の倍（2026-12-06）
+    food: { name: "フードデリバリー", weekday: 6000, weekend: 3000, hpWeekday: 12, hpWeekend: 6, bg: "delivery", thanks: "ありがとうございました！" },
+    event: { name: "イベントスタッフ", weekday: 20000, weekend: 10000, hpWeekday: 40, hpWeekend: 20, bg: "stage", thanks: "お疲れさまでした！" },
+    site: { name: "現場作業スタッフ", weekday: 40000, weekend: 20000, hpWeekday: 80, hpWeekend: 40, bg: "construction", thanks: "お疲れさまでした！" },
   };
 
   // 選んだバイトの金額を計算して、バイトのシナリオ（data/scenarios/baito.json）に渡す
   function startBaito(kind) {
     const job = BAITO[kind];
     const pay = isWeekday() ? job.weekday : job.weekend;
+    const hp = isWeekday() ? job.hpWeekday : job.hpWeekend;
     playScenario("baito", {
       kind,
       job: job.name,
       bg: job.bg, // バイト先の背景
       thanks: job.thanks, // バイトの終わりのあいさつ
-      tired: state.hp < job.hp, // 体力が足りない（それでもバイトはできる）
+      tired: state.hp < hp, // 体力が足りない（それでもバイトはできる）
       pay, // 通常成功 100%
       payGreat: Math.round(pay * 1.3), // 大成功 130%
       payBad: Math.round(pay * 0.7), // 失敗 70%
       payTired: Math.round(pay * 0.5), // 体力不足 50%
-      hpCost: -job.hp,
+      hpCost: -hp,
     });
   }
 
@@ -2750,7 +2878,8 @@
     title: "恋音スレイベルBGM.mp3", // タイトル画面
     prologue: "AppreciateBGM.mp3", // プロローグ
     main: "Z愛らびゅBGM.mp3", // メイン画面の基本BGM（シナリオで指定がなければこれ）
-    "natsu-center": "なっちゃんセンター曲.mp3", // 生誕祭のなっちゃんセンターの新曲（音源は後日。ファイルを置けば鳴る。なければ無音）
+    // 生誕祭のなっちゃんセンターの新曲。センター曲（なっちゃんセンター曲.mp3）が届くまでは仮に初恋ユイダーBGM（2026-12-07）
+    "natsu-center": "初恋ユイダーBGM.mp3",
   };
 
   // BGM は Web Audio で再生する（曲をまるごと読み込んでループするので、つなぎ目で途切れない）
@@ -2935,9 +3064,13 @@
   }
 
   // よく使う効果音は先に読み込んでおく（音の準備ができたとき）
+  const VOICE_SE = ["なっちゃんでーすSE"];
+
   function preloadSe() {
     if (bgm.context) {
       Object.values(SE).forEach((key) => loadSe(key));
+      // なっちゃんの声（タイトルのボタン・初めての特典会）も、遅れて鳴らないよう先に読み込む
+      VOICE_SE.forEach((key) => loadSe(key));
     }
   }
 
@@ -3290,7 +3423,7 @@
     avatar.style.boxShadow = `inset 0 0 0 3px rgb(${member.rgb})`;
     avatar.style.color = member.deep;
     avatar.innerHTML = key === "なっちゃん"
-      ? '<img src="./assets/images/nacchan-1.png" alt="">'
+      ? '<img src="./assets/images/nacchan-1.webp" alt="">'
       : HEART_SVG;
 
     const stats = key === "なっちゃん"
@@ -3505,7 +3638,7 @@
       showPanel("action");
       showToast("この先は次の段階で作ります");
     },
-    rest: () => playScenario("rest"),
+    rest: () => startRest(),
     "choice-close": () => pickChoice(null),
     "line-next": () => tapLine(),
     none: () => {},
@@ -3545,14 +3678,16 @@
 
   // 後から変える値はここにまとめる
   const ENDROLL = {
-    bg: "./assets/images/title-bg.png", // 背景（仮。後日指定。縦にくり返して流す）
+    bg: "./assets/images/title-bg.webp", // 背景（仮。後日指定。縦にくり返して流す）
     bgSpeed: 14, // 背景が上へ流れる速さ（px/秒）
-    textSpeed: 45, // 文字が上へ流れる速さ（px/秒）
+    textSpeed: 45, // 文字が上へ流れる速さ（px/秒）。BGM があるときは、曲の長さに合わせて決め直す（曲が終わる＝監督が消え切る）
     gap: 130, // クレジット同士の間隔（px）
     holdSeconds: 2, // 監督以外が流れ切ってから、監督が消え始めるまでの秒数
     fadeSeconds: 1.6, // 監督が消えるまでの秒数（消え切ってから誕生日メッセージ）
     birthdayFadeMs: 1600, // 誕生日メッセージが出るまで（これが終わるまでタップを受け付けない）
-    bgm: null, // BGM（BGM_FILES の名前か、assets/audio/bgm/ のファイル名から .mp3 を除いたもの。後日指定。null＝無音）
+    // BGM（BGM_FILES の名前か、assets/audio/bgm/ のファイル名から .mp3 を除いたもの。null＝無音）。2026-12-07
+    // BEST END だけ Winter_memoriesED、ほかは イロドリの世界ED。ループはせず、曲の終わりで誕生日メッセージへ
+    bgm: () => (judgeEnding() === "BEST END" ? "Winter_memoriesED" : "イロドリの世界ED"),
     // エピローグ（結末）のシナリオ。エンディングによって変わる（12章）。null の間は仮のセリフ
     // BAD END＝epilogue_badend、NORMAL END＝epilogue_normal、BUDOKAN END・CINDERELLA END・BEST END＝epilogue_budokan
     epilogue: () => {
@@ -3574,11 +3709,30 @@
       { head: "企画・原案", names: ["ちありょうめい"] },
       { head: "脚本", names: ["ちありょうめい"] },
       { head: "キャラクター設定", names: ["ちありょうめい"] },
-      { head: "使用楽曲", names: ["島田菜津美 センター曲"] }, // 楽曲情報は後日更新
+      // 劇中歌（楽曲情報は後日更新）。エンディングテーマはエンドロールで流している曲（BEST END は Winter memories。2026-12-07）
+      // notes：曲名の下に小さく出す（歌っている人（「歌：」は付けない）・作詞・作曲など）
+      { head: "劇中歌", names: ["島田菜津美 センター曲（仮）"], notes: ["Sweet Alley", "作詞：-", "作曲：-"] }, // 曲名・作詞・作曲は後日
+      judgeEnding() === "BEST END"
+        ? { head: "エンディングテーマ", names: ["Winter memories"], notes: ["Sweet Alley", "作詞：DJ金魚", "作曲：tatsuo tanaka"] }
+        : { head: "エンディングテーマ", names: ["イロドリの世界"], notes: ["Sweet Alley", "作詞：岡村元義", "作曲：鐘撞行孝"] },
       { head: "制作", names: ["ちありょうめい"] },
       { head: "監督", names: ["ちありょうめい"] },
     ],
   };
+
+  const ENDROLL_BGM_WAIT_MS = 5000; // エンドロールの BGM の読み込みを待つ最大の時間
+
+  // 最後のターンになったら、エンドロールの曲（ファイル）を先に取りに行っておく（デコードはしない。1回だけ）
+  let endrollBgmPrefetched = false;
+  function prefetchEndrollBgm() {
+    if (endrollBgmPrefetched || !isLastTurn()) {
+      return;
+    }
+    endrollBgmPrefetched = true;
+    ["イロドリの世界ED", "Winter_memoriesED"].forEach((key) => {
+      fetch(`./assets/audio/bgm/${encodeURIComponent(BGM_FILES[key] ?? `${key}.mp3`)}`).catch(() => {});
+    });
+  }
 
   const endroll = {
     phase: "off", // "roll"（流れている・監督が止まっている）→ "birthday"（メッセージが出るまで）→ "ready"（タップ待ち）→ "off"
@@ -3594,25 +3748,29 @@
     text.innerHTML = ENDROLL.credits().map((credit) => {
       const head = credit.head ? `<div class="endroll-head">${credit.head}</div>` : "";
       const names = credit.names.map((name) => `<div class="endroll-name">${name}</div>`).join("");
-      return `<div class="endroll-credit${credit.group ? " is-group" : ""}">${head}${names}</div>`;
+      const notes = (credit.notes ?? []).map((note) => `<div class="endroll-note">${note}</div>`).join("");
+      return `<div class="endroll-credit${credit.group ? " is-group" : ""}">${head}${names}${notes}</div>`;
     }).join("");
   }
 
   // 流れ始めてからの秒数の目安：監督が真ん中に来る／ほかが流れ切る／監督が消え始める／消え切る
-  function endrollTimeline() {
+  // songSeconds：BGM の長さ。あれば、曲が終わるときに監督が消え切るよう文字の速さを決める
+  function endrollTimeline(songSeconds = 0) {
     const text = $("[data-endroll-text]");
     const last = text.lastElementChild;
     const prev = last.previousElementSibling;
     const stopY = STAGE_HEIGHT / 2 - (last.offsetTop + last.offsetHeight / 2); // 監督の真ん中が画面の真ん中に来る位置
     const outY = -(prev.offsetTop + prev.offsetHeight); // 監督の1つ前が画面の上に流れ切る位置
-    const outAt = (STAGE_HEIGHT - outY) / ENDROLL.textSpeed;
+    const rollSeconds = songSeconds - ENDROLL.holdSeconds - ENDROLL.fadeSeconds;
+    const speed = rollSeconds > 10 ? (STAGE_HEIGHT - outY) / rollSeconds : ENDROLL.textSpeed;
+    const outAt = (STAGE_HEIGHT - outY) / speed;
     const fadeAt = outAt + ENDROLL.holdSeconds;
-    return { stopY, fadeAt, endAt: fadeAt + ENDROLL.fadeSeconds };
+    return { speed, stopY, fadeAt, endAt: fadeAt + ENDROLL.fadeSeconds };
   }
 
   function renderEndroll(seconds, timeline) {
     const text = $("[data-endroll-text]");
-    const y = STAGE_HEIGHT - seconds * ENDROLL.textSpeed;
+    const y = STAGE_HEIGHT - seconds * timeline.speed;
     text.style.transform = `translateY(${y}px)`;
     // 監督は真ん中を過ぎたら、その分だけ下へ戻して止めておく（ほかはそのまま流れる）
     const last = text.lastElementChild;
@@ -3639,12 +3797,25 @@
     };
     // 前の画面の BGM は止めてから（二重に鳴らさない）
     stopBgmNow();
+    // BGM は暗転の間に読み込んでおき、長さを測る（流れる速さを曲に合わせる）
+    const bgmKey = ENDROLL.bgm?.() ?? null;
+    unlockAudio();
+    const loading = bgmKey && bgm.context ? loadBgm(bgmKey).catch(() => null) : Promise.resolve(null);
     await changeScreen(SCREEN.ENDROLL, prepare);
-    // BGM：フェードインなし。エンディングのシナリオのタップのあとなので、iPhone でも鳴らせる
-    if (ENDROLL.bgm) {
-      playBgm(ENDROLL.bgm);
+    // 読み込みが間に合わないときは、待ちすぎずに流し始める（曲は届いたら鳴らす。速さはいつもの値）
+    endroll.phase = "loading"; // 待っている間もタップでスキップできる
+    const track = await Promise.race([loading, wait(ENDROLL_BGM_WAIT_MS).then(() => null)]);
+    if (endroll.phase !== "loading") {
+      return; // 待っている間にスキップした
     }
-    const timeline = endrollTimeline();
+    if (!track && bgmKey) {
+      playBgm(bgmKey);
+    }
+    // BGM：フェードインなし。エンディングのシナリオのタップのあとなので、iPhone でも鳴らせる
+    if (track) {
+      await playBgm(bgmKey);
+    }
+    const timeline = endrollTimeline(track ? track.loopEnd - track.loopStart : 0);
     endroll.phase = "roll";
     endroll.startTime = performance.now();
     const tick = (now) => {
@@ -3675,7 +3846,7 @@
   }
 
   function tapEndroll() {
-    if (endroll.phase === "roll") {
+    if (endroll.phase === "roll" || endroll.phase === "loading") {
       showEndrollBirthday();
     } else if (endroll.phase === "ready") {
       endroll.phase = "off";
@@ -3762,15 +3933,33 @@
   function init() {
     document.documentElement.style.setProperty("--fade-duration", `${FADE_DURATION_MS}ms`);
     fitStage();
+    // 背景をすべて、順に先読みしておく（タイトルが出てから。2026-12-06）
+    setTimeout(preloadAllBackgrounds, 1500);
+    // 画面の大きさが変わりそうなときは測り直す。iPhone は値が落ち着くまで少しかかるので、少しあとにもう一度
+    const refit = () => {
+      fitStage();
+      setTimeout(fitStage, 300);
+    };
     window.addEventListener("resize", fitStage);
-    window.addEventListener("orientationchange", fitStage);
+    window.visualViewport?.addEventListener("resize", fitStage);
+    window.addEventListener("orientationchange", refit);
+    window.addEventListener("pageshow", refit); // 起動したとき・戻ってきたとき
+    window.addEventListener("load", refit);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") refit();
+    });
+    // キーボードを閉じたとき（名前入力のあと）
+    document.addEventListener("focusout", (event) => {
+      if (event.target.matches?.("input, textarea")) refit();
+    });
 
     appElement.addEventListener("click", handleClick);
     // ボタンの効果音：押したとき／カーソルを合わせたとき（マウスのある PC だけ）
     document.addEventListener("click", (event) => {
       const button = event.target.closest(".btn3d");
       if (button && !button.disabled) {
-        playSe(SE.press);
+        // data-se があるボタン（タイトルのはじめから・つづきから）は、決定の音の代わりにその音（なっちゃんの声）
+        playSe(button.dataset.se || SE.press);
       }
     });
     const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");

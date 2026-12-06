@@ -2,9 +2,12 @@
   "id": "video",
   "screen": "room",
   "steps": [
+    { "text": "誰の動画を作ろうかな。" },
     { "choose": "member", "into": "pick", "closable": "oshi" },
     { "text": "{pickCall}の魅力がもっと伝わる動画を投稿するぞ！" },
     { "text": "（場面転換）" },
+    { "text": "再生数が気になって、何度も画面を更新してしまう。" },
+    { "text": "見てもらえてるかな……。" },
     {
       "random": [
         {

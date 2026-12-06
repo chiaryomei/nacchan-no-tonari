@@ -69,6 +69,15 @@ body {
   margin: 0;
   overflow: hidden;
   overscroll-behavior: none;
+  touch-action: manipulation; /* ゲーム画面の外側（ぼかし背景）でもダブルタップで拡大しない */
+}
+
+/* 画面の大きさを測るための見えない枠（script.js の fitStage） */
+.viewport-probe {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 body {
@@ -1116,7 +1125,7 @@ img {
 }
 
 
-/* なっちゃんの私服（nacchan-3.png）を1人で出すとき：いつもの立ち絵（nacchan-1.png）と顔の大きさをそろえ、目の高さは1人のあやなにそろえる（2026-12-04） */
+/* なっちゃんの私服（nacchan-3.webp）を1人で出すとき：いつもの立ち絵（nacchan-1.webp）と顔の大きさをそろえ、目の高さは1人のあやなにそろえる（2026-12-04） */
 .scene-char.scene-char--nacchan-casual {
   left: -74px;
   top: 65px;
@@ -1124,7 +1133,7 @@ img {
   height: 815px;
 }
 
-/* あやなの私服（ayana-2.png）を1人で出すとき：なっちゃんの1人のときと顔の大きさをそろえ、写真の下の端が画面の下にぴったり来る位置に（2026-12-04） */
+/* あやなの私服（ayana-2.webp）を1人で出すとき：なっちゃんの1人のときと顔の大きさをそろえ、写真の下の端が画面の下にぴったり来る位置に（2026-12-04） */
 .scene-char.scene-char--ayana-casual {
   left: -63px;
   top: 135px;
@@ -1183,7 +1192,7 @@ img {
   width: 300px;
   height: 380px;
   transform: translate(-50%, -50%);
-  background-image: url("./assets/images/シンデレラの魔法時計三変化.png");
+  background-image: url("./assets/images/シンデレラの魔法時計三変化.webp");
   background-size: 662px 993px;
   background-repeat: no-repeat;
   background-position: -354px -111px;
@@ -1497,6 +1506,14 @@ img {
   line-height: 1.9;
   color: #ffffff;
   text-shadow: 0 0 2px #3d3477, 0 0 10px rgba(183, 155, 230, 0.8);
+}
+
+/* 曲名の下の作詞・作曲など */
+.endroll-note {
+  font-size: 15px;
+  line-height: 1.8;
+  color: #e7d6ff;
+  text-shadow: 0 0 2px #3d3477, 0 0 8px rgba(183, 155, 230, 0.8);
 }
 
 .endroll-credit.is-group .endroll-name {

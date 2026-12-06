@@ -2,9 +2,12 @@
   "id": "sns",
   "screen": "room",
   "steps": [
+    { "text": "誰のことを投稿しようかな。" },
     { "choose": "member", "into": "pick", "closable": "oshi" },
     { "text": "{pickCall}のことをXに投稿するぞ！" },
     { "text": "（場面転換）" },
+    { "text": "投稿してから、ついスマホを何度も見てしまう。" },
+    { "text": "反応、あるかな……。" },
     {
       "random": [
         {

@@ -55,9 +55,10 @@ script.js の FIXED_EVENTS に「ターンの表示名: シナリオ名」で書
 | | `{ "text": "{+体力が20回復した！}", "status": true }` | 増減メッセージ。一度に表示し、下へ積み重ねる（ステータスを変えるときは下の `change` を使う） |
 | 場面転換 | `{ "text": "（場面転換）" }` | 効果音「シーン切り替え1」・背景 title-bg・中央にロゴを出して2秒待つ（タップで進む）。終わったら元の背景に戻る（いったん仮の演出） |
 | 撮影 | `{ "shutter": "パシャ！" }` | 画面が白く光り、カメラのマークと文字を表示 |
-| 背景 | `{ "bg": "stage" }` | 使える名前：`stage`（ライブ会場）／`stage2`（特典会）／`birthday-tokuten`（誕生日当日の私服特典会）／`shopping-mall`（プレゼントを買いに行く）／`station-night`（夜の駅前・帰り道）／`station-evening`（夕方の駅前）／`cinderella`（シンデレラモードでシンデレラ衣装になるところから。夢見るオレンジの魔法馬車.png を暗くせずに）／`hall-seats`（ライブハウスの客席。stage.png を暗く）／`budokan`（武道館のライブ。紫の魔法が輝くシンデレラステージ.png）／`budokan-seats`（武道館の開演前。同じ画像を暗く）／`o-east`（卒業シナリオの初めて会ったライブハウスの前。仮に街中の裏通り（夜）.jpg）／`garden-theater-road`・`garden-theater-seats`・`garden-theater`（NORMAL END の東京ガーデンシアター公演：入場前の歩道橋・開演前（stage4.jpg を暗く）・ライブ（stage4.jpg））／`stage-empty`（BAD END の誰もいなくなったステージ。stage.png を暗く・仮）／`birthday-seats`・`birthday-stage`・`birthday-live-tokuten`（生誕祭の客席・ステージ・特典会。客席・ステージは紫の光に包まれた夢幻の城ステージ.png（客席は暗く。後日差し替え）、特典会は青白い光の童話宮殿ステージ.png）／`room-bed`・`room-window`（部屋のベッド・窓のあたり）／`delivery`・`construction`（バイト先）／`title-bg`（ターンが変わるときの場面転換・仮）／`prologue-room`・`prologue-hall`（プロローグ用・仮）。`room` のイベントでも指定した背景に切り替わる |
+| 背景 | `{ "bg": "stage" }` | 使える名前：`stage`（ライブ会場）／`stage2`（特典会）／`birthday-tokuten`（誕生日当日の私服特典会）／`shopping-mall`（プレゼントを買いに行く）／`station-night`（夜の駅前・帰り道）／`station-evening`（夕方の駅前）／`cinderella`（シンデレラモードでシンデレラ衣装になるところから。夢見るオレンジの魔法馬車.webp を暗くせずに）／`hall-seats`（ライブハウスの客席。stage.webp を暗く）／`budokan`（武道館のライブ。紫の魔法が輝くシンデレラステージ.webp）／`budokan-seats`（武道館の開演前。同じ画像を暗く）／`o-east`（卒業シナリオの初めて会ったライブハウスの前。仮に街中の裏通り（夜）.jpg）／`garden-theater-road`・`garden-theater-seats`・`garden-theater`（NORMAL END の東京ガーデンシアター公演：入場前の歩道橋・開演前（stage4.jpg を暗く）・ライブ（stage4.jpg））／`stage-empty`（BAD END の誰もいなくなったステージ。stage.webp を暗く・仮）／`birthday-seats`・`birthday-stage`・`birthday-live-tokuten`（生誕祭の客席・ステージ・特典会。客席・ステージは紫の光に包まれた夢幻の城ステージ.webp（客席は暗く。後日差し替え）、特典会は青白い光の童話宮殿ステージ.webp）／`room-bed`・`room-window`（部屋のベッド・窓のあたり）／`delivery`・`construction`（バイト先）／`title-bg`（ターンが変わるときの場面転換・仮）／`prologue-room`・`prologue-hall`（プロローグ用・仮）。`room` のイベントでも指定した背景に切り替わる |
 | BGM | `{ "bgm": "prologue" }` | `assets/audio/bgm/prologue.mp3` を流す（ファイルがなければ鳴らさずに進む）。名前とファイルは script.js の BGM_FILES（`natsu-center`＝生誕祭のなっちゃんセンター曲。音源は後日） |
 | 効果音 | `{ "se": "shutter" }` | `assets/audio/se/shutter.mp3` を1回鳴らす（ファイルがなければ鳴らさずに進む）。いまある効果音：`シーン切り替え1` など（assets/audio/se のファイル名）。`change` の増減の音は自動で鳴る |
+| 声の効果音 | `{ "who": "なっちゃん", "text": "「…」", "voice": "愛してるぜーSE" }` | セリフと同時に `assets/audio/se/愛してるぜーSE.mp3` を鳴らし、そのセリフでは文字の音（ポポポ）を鳴らさない。スキップ中は鳴らさない（2026-12-07） |
 | 立ち絵 | `{ "show": "nacchan" }` / `{ "hide": "nacchan" }` | ふわっと表示・非表示 |
 | シンデレラモードの演出 | `{ "cinderella": "pieces" }` | `pieces`＝5つのピースがなっちゃんの頭の上に弧を描いて現れ光る／`gather`＝胸のあたりへ吸い込まれる／`glow`＝なっちゃんを包む金色の光・まわりにきらきら（`midnight` まで出したまま）／`glow-off`＝金色の光だけ消す（きらきらは残す）／`midnight`＝魔法時計（11時59分→0時）を出し、光ときらきらをゆっくり消す／`clock-off`＝魔法時計だけ消す（2026-12-05）／`end`＝時計と光を片づける。スキップ中は待ち時間なし（2026-12-04）。`"noWait": true` で演出を始めてすぐ次の命令へ（演出と同時に心の声を出すとき） |
 | シンデレラモードの判定 | `{ "judgeCinderella": true }` | 5つのシンデレラピース（state.cinderella）がそろっていれば state.cinderellaMode を true、1つでも欠けていれば false にする。1回だけ判定し、あとから変えない。分けるときは `{ "if": { "is": { "cinderellaMode": true } }, "then": [...], "else": [...] }`（オフイベの最後。2026-12-04） |
@@ -150,7 +151,7 @@ script.js の FIXED_EVENTS に「ターンの表示名: シナリオ名」で書
 
 ## 場面転換の背景をシナリオごとに変える（2026-12-02）
 
-シナリオの JSON の一番上に `"transitionBg": "背景の名前"` を書くと、そのシナリオの中の「（場面転換）」の背景がその背景になる（ロゴ・効果音・2秒はそのまま）。書かなければ共通の背景（夢見るオレンジの魔法馬車.png）。
+シナリオの JSON の一番上に `"transitionBg": "背景の名前"` を書くと、そのシナリオの中の「（場面転換）」の背景がその背景になる（ロゴ・効果音・2秒はそのまま）。書かなければ共通の背景（夢見るオレンジの魔法馬車.webp）。
 
 例：台湾遠征（event_taiwan.json）は `"transitionBg": "airport"`（airport5.jpg）
 
@@ -159,5 +160,5 @@ script.js の FIXED_EVENTS に「ターンの表示名: シナリオ名」で書
 ## 立ち絵の名前（"show" / "hide"）
 
 - `nacchan`：なっちゃん
-- `sns-phone`：SNSを見ている場面のスマホ（ぼかしたSNS画面の斜めスマホモックアップ.png。2026-12-03）
-- `nacchan-graduate`：卒業後のなっちゃん（卒業シナリオ。画像が届くまでは仮に私服の nacchan-3.png。2026-12-06）
+- `sns-phone`：SNSを見ている場面のスマホ（ぼかしたSNS画面の斜めスマホモックアップ.webp。2026-12-03）
+- `nacchan-graduate`：卒業後のなっちゃん（卒業シナリオ。画像が届くまでは仮に私服の nacchan-3.webp。2026-12-06）

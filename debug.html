@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>テスト用セーブデータ（BGM・効果音の確認）</title>
+  <style>
+    body { margin: 0; padding: 16px; background: #120f26; color: #fff; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.6; }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    p.note { font-size: 13px; color: #cfc8f0; margin: 0 0 16px; }
+    .card { background: #241e48; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+    .card h2 { font-size: 15px; margin: 0 0 4px; }
+    .card p { font-size: 13px; margin: 0 0 8px; color: #e4dff8; }
+    button { width: 100%; padding: 12px; border: 0; border-radius: 10px; background: #8f7fe0; color: #fff; font-size: 15px; font-weight: bold; }
+    button:active { opacity: 0.7; }
+  </style>
+</head>
+<body>
+  <h1>テスト用セーブデータ</h1>
+  <p class="note">
+    ボタンを押すと、今のセーブデータを上書きしてゲームを開きます。タイトルで「つづきから」を押してください。<br>
+    ※iPhone では、Safari とホーム画面のアイコンでセーブデータが別です。このページを開いたのと同じほう（Safari）でゲームを開きます。
+  </p>
+  <div id="list"></div>
+
+  <script>
+    // script.js と同じセーブの場所・形（state と savedAt。resume なし＝ホームから再開）
+    const SAVE_KEY = "nacchan-tonari-save";
+
+    // 固定イベント（script.js の FIXED_EVENTS）。見たことにしておくと起きない
+    const ALL_EVENTS = [
+      "event_rival_1", "event_cf_start", "event_birthday_decided", "event_offevent_notice", "event_costume",
+      "event_rival_2", "event_stage_deco", "crowdfunding", "event_halloween", "event_birthday_notice", "event_christmas_talk",
+      "event_taiwan_choice", "event_taiwan", "event_birthday", "event_birthday_live", "event_christmas_missed",
+      "event_offevent", "event_offevent_missed",
+    ];
+    const seenExcept = (...names) => ALL_EVENTS.filter((name) => !names.includes(name));
+    const natsu = (like, others) => ({ 好感度: like, 知名度: others, パフォーマンス: others, 自信: others, モチベーション: others });
+
+    function makeState(overrides) {
+      return {
+        turn: 0,
+        money: 300000,
+        hp: 100,
+        doki: 0,
+        oshi: "なっちゃん",
+        natsu: natsu(30, 30),
+        likes: { りおな: 0, さおち: 0, ありたん: 0, えむる: 0, あやな: 0, これい: 0, ろくちゃん: 0 },
+        items: [],
+        log: [],
+        playerName: "テスト",
+        tokuten: { なっちゃん: 5 },
+        today: {},
+        rampage: 0,
+        rampageNext: false,
+        gifted: {},
+        homeSeen: -1,
+        eventsSeen: ALL_EVENTS,
+        crowdfunding: 0,
+        flags: { rival: true, rivalFriend: true, firstNatsu: true },
+        cinderella: { glassSlipper: true, tiara: true, dress: true, pumpkinCarriage: true, magicWand: true },
+        cinderellaMode: null,
+        ...overrides,
+      };
+    }
+
+    // turn：0＝9月3週平日 … 14＝11月1週平日／28＝12月4週平日／29＝12月4週週末（最後のターン）
+    const SAVES = [
+      {
+        title: "① ライブ（LIVE音源）",
+        how: "11月1週平日。「ライブ」を押す。曲（5曲）は毎回ランダムなので、何回かやり直して確認。特典会の前の場面転換でメインのBGMに戻る。",
+        state: makeState({ turn: 14 }),
+      },
+      {
+        title: "② 生誕祭の新曲（仮：初恋ユイダーBGM）",
+        how: "12月4週平日。開くとすぐ生誕祭2026が始まる。チケットを選んで進むと、新曲の場面で流れる。",
+        state: makeState({ turn: 28, eventsSeen: seenExcept("event_birthday_live", "event_christmas_missed", "event_offevent", "event_offevent_missed") }),
+      },
+      {
+        title: "③ シンデレラモード → BEST END",
+        how: "12月4週週末。行動（休むなど）→ オフイベ（スキップで「はい／いいえ」まで飛ばせる）→「はい」でシンデレラBGM → エンドロール（Winter_memoriesED）→ 武道館（夢へのミーティBGM）→ 卒業（イロドリの世界BGM）。",
+        state: makeState({ turn: 29, natsu: natsu(100, 60), crowdfunding: 100000, flags: { rival: true, rivalFriend: true, firstNatsu: true, offevent: true }, eventsSeen: seenExcept("event_offevent", "event_offevent_missed") }),
+      },
+      {
+        title: "④ シンデレラモード → CINDERELLA END",
+        how: "③と同じ流れで、好感度が100ではない。エンドロールはイロドリの世界ED → 武道館（夢へのミーティBGM）で終わり。",
+        state: makeState({ turn: 29, natsu: natsu(60, 60), crowdfunding: 100000, flags: { rival: true, rivalFriend: true, firstNatsu: true, offevent: true }, eventsSeen: seenExcept("event_offevent", "event_offevent_missed") }),
+      },
+      {
+        title: "⑤ NORMAL END",
+        how: "12月4週週末。行動 →「画面の向こうのシンデレラ」→ エンドロール（イロドリの世界ED）→ ガーデンシアター（夢へのミーティBGM）。",
+        state: makeState({ turn: 29, natsu: natsu(30, 30), eventsSeen: seenExcept("event_offevent", "event_offevent_missed") }),
+      },
+      {
+        title: "⑥ BAD END",
+        how: "12月4週週末。行動 →「画面の向こうのシンデレラ」→ エンドロール（イロドリの世界ED）→ さよなら、Sweet Alley（My_Precious_dayBGM）。",
+        state: makeState({ turn: 29, natsu: natsu(10, 10), eventsSeen: seenExcept("event_offevent", "event_offevent_missed") }),
+      },
+    ];
+
+    const list = document.getElementById("list");
+    SAVES.forEach((save) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `<h2>${save.title}</h2><p>${save.how}</p>`;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "このデータでゲームを開く";
+      button.addEventListener("click", () => {
+        if (!confirm(`今のセーブデータを上書きします。よろしいですか？\n\n${save.title}`)) {
+          return;
+        }
+        localStorage.setItem(SAVE_KEY, JSON.stringify({ state: save.state, savedAt: `テスト：${save.title}` }));
+        location.href = "./index.html";
+      });
+      card.appendChild(button);
+      list.appendChild(card);
+    });
+  </script>
+</body>
+</html>
