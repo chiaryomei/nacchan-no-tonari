@@ -38,7 +38,7 @@
         }
       ]
     },
-    { "change": { "doki": -3 } },
+    { "change": { "doki": "$dokiCost" } },
     { "text": "（場面転換）" },
     { "go": "next-turn" }
   ]

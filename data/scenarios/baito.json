@@ -69,7 +69,7 @@
           }
         ]
       },
-      { "change": { "hp": "$hpCost", "doki": -3 } }
+      { "change": { "hp": "$hpCost", "doki": "$dokiCost" } }
     ],
     "special": [
       {

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>モック：エンドロール（背景をフェードで切り替え）</title>
+<style>
+  @font-face {
+    font-family: "LightNovelPOPv2";
+    src: url("../assets/fonts/LightNovelPOPv2.otf") format("opentype");
+  }
+  body { margin: 0; padding: 16px; background: #222; color: #fff; font-family: sans-serif; display: flex; gap: 20px; align-items: flex-start; }
+
+  /* ゲーム画面と同じ 390×844 */
+  .screen { position: relative; width: 390px; height: 844px; overflow: hidden; background: #0d0b1e; flex: none; cursor: pointer; user-select: none; }
+
+  /* 背景：縦にくり返して上へ流す（速度は文字と別） */
+  .roll-bg { position: absolute; inset: 0; background-repeat: no-repeat; background-size: cover; background-position: center; filter: brightness(0.55); opacity: 0; transition: opacity var(--bg-fade, 2s) ease-in-out; }
+  .roll-bg.is-on { opacity: 1; }
+  /* 文字を読みやすくする上下の暗がり（枠ではなくグラデーション） */
+  .roll-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(13,11,30,0.85) 0%, rgba(13,11,30,0) 16%, rgba(13,11,30,0) 84%, rgba(13,11,30,0.85) 100%); pointer-events: none; }
+
+  /* クレジット：画面の下から上へ（中央揃え） */
+  .roll-text { position: absolute; left: 0; right: 0; top: 0; text-align: center; font-family: "LightNovelPOPv2", sans-serif; will-change: transform; }
+  .credit { margin-bottom: var(--gap, 120px); }
+  .credit-head { font-size: 15px; letter-spacing: 0.25em; color: #e7d6ff; text-shadow: 0 0 8px rgba(183,155,230,0.9); margin-bottom: 14px; }
+  .credit-head::before, .credit-head::after { content: "✦"; font-size: 10px; margin: 0 10px; color: #ffd98a; vertical-align: middle; }
+  .credit-name { font-size: 22px; line-height: 1.9; color: #fff; text-shadow: 0 0 2px #3d3477, 0 0 10px rgba(183,155,230,0.8); }
+  .credit-name.is-group { font-size: 28px; margin-bottom: 10px; }
+  .credit-note { font-size: 12px; color: #cfc6ea; margin-top: 4px; }
+
+  /* 誕生日メッセージ */
+  .birthday { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #0d0b1e; opacity: 0; pointer-events: none; transition: opacity 1.6s ease; }
+  .birthday.is-on { opacity: 1; pointer-events: auto; }
+  .birthday p { margin: 0; font-family: "LightNovelPOPv2", sans-serif; font-size: 22px; color: #fff; text-align: center; line-height: 1.8; text-shadow: 0 0 2px #c03a12, 0 0 14px rgba(255,171,92,0.9); }
+  .tap-hint { position: absolute; bottom: 60px; left: 0; right: 0; text-align: center; font-size: 13px; color: rgba(255,255,255,0.6); opacity: 0; transition: opacity 0.6s; }
+  .birthday.is-ready .tap-hint { opacity: 1; animation: blink 1.6s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: 0.25; } }
+
+  .epilogue { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #ece8f6; color: #3d3477; font-size: 15px; text-align: center; line-height: 1.8; }
+  .epilogue.is-on { display: flex; }
+
+  .start { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(13,11,30,0.9); font-size: 16px; }
+
+  /* 調整パネル（モック用） */
+  .panel { font-size: 14px; line-height: 1.8; max-width: 380px; }
+  .panel label { display: block; margin-top: 10px; }
+  .panel input[type=range] { width: 260px; vertical-align: middle; }
+  .panel button { margin-top: 14px; padding: 8px 16px; border-radius: 8px; border: none; background: #b3a8e3; color: #3d3477; font-weight: bold; cursor: pointer; }
+  .panel .note { color: #cfc6ea; font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="screen" id="screen">
+    <div id="bgs"></div>
+    <div class="roll-shade"></div>
+    <div class="roll-text" id="text"></div>
+    <div class="birthday" id="birthday">
+      <p>なっちゃん<br>お誕生日おめでとう。</p>
+      <div class="tap-hint">タップで次へ</div>
+    </div>
+    <div class="epilogue" id="epilogue">エピローグへ<br>（エピローグのシナリオは別途制作）</div>
+    <div class="start" id="start">タップでエンドロール開始</div>
+  </div>
+
+  <div class="panel">
+    <b>エンドロールのモック</b><br>
+    ・動画は使わず、HTML・CSS・JavaScriptだけで動かしています<br>
+    ・<b>背景は動かさず、4枚をフェードで切り替えます</b>（夢幻の城ステージ → title-bg → シンデレラステージ → 宮殿会場）。曲の長さ（監督が消え切るまで）を4等分して切り替え、最後の1枚は誕生日メッセージまでそのまま<br>
+    ・最後の「監督」だけ画面の真ん中で止まり、ほかのクレジットと背景はそのまま流れていく<br>
+    ・ほかが流れ切ってしばらくすると監督がフェードアウトし、消え切ってから誕生日メッセージへ<br>
+    ・流れている間（止まっている間も）に画面をタップするとスキップし、誕生日メッセージへ移ります<br>
+    ・誕生日メッセージは、タップを待ってからエピローグへ進みます<br>
+    <span class="note">モックは無音です（本番は曲の長さに合わせて文字の速さと切り替えの間隔が決まります）。</span>
+
+    <label>文字の速さ：<span id="textSpeedLabel"></span> px/秒
+      <input type="range" id="textSpeed" min="20" max="120" step="5" value="45"></label>
+    <label>背景が切り替わる時間（フェード）：<span id="bgFadeLabel"></span> 秒
+      <input type="range" id="bgFade" min="0.5" max="5" step="0.5" value="2"></label>
+    <label>ほかが流れ切ってから監督が消え始めるまで：<span id="holdSecondsLabel"></span> 秒
+      <input type="range" id="holdSeconds" min="0" max="8" step="0.5" value="2"></label>
+    <label>クレジットの間隔：<span id="gapLabel"></span> px
+      <input type="range" id="gap" min="60" max="240" step="10" value="130"></label>
+    <div class="note" id="duration"></div>
+    <button type="button" id="restart">最初から</button>
+  </div>
+
+<script>
+  // ===== 後から変えられる設定（本番では script.js の ENDROLL にまとめる） =====
+  const ENDROLL = {
+    // 背景：動かさずに、この順にフェードで切り替える（曲の長さを枚数で等分）
+    bgs: [
+      "../assets/images/紫の光に包まれた夢幻の城ステージ.webp",
+      "../assets/images/title-bg.webp",
+      "../assets/images/紫の魔法が輝くシンデレラステージ.webp",
+      "../assets/images/紫の王冠とガラス靴の宮殿会場.webp",
+    ],
+    bgFade: 2,      // 切り替えのフェードの秒数
+    textSpeed: 45,  // 文字が上へ流れる速さ（px/秒）
+    gap: 130,       // クレジット同士の間隔（px）
+    holdSeconds: 2, // 監督以外が流れ切ってから、監督が消え始めるまでの秒数
+    fadeSeconds: 1.6, // 監督が消えるまでの秒数（消え切ってから誕生日メッセージ）
+    bgm: null,      // BGM（後日指定。null＝無音）
+    credits: [
+      { head: "出演", names: ["Sweet Alley"], group: true },
+      { names: ["島田菜津美", "笹木里緒菜", "濱越さおり", "深江有恵", "吉田笑夢", "猪狩彩奈", "瑚苓", "六六"] },
+      { head: "特別出演", names: ["ライバルオタク"] },
+      { head: "企画・原案", names: ["ちありょうめい"] },
+      { head: "脚本", names: ["ちありょうめい"] },
+      { head: "キャラクター設定", names: ["ちありょうめい"] },
+      { head: "使用楽曲", names: ["島田菜津美 センター曲"] },
+      { head: "制作", names: ["ちありょうめい"] },
+      { head: "監督", names: ["ちありょうめい"] },
+    ],
+  };
+
+  const screen = document.getElementById("screen");
+  const bgsBox = document.getElementById("bgs");
+  bgsBox.innerHTML = ENDROLL.bgs.map((src) => `<div class="roll-bg" style="background-image: url('${src}')"></div>`).join("");
+  const bgLayers = [...bgsBox.children];
+  function showBg(index) {
+    bgLayers.forEach((layer, i) => layer.classList.toggle("is-on", i === index));
+  }
+  const text = document.getElementById("text");
+  const birthday = document.getElementById("birthday");
+  const epilogue = document.getElementById("epilogue");
+  const start = document.getElementById("start");
+
+  function buildCredits() {
+    text.style.setProperty("--gap", `${ENDROLL.gap}px`);
+    text.innerHTML = ENDROLL.credits.map((credit) => {
+      const head = credit.head ? `<div class="credit-head">${credit.head}</div>` : "";
+      const names = credit.names.map((name) => `<div class="credit-name${credit.group ? " is-group" : ""}">${name}</div>`).join("");
+      // 「出演」のグループ名と8人は続けて見せる（間隔を詰める）
+      const style = credit.group ? ' style="margin-bottom: 18px"' : "";
+      return `<div class="credit"${style}>${head}${names}</div>`;
+    }).join("");
+  }
+
+  // phase: "ready"（開始前）→ "roll"（流れている）→ "birthday"（メッセージ・タップ待ち）→ "epilogue"
+  let phase = "ready";
+  let frame = 0;
+  let startTime = 0;
+  let readyTimer = 0;
+
+  // 最後のクレジット（監督）の真ん中が画面の真ん中（844÷2）に来るときの、文字全体の位置
+  function stopY() {
+    const last = text.lastElementChild;
+    return 422 - (last.offsetTop + last.offsetHeight / 2);
+  }
+
+  // 監督の1つ前（制作）が画面の上に流れ切るときの、文字全体の位置
+  function outY() {
+    const prev = text.lastElementChild.previousElementSibling;
+    return -(prev.offsetTop + prev.offsetHeight);
+  }
+
+  // 流れ始めてからの秒数で、文字・背景・監督の濃さを決める
+  // 監督だけ真ん中で止まり、ほかのクレジットと背景はそのまま流れていく
+  // → ほかが全部流れ切って holdSeconds 秒たったら、監督が fadeSeconds 秒かけて消える → 誕生日メッセージ
+  function timeline() {
+    const speed = ENDROLL.textSpeed;
+    const stopAt = (844 - stopY()) / speed;          // 監督が真ん中に来る秒数
+    const outAt = (844 - outY()) / speed;            // ほかが流れ切る秒数
+    const fadeAt = outAt + ENDROLL.holdSeconds;      // 監督が消え始める秒数
+    const endAt = fadeAt + ENDROLL.fadeSeconds;      // 監督が消え切る秒数
+    return { stopAt, outAt, fadeAt, endAt };
+  }
+
+  function render(seconds) {
+    const { fadeAt, endAt } = timeline();
+    const y = 844 - seconds * ENDROLL.textSpeed;
+    text.style.transform = `translateY(${y}px)`;
+    // 監督は真ん中を過ぎたら、その分だけ下へ戻して止めておく
+    const last = text.lastElementChild;
+    last.style.transform = `translateY(${Math.max(0, stopY() - y)}px)`;
+    last.style.opacity = String(Math.min(1, Math.max(0, 1 - (seconds - fadeAt) / ENDROLL.fadeSeconds)));
+    // 背景：動かさない。全体の長さを枚数で等分して、順にフェードで切り替える
+    showBg(Math.min(bgLayers.length - 1, Math.floor(seconds / (endAt / bgLayers.length))));
+    return seconds >= endAt;
+  }
+
+  function tick(now) {
+    const seconds = (now - startTime) / 1000;
+    if (render(seconds)) {
+      showBirthday();
+      return;
+    }
+    phase = seconds >= timeline().stopAt ? "hold" : "roll";
+    frame = requestAnimationFrame(tick);
+  }
+
+  function startRoll() {
+    cancelAnimationFrame(frame);
+    clearTimeout(readyTimer);
+    buildCredits();
+    bgLayers.forEach((layer) => { layer.style.transition = "none"; });
+    showBg(0);
+    bgLayers.forEach((layer) => { void layer.offsetWidth; layer.style.transition = ""; });
+    birthday.classList.remove("is-on", "is-ready");
+    epilogue.classList.remove("is-on");
+    start.style.display = "none";
+    phase = "roll";
+    startTime = performance.now();
+    frame = requestAnimationFrame(tick);
+    // BGM：ここで再生を始める（エンディングのシナリオからの続きなので、タップのあと＝iPhone でも鳴らせる）
+  }
+
+  // スキップしたときも、流れ終わったときも、同じ誕生日メッセージへ
+  function showBirthday() {
+    cancelAnimationFrame(frame);
+    clearTimeout(readyTimer);
+    phase = "birthday";
+    // BGM：ここで止める（スキップしたときも同じ。二重に鳴らさない）
+    birthday.classList.add("is-on");
+    // フェードが終わってからタップを受け付ける（スキップのタップで、そのままメッセージを飛ばさないように）
+    readyTimer = setTimeout(() => {
+      birthday.classList.add("is-ready");
+      phase = "birthday-ready";
+    }, 1600);
+  }
+
+  screen.addEventListener("click", () => {
+    if (phase === "ready") {
+      startRoll();
+    } else if (phase === "roll" || phase === "hold") {
+      showBirthday();
+    } else if (phase === "birthday-ready") {
+      phase = "epilogue";
+      epilogue.classList.add("is-on");
+    }
+  });
+
+  // ===== 調整パネル（モック用） =====
+  function bindRange(id, key) {
+    const input = document.getElementById(id);
+    const label = document.getElementById(`${id}Label`);
+    const update = () => {
+      ENDROLL[key] = Number(input.value);
+      if (key === "bgFade") {
+        screen.style.setProperty("--bg-fade", `${input.value}s`);
+      }
+      label.textContent = input.value;
+      if (key === "gap") {
+        buildCredits();
+      }
+      showDuration();
+    };
+    input.addEventListener("input", update);
+    update();
+  }
+  function showDuration() {
+    buildCredits();
+    const t = timeline();
+    const each = Math.round(t.endAt / bgLayers.length);
+    document.getElementById("duration").textContent = `背景は約${each}秒ごとに切り替わります。いまの設定で、監督が真ん中で止まるのが約${Math.round(t.stopAt)}秒、ほかが流れ切るのが約${Math.round(t.outAt)}秒、監督が消え切って誕生日メッセージになるのが約${Math.round(t.endAt)}秒`;
+  }
+  bindRange("textSpeed", "textSpeed");
+  bindRange("bgFade", "bgFade");
+  bindRange("gap", "gap");
+  bindRange("holdSeconds", "holdSeconds");
+  document.getElementById("restart").addEventListener("click", startRoll);
+  buildCredits();
+  showBg(0);
+  // 確認用：?auto=1 ですぐ流す
+  if (/auto=1/.test(location.search)) {
+    startRoll();
+  }
+  // 確認用：?t=秒 でその時点の画面を止めて表示（?t=end で誕生日メッセージ）
+  const fixed = location.search.match(/t=([\w.]+)/);
+  if (fixed) {
+    start.style.display = "none";
+    if (fixed[1] === "end") {
+      birthday.classList.add("is-on", "is-ready");
+    } else {
+      render(Number(fixed[1]));
+    }
+  }
+</script>
+</body>
+</html>

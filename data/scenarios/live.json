@@ -171,6 +171,12 @@
         "counter": "round",
         "until": { "is": { "quit": true } },
         "do": [
+          {
+            "if": { "atLeast": { "todayTotal": 5 } },
+            "then": [
+              { "call": "rampageEnd" }
+            ]
+          },
           { "text": "この後はどうしようかな。" },
           {
             "choose": [

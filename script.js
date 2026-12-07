@@ -444,7 +444,13 @@
     // バイトの報酬（平日・土日で額が変わる）
     Object.entries(BAITO).forEach(([kind, job]) => {
       setText(`pay-${kind}`, formatPrice(isWeekday() ? job.weekday : job.weekend));
+      setText(`hp-${kind}`, `-${isWeekday() ? job.hpWeekday : job.hpWeekend}`);
     });
+    // 推し活の体力消費（平日は土日の2倍。プレゼント購入は使わないので 0。2026-12-08 承認 B案 mock/detail_hp.png）
+    Object.entries(OSHI_ACTIONS).forEach(([choice, action]) => {
+      setText(`hp-${choice}`, `-${action.hp * (isWeekday() ? 2 : 1)}`);
+    });
+    setText("hp-oshi-present", "0");
     renderLiveTicket();
   }
 
@@ -995,6 +1001,13 @@
 
   // ターンを1つ進め、時間の経過を心の声で伝えてから、ホームのセリフへ
   function advanceTurn() {
+    // 最後のターンが終わったら、オフイベ（ターンの終わりの固定イベント）・エンドロールの前に暴走（溺沼中）を終わらせる（2026-12-08）
+    if (isLastTurn() && (isRampage() || state.rampageNext)) {
+      state.rampage = 0;
+      state.rampageNext = false;
+      state.doki = 0;
+      renderMain();
+    }
     // ターンの終わりの固定イベント（台湾どうする？・クラファンオフイベなど）。終わると、もう一度ここに来てターンが進む
     const endEvent = pendingFixedEvent("end");
     if (endEvent) {
@@ -1109,10 +1122,12 @@
     "budokan-seats": { src: "./assets/images/紫の魔法が輝くシンデレラステージ.webp", left: -42, width: 475, dark: 0.55 },
     // NORMAL END の結末（東京ガーデンシアター公演。2026-12-06）：入場前の歩道橋・開演前の客席（暗く）・ステージ
     // BEST END の卒業シナリオ（ガラスの靴を持って）：初めて会ったライブハウス（2026-12-07）
+    // 卒業シナリオの頭のカフェ（ライバルオタクと再会。画像が届くまでは仮にレストラン（日中）.jpg。2026-12-08）
+    cafe: { src: "./assets/images/レストラン（日中）.jpg", left: -586, width: 1500 },
     "o-east": { src: "./assets/images/紫の王冠とガラス靴の宮殿会場.webp", left: -42, width: 475 },
     "garden-theater-road": { src: "./assets/images/歩道橋（日中）.jpg", left: -700, width: 1500 },
-    "garden-theater-seats": { src: "./assets/images/stage4.jpg", left: -555, width: 1500, dark: 0.55 },
-    "garden-theater": { src: "./assets/images/stage4.jpg", left: -555, width: 1500 },
+    "garden-theater-seats": { src: "./assets/images/紫の輝きに包まれた夢幻の城ステージ.webp", left: -42, width: 475, dark: 0.55 },
+    "garden-theater": { src: "./assets/images/紫の輝きに包まれた夢幻の城ステージ.webp", left: -42, width: 475 }, // 2026-12-08 stage4.jpg から変更
     "stage-empty": { src: "./assets/images/stage.webp", left: -42, width: 475, dark: 0.5 },
     // 部屋（room.jpg）のベッド・窓のあたり（休む）
     "room-bed": { src: "./assets/images/room2.jpg", left: -586, width: 1500 },
@@ -1541,7 +1556,10 @@
   const FIXED_EVENTS = {
     "9月3週週末": "event_rival_1",
     "9月4週平日": "event_cf_start",
-    "10月1週平日": "event_birthday_decided",
+    "10月1週平日": [
+      "event_birthday_decided",
+      { scenario: "event_rival_taiwan", at: "end" }, // 海外遠征のお知らせ（行動のあと、週末に進む前。2026-12-07）
+    ],
     "10月2週平日": "event_offevent_notice",
     "10月3週平日": "event_costume",
     "10月3週週末": "event_rival_2",
@@ -2444,8 +2462,8 @@
 
   // 体力の回復量（しっかり休めた・快眠・夜更かし）。平日は土日の倍（2026-12-06）
   const REST_HP = {
-    weekday: { restGood: 80, restGreat: 100, restBad: 50 },
-    weekend: { restGood: 40, restGreat: 50, restBad: 25 },
+    weekday: { restGood: 80, restGreat: 100, restBad: 50, dokiCost: -4 }, // dokiCost＝ドキドキ（平日-4・土日-2。2026-12-08）
+    weekend: { restGood: 40, restGreat: 50, restBad: 25, dokiCost: -2 },
   };
 
   function startRest() {
@@ -2478,6 +2496,7 @@
       payBad: Math.round(pay * 0.7), // 失敗 70%
       payTired: Math.round(pay * 0.5), // 体力不足 50%
       hpCost: -hp,
+      dokiCost: isWeekday() ? -4 : -2, // ドキドキ（平日-4・土日-2。2026-12-08）
     });
   }
 
@@ -2654,6 +2673,7 @@
     const options = shop.map((present) => ({
       label: priceLabel(present),
       value: present.name,
+      member: present.for, // ボタンをこのメンバーの色に
       if: { atLeast: { money: present.price } },
     }));
     return {
@@ -2674,11 +2694,14 @@
   const COMPUTED = {
     // 次のターンが暴走中になるか（台湾どうする？の「今回は行かない」を押せなくする）
     rampageNextTurn: () => (state.rampage ?? 0) > 1 || (Boolean(state.rampageNext) && state.oshi === "なっちゃん"),
+    // その日の特典会の回数（全員の合計）。1日5回まで（2026-12-08）
+    todayTotal: () => Object.values(state.today ?? {}).reduce((sum, count) => sum + count, 0),
     // 特典会でプレゼントを渡す
     hasPresent: () => state.items.some((item) => item.count > 0),
     giftOptions: () => state.items.filter((item) => item.count > 0).map((item) => ({
       label: item.count > 1 ? `${item.name}\n（×${item.count}）` : item.name,
       value: item.name,
+      member: PRESENT_BY_NAME[item.name]?.for,
     })),
     presentFor: () => Object.fromEntries(PRESENTS.map((present) => [present.name, present.for])),
     giftGain: (vars) => {
@@ -2756,23 +2779,27 @@
 
   function startOshi(choice) {
     const action = OSHI_ACTIONS[choice];
+    // 平日は上がる値・体力の消費とも土日の2倍（2026-12-08）
+    const scale = isWeekday() ? 2 : 1;
     // 体力が足りないときも実行できるが、上昇量は半分（切り捨て）。体力は0で止まる
-    playScenario(action.scenario, { oshiAction: choice, tired: state.hp < action.hp });
+    playScenario(action.scenario, { oshiAction: choice, oshiScale: scale, tired: state.hp < action.hp * scale });
   }
 
   // 推し活の結果の増減。体力の減少も一緒に渡す（表示の順番は CHANGE_ORDER で決まる）
   function oshiGain(vars, result) {
     const action = OSHI_ACTIONS[vars.oshiAction];
-    const half = (amount) => (vars.tired ? Math.floor(amount / 2) : amount);
+    const scale = vars.oshiScale ?? 1; // 平日2倍（古いセーブの再開は1倍）
+    const hp = action.hp * scale;
+    const half = (amount) => (vars.tired ? Math.floor((amount * scale) / 2) : amount * scale);
     const table = action.gain[result];
     if (vars.pick === "なっちゃん") {
       return {
-        hp: -action.hp,
+        hp: -hp,
         ...Object.fromEntries(Object.entries(table).map(([key, amount]) => [`natsu.${key}`, half(amount)])),
       };
     }
     return {
-      hp: -action.hp,
+      hp: -hp,
       [`likes.${vars.pick}`]: half(Object.values(table).reduce((sum, amount) => sum + amount, 0)),
     };
   }
@@ -2796,6 +2823,7 @@
       ).join("");
       box.hidden = false;
       toggle(".dim--choice", true);
+      updateSkipButton(); // 選択肢・名前入力が出ている間はスキップボタンを押せない
     });
   }
 
@@ -2809,11 +2837,15 @@
       box.classList.toggle("choice-window--compact", options.length > 4);
       box.innerHTML = options.map((option) => {
         const enabled = !option.if || evalCondition(option.if, context);
+        // member があれば、左のネイビーから右へそのメンバーの色のグラデーション（プレゼント。2026-12-08 承認 B案）
+        const member = MEMBER_BY_KEY[option.member];
+        const tint = member ? ` style="background:var(--btn-sheen), linear-gradient(90deg, rgb(var(--player-rgb)) 35%, rgb(${member.rgb}) 100%)"` : "";
         return `<button class="btn3d btn3d--navy choice-button choice-button--talk" type="button" data-action="choice-pick" ` +
-          `data-value="${escapeHtml(option.value)}"${enabled ? "" : " disabled"}><span>${escapeHtml(fillText(option.label, context.vars))}</span></button>`;
+          `data-value="${escapeHtml(option.value)}"${tint}${enabled ? "" : " disabled"}><span>${escapeHtml(fillText(option.label, context.vars))}</span></button>`;
       }).join("");
       box.hidden = false;
       toggle(".dim--choice", true);
+      updateSkipButton(); // 選択肢・名前入力が出ている間はスキップボタンを押せない
     });
   }
 
@@ -2826,6 +2858,7 @@
     box.classList.toggle("choice-window--compact", false);
     $("[data-choice-close]").hidden = true;
     toggle(".dim--choice", false);
+    updateSkipButton(); // 選択肢・名前入力が出ている間はスキップボタンを押せない
     resolve?.(button ? (button.dataset.member ?? button.dataset.value) : null);
   }
 
@@ -2842,6 +2875,7 @@
       updateNameCount();
       $("[data-name-popup]").hidden = false;
       toggle(".dim--choice", true);
+      updateSkipButton(); // 選択肢・名前入力が出ている間はスキップボタンを押せない
     });
   }
 
@@ -2867,6 +2901,7 @@
     $("[data-name-input]").blur();
     $("[data-name-popup]").hidden = true;
     toggle(".dim--choice", false);
+    updateSkipButton(); // 選択肢・名前入力が出ている間はスキップボタンを押せない
     resolve();
   }
 
@@ -3678,8 +3713,15 @@
 
   // 後から変える値はここにまとめる
   const ENDROLL = {
-    bg: "./assets/images/title-bg.webp", // 背景（仮。後日指定。縦にくり返して流す）
-    bgSpeed: 14, // 背景が上へ流れる速さ（px/秒）
+    // 背景：動かさずに、この順にフェードで切り替える。全体の長さ（監督が消え切るまで）を枚数で等分し、最後の1枚は誕生日メッセージまで（2026-12-08 承認 mock/endroll_fade.html）
+    bgs: [
+      "./assets/images/紫の光に包まれた夢幻の城ステージ.webp",
+      "./assets/images/紫の輝きに包まれた夢幻の城ステージ.webp", // 2026-12-08 追加
+      "./assets/images/title-bg.webp",
+      "./assets/images/紫の魔法が輝くシンデレラステージ.webp",
+      "./assets/images/紫の王冠とガラス靴の宮殿会場.webp",
+    ],
+    bgFadeSeconds: 2, // 背景が切り替わるフェードの秒数
     textSpeed: 45, // 文字が上へ流れる速さ（px/秒）。BGM があるときは、曲の長さに合わせて決め直す（曲が終わる＝監督が消え切る）
     gap: 130, // クレジット同士の間隔（px）
     holdSeconds: 2, // 監督以外が流れ切ってから、監督が消え始めるまでの秒数
@@ -3768,6 +3810,24 @@
     return { speed, stopY, fadeAt, endAt: fadeAt + ENDROLL.fadeSeconds };
   }
 
+  // エンドロールの背景（ENDROLL.bgs を重ねて置き、表示する1枚だけ is-on。切り替えは CSS のフェード）
+  function buildEndrollBgs() {
+    const box = $("[data-endroll-bg]");
+    box.style.setProperty("--endroll-bg-fade", `${ENDROLL.bgFadeSeconds}s`);
+    box.innerHTML = ENDROLL.bgs.map((src) => `<div class="endroll-bg-layer" style="background-image: url('${src}')"></div>`).join("");
+    // 1枚目はフェードなしで出しておく
+    box.classList.add("is-instant");
+    showEndrollBg(0);
+    void box.offsetWidth;
+    box.classList.remove("is-instant");
+  }
+
+  function showEndrollBg(index) {
+    const layers = [...$("[data-endroll-bg]").children];
+    const current = Math.min(layers.length - 1, Math.max(0, index));
+    layers.forEach((layer, i) => layer.classList.toggle("is-on", i === current));
+  }
+
   function renderEndroll(seconds, timeline) {
     const text = $("[data-endroll-text]");
     const y = STAGE_HEIGHT - seconds * timeline.speed;
@@ -3776,8 +3836,8 @@
     const last = text.lastElementChild;
     last.style.transform = `translateY(${Math.max(0, timeline.stopY - y)}px)`;
     last.style.opacity = String(Math.min(1, Math.max(0, 1 - (seconds - timeline.fadeAt) / ENDROLL.fadeSeconds)));
-    // 背景：文字とは別の速さで上へ（最後まで流れ続ける）
-    $("[data-endroll-bg]").style.backgroundPositionY = `${-seconds * ENDROLL.bgSpeed}px`;
+    // 背景：動かさない。全体の長さを枚数で等分して、順にフェードで切り替える
+    showEndrollBg(Math.floor(seconds / (timeline.endAt / ENDROLL.bgs.length)));
     return seconds >= timeline.endAt;
   }
 
@@ -3789,8 +3849,7 @@
     clearTimeout(endroll.timer);
     endroll.phase = "off";
     const prepare = () => {
-      $("[data-endroll-bg]").style.backgroundImage = `url("${ENDROLL.bg}")`;
-      $("[data-endroll-bg]").style.backgroundPositionY = "0px";
+      buildEndrollBgs();
       $("[data-endroll-birthday]").classList.remove("is-on", "is-ready");
       buildEndrollCredits();
       setBackdrop(null, 0, SCREEN_BASE.endroll);

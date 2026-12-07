@@ -112,7 +112,7 @@
       </button>
     </section>
 
-    <!-- ===== エンドロール（2026-12-05 承認 mock/endroll.html。動画は使わず、背景と文字を別々の速さで上へ流す） ===== -->
+    <!-- ===== エンドロール（2026-12-05 承認 mock/endroll.html。動画は使わず、文字を上へ流す。背景は動かさずフェードで切り替え（2026-12-08 mock/endroll_fade.html）） ===== -->
     <section class="screen screen--endroll" data-screen="endroll" aria-label="エンドロール" tabindex="-1" hidden>
       <div class="endroll-bg" data-endroll-bg></div>
       <div class="endroll-shade" aria-hidden="true"></div>
@@ -249,9 +249,9 @@
             <span class="win-head-question">どれにする？</span>
           </div>
           <div class="detail-buttons detail-buttons--3">
-            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="baito-food"><span>フード</span><span>デリバリー</span><span data-bind="pay-food"></span></button>
-            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="baito-event"><span>イベント</span><span>スタッフ</span><span data-bind="pay-event"></span></button>
-            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="baito-site"><span>現場作業</span><span>スタッフ</span><span data-bind="pay-site"></span></button>
+            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="baito-food"><span>フード</span><span>デリバリー</span><span data-bind="pay-food"></span><span class="detail-hp"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span data-bind="hp-food"></span></span></button>
+            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="baito-event"><span>イベント</span><span>スタッフ</span><span data-bind="pay-event"></span><span class="detail-hp"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span data-bind="hp-event"></span></span></button>
+            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="baito-site"><span>現場作業</span><span>スタッフ</span><span data-bind="pay-site"></span><span class="detail-hp"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span data-bind="hp-site"></span></span></button>
           </div>
           <button class="btn3d btn3d--navy back-button" type="button" data-action="back-action">戻る</button>
         </div>
@@ -278,10 +278,10 @@
             <span class="win-head-question">なにをする？</span>
           </div>
           <div class="detail-buttons detail-buttons--4">
-            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="oshi-sns"><span>SNS</span><span>投稿</span></button>
-            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="oshi-video"><span>動画</span><span>投稿</span></button>
-            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="oshi-letter"><span>ファン</span><span>レター</span></button>
-            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="oshi-present"><span>プレゼント</span><span>購入</span></button>
+            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="oshi-sns"><span>SNS</span><span>投稿</span><span class="detail-hp"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span data-bind="hp-oshi-sns"></span></span></button>
+            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="oshi-video"><span>動画</span><span>投稿</span><span class="detail-hp"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span data-bind="hp-oshi-video"></span></span></button>
+            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="oshi-letter"><span>ファン</span><span>レター</span><span class="detail-hp"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span data-bind="hp-oshi-letter"></span></span></button>
+            <button class="btn3d btn3d--navy detail-button" type="button" data-action="choose" data-choice="oshi-present"><span>プレゼント</span><span>購入</span><span class="detail-hp"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span data-bind="hp-oshi-present"></span></span></button>
           </div>
           <button class="btn3d btn3d--navy back-button" type="button" data-action="back-action">戻る</button>
         </div>
