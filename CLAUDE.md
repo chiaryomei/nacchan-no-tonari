@@ -650,6 +650,7 @@
 ## 13.5 シナリオ（JSON）
 
 - シナリオは data/scenarios/ に JSON で置き、script.js のシナリオ再生機能で読み込む。
+- index.html の script.js・style.css には「?v=日付」を付けている（2026-12-08）。上げる日に日付を変える（ブラウザに古い script.js が残り、新しいシナリオ JSON と食い違うのを防ぐ。シナリオ JSON は毎回取り直している）
 - 対応する命令は data/scenarios/README.md にまとめる。エンジンが対応していない命令は使わない。
 - シナリオの JSON（モックの draft も）は、steps の1つの命令を1行で書く（例：`{ "text": "ん？なっちゃんがSNSを更新してる。" },`）。if・random などの入れ子も、中の命令は1つ1行。2026-12-07
 - シナリオの JSON が読めない（カンマ抜けなど）・見つからないときは、画面の上に赤い知らせ「【シナリオのエラー】〇〇.json が読めません（N行目か、その1つ前の行の終わり）」を出す。タップで閉じる（script.js の loadScenario・jsonErrorLine・showScenarioError。2026-12-05）
