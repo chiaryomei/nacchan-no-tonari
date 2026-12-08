@@ -28,12 +28,7 @@
         }
       ]
     },
-    {
-      "if": { "is": { "pick": "なっちゃん" } },
-      "then": [
-        { "show": "nacchan" }
-      ]
-    },
+    { "show": "member", "who": "$pick" },
     { "se": "カメラのシャッター1" },
     { "who": "スタッフ", "thought": true, "text": "パシャ！" },
     {
@@ -65,7 +60,7 @@
       ]
     },
     { "add": { "tokuten.$pick": 1, "today.$pick": 1 } },
-    { "hide": "nacchan" },
+    { "hide": "member" },
     {
       "if": { "atLeast": { "rampage": 1 } },
       "then": [],
@@ -83,6 +78,14 @@
     { "text": "（場面転換）" }
   ],
   "blocks": {
+    "talkEnd": [
+      {
+        "if": { "is": { "oshiToNatsu": true } },
+        "then": [
+          { "who": "なっちゃん", "text": "「てか、{oshi}推しだよね？あれ、違う？わたし？」" }
+        ]
+      }
+    ],
     "greeting": [
       {
         "select": [
@@ -180,7 +183,7 @@
           { "who": "$pick", "text": "「え、前にもらったんだけど、、。」" },
           { "who": "プレイヤー", "text": "「あっ、、。」" },
           { "change": { "items.$gift": -1 } },
-          { "flush": true },
+          { "call": "talkEnd" },
           { "change": "$giftLoss" },
           { "change": { "hp": "$chekiHp" } }
         ],
@@ -203,6 +206,7 @@
             ]
           },
           { "who": "プレイヤー", "text": "「喜んでもらえてよかった！」" },
+          { "call": "talkEnd" },
           { "change": "$giftGain" },
           { "change": { "hp": "$chekiHp" } },
           { "add": { "gifted.$pick.$gift": 1 } }

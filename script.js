@@ -36,14 +36,14 @@
   // メンバー（ステータス画面の並び順。なっちゃんは左上）
   // rgb＝テーマカラー、deep＝文字の縁取りなどに使う濃い色
   const MEMBERS = [
-    { key: "なっちゃん", full: "島田菜津美", rgb: "255, 171, 92", deep: "#c03a12", color: "オレンジ" },
-    { key: "りおな", full: "笹木里緒菜", rgb: "108, 196, 138", deep: "#196235", color: "緑" },
-    { key: "さおち", full: "濱越さおり", rgb: "127, 178, 242", deep: "#1f4f9e", color: "青" },
-    { key: "ありたん", full: "深江有恵", rgb: "248, 198, 216", deep: "#a33a66", color: "ミルキーピンク" },
-    { key: "えむる", full: "吉田笑夢", rgb: "183, 155, 230", deep: "#5a3796", color: "紫" },
-    { key: "あやな", full: "猪狩彩奈", rgb: "242, 125, 125", deep: "#982020", color: "赤" },
-    { key: "これい", full: "瑚苓", rgb: "214, 216, 224", deep: "#3a3a4a", color: "白" },
-    { key: "ろくちゃん", full: "六六", rgb: "255, 126, 192", deep: "#a50d60", color: "ビビッドピンク" },
+    { key: "なっちゃん", full: "島田菜津美", family: "島田", rgb: "255, 171, 92", deep: "#c03a12", color: "オレンジ" },
+    { key: "りおな", full: "笹木里緒菜", family: "笹木", rgb: "108, 196, 138", deep: "#196235", color: "緑" },
+    { key: "さおち", full: "濱越さおり", family: "濱越", rgb: "127, 178, 242", deep: "#1f4f9e", color: "青" },
+    { key: "ありたん", full: "深江有恵", family: "深江", rgb: "248, 198, 216", deep: "#a33a66", color: "ミルキーピンク" },
+    { key: "えむる", full: "吉田笑夢", family: "吉田", rgb: "183, 155, 230", deep: "#5a3796", color: "紫" },
+    { key: "あやな", full: "猪狩彩奈", family: "猪狩", rgb: "242, 125, 125", deep: "#982020", color: "赤" },
+    { key: "これい", full: "瑚苓", family: "瑚苓", rgb: "214, 216, 224", deep: "#3a3a4a", color: "白" },
+    { key: "ろくちゃん", full: "六六", family: "六六", rgb: "255, 126, 192", deep: "#a50d60", color: "ビビッドピンク" },
   ];
   const MEMBER_BY_KEY = Object.fromEntries(MEMBERS.map((member) => [member.key, member]));
 
@@ -452,6 +452,8 @@
       setText(`hp-${choice}`, `-${action.hp * (isWeekday() ? 2 : 1)}`);
     });
     setText("hp-oshi-present", "0");
+    // ライブの体力消費（チケットのボタン）
+    setText("hp-live", `-${liveHpCost()}`);
     renderLiveTicket();
   }
 
@@ -1130,6 +1132,7 @@
     "garden-theater-road": { src: "./assets/images/歩道橋（日中）.jpg", left: -700, width: 1500 },
     "garden-theater-seats": { src: "./assets/images/紫の輝きに包まれた夢幻の城ステージ.webp", left: -42, width: 475, dark: 0.55 },
     "garden-theater": { src: "./assets/images/紫の輝きに包まれた夢幻の城ステージ.webp", left: -42, width: 475 }, // 2026-12-08 stage4.jpg から変更
+    "event-staff": { src: "./assets/images/stage3.webp", left: -42, width: 475 }, // バイトのイベントスタッフ（2026-12-08 stage.webp から変更）
     "stage-empty": { src: "./assets/images/stage3.webp", left: -42, width: 475 }, // 照明が落ちた会場（2026-12-08 stage.webp を暗く → stage3.webp）
     // 部屋（room.jpg）のベッド・窓のあたり（休む）
     "room-bed": { src: "./assets/images/room2.jpg", left: -586, width: 1500 },
@@ -1141,7 +1144,7 @@
     // 特典会
     stage2: { src: "./assets/images/stage2.webp", left: -42, width: 475 },
     // 誕生日当日の私服特典会（white-wall1.jpg）
-    "birthday-tokuten": { src: "./assets/images/white-wall1.jpg", left: -555, width: 1500 },
+    "birthday-tokuten": { src: "./assets/images/secret-social-gathering3.jpeg", left: -555, width: 1500 }, // 誕生日当日の私服特典会の会場（2026-12-08 white-wall1.jpg から変更）
     // プレゼントを買いに行く（推し活・誕生日当日の私服特典会）。右のクリスマスツリーが映らないように、エスカレーターのあたり
     "shopping-mall": { src: "./assets/images/shopping-mall.jpg", left: -450, width: 1500 },
     // 生誕祭（12月21日）：客席（stage.webp を暗く）
@@ -1168,8 +1171,84 @@
   };
 
   // 立ち絵（シナリオの "show" / "hide" で指定する名前）
+  // ===== 喜怒哀楽の演出（シナリオの "emote"。2026-12-09 承認 mock/emotes.html） =====
+  // 立ち絵ごとの目の中心（画面の座標）と顔の大きさ。マークはここからの位置で頭の横に出す。flip は左右反転（画面の右端の立ち絵）
+  const EMOTE_ANCHORS = {
+    nacchan: { x: 190, y: 394, scale: 1 },
+    "nacchan-casual": { x: 176, y: 394, scale: 1 },
+    "ayana-casual": { x: 185, y: 392, scale: 1 },
+    "pair-nacchan": { x: 79, y: 406, scale: 0.85 },
+    "pair-ayana": { x: 288, y: 405, scale: 0.87, flip: true },
+  };
+  const EMOTE_HEART = (size, color) => `<svg width="${size}" height="${Math.round(size * 0.9)}" viewBox="0 0 24 22"><path d="M12 21 C-6 9 4 -4 12 4 C20 -4 30 9 12 21Z" fill="${color}" stroke="#fff" stroke-width="1.4"/></svg>`;
+  // マーク：[目の中心からの位置 x, y（左上）, 幅, SVG, 付けるクラス]
+  const EMOTE_MARKS = {
+    angry: [[72, -102, 54, '<svg width="54" height="54" viewBox="0 0 54 54" fill="none" stroke="#e8343c" stroke-width="6" stroke-linecap="round"><path d="M6 20 Q20 20 20 6"/><path d="M34 6 Q34 20 48 20"/><path d="M48 34 Q34 34 34 48"/><path d="M20 48 Q20 34 6 34"/></svg>']],
+    sad: [[20, 10, 16, '<svg width="16" height="24" viewBox="0 0 16 24"><path d="M8 0 C10 7 16 12 16 16 A8 8 0 0 1 0 16 C0 12 6 7 8 0Z" fill="#8fd3ff" stroke="#fff" stroke-width="1.5"/></svg>']],
+    joy: [[-110, -64, 230, '<svg width="230" height="70" viewBox="0 0 230 70" fill="#ff7fb5" stroke="#fff" stroke-width="1.5"><text x="0" y="50" font-size="40" font-family="sans-serif">&#9834;</text><text x="180" y="30" font-size="34" font-family="sans-serif">&#9835;</text></svg>']],
+    shy: [
+      [64, 20, 50, '<svg width="50" height="30" viewBox="0 0 50 30" stroke="#ff4f6d" stroke-width="4" stroke-linecap="round"><path d="M6 26 L16 4"/><path d="M20 26 L30 4"/><path d="M34 26 L44 4"/></svg>', "emote-mark--shy"],
+      [72, -64, 40, EMOTE_HEART(40, "#ff6fa8"), "emote-mark--heart"],
+    ],
+    surprise: [[72, -132, 40, '<svg width="40" height="70" viewBox="0 0 40 70"><path d="M11 6 Q20 0 29 6 L25 46 Q20 50 15 46Z" fill="#ff3b3b" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="60" r="7" fill="#ff3b3b" stroke="#fff" stroke-width="3"/></svg>']],
+    panic: [[68, -78, 44, '<svg width="44" height="44" viewBox="0 0 44 44"><path d="M14 2 C17 10 24 15 24 21 A10 10 0 0 1 4 21 C4 15 11 10 14 2Z" fill="#9fdcff" stroke="#fff" stroke-width="1.5"/><path d="M34 18 C36 23 40 26 40 30 A6 6 0 0 1 28 30 C28 26 32 23 34 18Z" fill="#9fdcff" stroke="#fff" stroke-width="1.5"/></svg>']],
+    question: [[76, -114, 46, '<svg width="46" height="62" viewBox="0 0 46 62"><text x="23" y="52" text-anchor="middle" font-size="58" font-weight="bold" fill="#8ec8ff" stroke="#fff" stroke-width="3" paint-order="stroke" font-family="sans-serif">?</text></svg>']],
+    sulk: [[-40, -162, 90, '<svg width="90" height="60" viewBox="0 0 90 60" fill="none" stroke="#5a5a7a" stroke-width="3.5" stroke-linecap="round"><path d="M10 40 C0 20 30 8 34 26 C38 44 12 40 22 22 C30 6 56 10 54 30 C52 48 30 38 44 22 C58 6 86 18 76 38 C70 50 56 40 66 28"/></svg>']],
+    doki: [[66, -68, 56, EMOTE_HEART(56, "#ff3d8b")]],
+    idea: [[70, -138, 64, '<svg width="64" height="70" viewBox="0 0 64 70"><g class="emote-flash" stroke="#ffe680" stroke-width="4" stroke-linecap="round"><path d="M32 2 L32 10"/><path d="M8 12 L14 18"/><path d="M56 12 L50 18"/><path d="M2 34 L10 34"/><path d="M62 34 L54 34"/></g><path d="M32 16 A16 16 0 0 1 42 44 L42 52 L22 52 L22 44 A16 16 0 0 1 32 16Z" fill="#fff3a0" stroke="#c98a00" stroke-width="2"/><rect x="23" y="54" width="18" height="7" rx="2" fill="#b9b9c9"/></svg>']],
+    tired: [[66, -98, 74, '<svg width="74" height="50" viewBox="0 0 74 50"><path d="M10 2 H64 A8 8 0 0 1 72 10 V30 A8 8 0 0 1 64 38 H24 L12 48 L14 38 H10 A8 8 0 0 1 2 30 V10 A8 8 0 0 1 10 2Z" fill="#fff" stroke="#9a9ab8" stroke-width="2"/><circle cx="23" cy="20" r="4" fill="#666"/><circle cx="37" cy="20" r="4" fill="#666"/><circle cx="51" cy="20" r="4" fill="#666"/></svg>']],
+  };
+  const EMOTE_CLASSES = Object.keys(EMOTE_MARKS).map((name) => `emote-${name}`);
+  const EMOTE_SECONDS = 2.6; // いちばん長い演出が終わるまで
+  let emoteTimer = null;
+
+  // 演出を出す。who（"あやな" など）を省くと、出ている立ち絵（2人並びなら手前のほう）に出す
+  function playEmote(kind, who) {
+    const marks = EMOTE_MARKS[kind];
+    const fx = $("[data-emote-fx]");
+    if (!marks || !fx) {
+      console.warn(`演出が見つかりません: ${kind}`);
+      return;
+    }
+    const anchorOf = (char) => {
+      // SPRITES の立ち絵は、その立ち絵の目の位置・顔の大きさ
+      const sprite = char.dataset.char === "sprite" ? SPRITES[char.dataset.sprite] : null;
+      return sprite ? { x: sprite[4], y: sprite[5], scale: sprite[6] } : EMOTE_ANCHORS[char.dataset.char];
+    };
+    const shown = $$(".scene-char.is-on").filter(anchorOf);
+    const byWho = who ? shown.find((char) => (who === "あやな" ? /ayana|あやな/ : /nacchan|なっちゃん/).test(char.dataset.sprite ?? char.dataset.char)) : null;
+    const target = byWho ?? shown.find((char) => !char.classList.contains("is-back")) ?? shown[0] ?? null;
+    if (!target) {
+      return; // 立ち絵が出ていないときは出さない（マークを出す場所がない）
+    }
+    const anchor = anchorOf(target);
+    clearTimeout(emoteTimer);
+    $$(".scene-char").forEach((char) => EMOTE_CLASSES.forEach((name) => char.classList.toggle(name, false)));
+    fx.className = "emote-fx";
+    fx.style.setProperty("--ax", `${anchor.x}px`);
+    fx.style.setProperty("--ay", `${anchor.y}px`);
+    const layers = '<div class="emote-layer emote-dim"></div><div class="emote-layer emote-vignette"></div><div class="emote-layer emote-joyglow"></div>';
+    fx.innerHTML = layers + marks.map(([x, y, width, svg, extra]) => {
+      const left = anchor.flip ? anchor.x - (x + width) * anchor.scale : anchor.x + x * anchor.scale;
+      const top = anchor.y + y * anchor.scale;
+      const size = anchor.scale === 1 ? "" : `;transform-origin:0 0;scale:${anchor.scale}`;
+      return `<div class="emote-mark ${extra ?? ""}" style="left:${Math.round(left)}px;top:${Math.round(top)}px${size}">${svg}</div>`;
+    }).join("");
+    void fx.offsetWidth; // アニメーションを最初から
+    fx.classList.add(`e-${kind}`);
+    target.classList.add(`emote-${kind}`);
+    emoteTimer = setTimeout(() => {
+      fx.className = "emote-fx";
+      fx.innerHTML = "";
+      target.classList.toggle(`emote-${kind}`, false);
+    }, EMOTE_SECONDS * 1000);
+  }
+
   const CHARACTERS = {
-    nacchan: '[data-char="nacchan"]',
+    // シンデレラモードで変身したなっちゃん（シンデレラ衣装＝nacchan-1.webp）。いつもの立ち絵 "nacchan" は下の SPRITES（なっちゃんLIVE）
+    "nacchan-cinderella": '[data-char="nacchan"]',
+    // SPRITES の立ち絵を出す入れ物（1枚。"nacchan"・"member"・SPRITES の名前で出す）
+    sprite: '[data-char="sprite"]',
     // クラファンオフイベの私服（なっちゃん＝nacchan-3.webp、あやな＝ayana-2.webp）
     "nacchan-casual": '[data-char="nacchan-casual"]',
     "ayana-casual": '[data-char="ayana-casual"]',
@@ -1177,9 +1256,108 @@
     pair: '[data-char="pair-ayana"], [data-char="pair-nacchan"]',
     // SNSを見ている場面（クラファン関連のなっちゃんの投稿）
     "sns-phone": '[data-char="sns-phone"]',
-    // 卒業後のなっちゃん（卒業シナリオ。画像はユーザーが用意。届くまでは仮に私服の nacchan-3.webp。2026-12-06）
-    "nacchan-graduate": '[data-char="nacchan-casual"]',
+    // ライバルオタクのSNSの投稿（卒業シナリオ。紫に輝く夜景のスマートフォン.webp。sns-phone と同じ位置。2026-12-09）
+    "sns-phone-night": '[data-char="sns-phone-night"]',
   };
+
+  // ===== 立ち絵（2026-12-09 承認 mock/sprites_compare3.png） =====
+  // 名前（assets/images/〇〇.webp）: [left, top, width, height, 目の x, 目の y, 顔の大きさ]（画面の px）
+  // 頭のてっぺんの高さと顔の大きさは、なっちゃん・これい・えむる＝オフイベのなっちゃん、ほかの5人＝オフイベのあやなにそろえ、
+  // 顔を左右の真ん中に置いた。下の端が画面の下より上で切れるものは拡大して下まで届かせた（ユーザーの指示で個別に手直しあり）。
+  // 目の位置・顔の大きさは喜怒哀楽のマークの位置に使う
+  const SPRITES = {
+    "なっちゃんLIVE": [-110, 114, 639, 959, 195, 402, 1.36],
+    "なっちゃんハロウィン２": [-77, 166, 537, 806, 195, 397, 1.08],
+    "なっちゃんクリスマスLIVE": [9, 237, 456, 608, 195, 422, 1.08],
+    "なっちゃん夏私服１": [-351, -64, 1057, 1409, 195, 408, 1.0],
+    "なっちゃん夏私服２": [-230, -32, 869, 1159, 195, 397, 0.9],
+    "なっちゃん夏衣装３": [-160, -16, 746, 995, 195, 406, 1.0],
+    "なっちゃん生誕": [-31, 233, 507, 759, 195, 406, 1.0],
+    "なっちゃん生誕祭LIVE": [-505, -515, 1578, 2104, 195, 401, 0.9],
+    "なっちゃん冬私服": [-259, -80, 909, 1212, 195, 406, 1.0],
+    "あやなLIVE": [-110, 127, 645, 967, 195, 431, 1.53],
+    "あやなハロウィン": [-546, -217, 1503, 2033, 195, 391, 1.34],
+    "あやな生誕": [-61, 173, 525, 788, 195, 389, 1.22],
+    "あやな私服": [-86, 137, 530, 707, 195, 403, 0.89],
+    "ありえLIVE": [-238, 19, 734, 1101, 195, 398, 0.84],
+    "ありえハロウィン": [-362, 215, 997, 1329, 195, 388, 0.94],
+    "ありえ生誕": [-193, 219, 730, 1096, 195, 393, 1.0],
+    "ありえ私服": [-176, 128, 654, 872, 195, 394, 0.84],
+    "えむるLIVE": [-89, 244, 450, 600, 195, 459, 1.55],
+    "えむるハロウィン２": [-71, 187, 493, 657, 195, 442, 1.24],
+    "えむる生誕": [-501, 106, 1318, 878, 195, 399, 1.07],
+    "えむる私服": [-170, 70, 660, 880, 195, 413, 1.0],
+    "これいLIVE": [-117, 193, 667, 834, 195, 426, 0.88],
+    "これいハロウィン": [-137, 147, 604, 805, 195, 422, 0.88],
+    "これい生誕": [-269, 235, 913, 609, 195, 418, 1.11],
+    "これい私服": [-576, -58, 1419, 1059, 195, 426, 0.88],
+    "さおちLIVE": [-140, 202, 639, 895, 195, 398, 1.07],
+    "さおちハロウィン": [-430, 107, 1120, 1569, 195, 393, 1.07],
+    "さおち生誕": [-367, 108, 1217, 811, 195, 386, 0.91],
+    "さおち私服": [-243, 63, 798, 1065, 195, 394, 0.84],
+    "りおなLIVE": [-371, -18, 1141, 1693, 195, 402, 0.97],
+    "りおなハロウィン": [9, 231, 460, 613, 195, 443, 1.41],
+    "りおな生誕": [-114, 144, 559, 744, 195, 390, 0.84],
+    "りおな私服": [-27, 220, 473, 630, 195, 386, 0.94],
+    "ろくLIVE": [-346, -197, 1144, 1525, 195, 398, 1.04],
+    "ろくハロウィン": [-96, 75, 715, 954, 195, 393, 0.94],
+    "ろく生誕": [-63, 89, 704, 938, 195, 393, 1.07],
+    "ろく私服": [-268, -61, 877, 1170, 195, 408, 0.8],
+    // ライバルオタク（オフイベのあやなと頭の高さ・顔の大きさをそろえ、少し右へ。2026-12-09 承認 mock/sprites_rival.png）
+    "ライバルオタク": [-274, 304, 945, 1417, 220, 396, 0.94],
+  };
+  // メンバーの key とファイル名の頭が違う人
+  const SPRITE_PREFIX = { ありたん: "ありえ", ろくちゃん: "ろく" };
+
+  // メンバーのいつもの立ち絵（LIVE。ハロウィンウィークはハロウィン）
+  function memberSprite(key) {
+    const prefix = SPRITE_PREFIX[key] ?? key;
+    // ハロウィンは「〇〇ハロウィン２」があればそちら（なっちゃん・えむる。2026-12-09 差し替え）
+    const names = isHalloweenWeek() ? [`${prefix}ハロウィン２`, `${prefix}ハロウィン`] : [`${prefix}LIVE`];
+    return names.find((name) => SPRITES[name]) ?? null;
+  }
+
+  // シナリオの show / hide の名前 → SPRITES の名前（SPRITES の立ち絵でなければ undefined）
+  //   "nacchan"＝なっちゃんのいつもの立ち絵／"member"（"who" にメンバー）＝そのメンバーのいつもの立ち絵／
+  //   "nacchan-graduate"＝卒業後のなっちゃん（冬私服）／SPRITES の名前そのまま（例："なっちゃん生誕"）
+  function spriteNameOf(name, who, context) {
+    if (name === "nacchan") return memberSprite("なっちゃん");
+    if (name === "member") return memberSprite(resolveValue(who, context));
+    if (name === "nacchan-graduate") return "なっちゃん冬私服";
+    return SPRITES[name] ? name : undefined;
+  }
+
+  function spriteSrc(name) {
+    return `./assets/images/${name}.webp`;
+  }
+
+  async function showSprite(name, show) {
+    const image = $('[data-char="sprite"]');
+    if (!show) {
+      image.classList.toggle("is-on", false);
+      await wait(500);
+      return;
+    }
+    if (!name) {
+      console.warn("立ち絵が見つかりません");
+      return;
+    }
+    if (image.classList.contains("is-on") && image.dataset.sprite === name) {
+      return;
+    }
+    if (image.classList.contains("is-on")) {
+      image.classList.toggle("is-on", false); // 別の立ち絵が出ているときは、消してから出す
+      await wait(500);
+    }
+    await waitImage(spriteSrc(name));
+    const [left, top, width, height] = SPRITES[name];
+    image.src = spriteSrc(name);
+    image.alt = name;
+    image.dataset.sprite = name;
+    Object.assign(image.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+    image.classList.toggle("is-on", true);
+    await wait(500);
+  }
 
   // 背景の上に重ねて中央に出す画像（シナリオの "image" で指定する名前）
   const IMAGES = {
@@ -1575,7 +1753,7 @@
       { scenario: "event_taiwan_choice", at: "end", vars: drawTaiwanCost }, // 台湾どうする？
     ],
     // 台湾遠征（「台湾どうする？」で行くを選んだときだけ。ターンを消費する）
-    "11月4週週末": { scenario: "event_taiwan", flag: { taiwan: "go" } },
+    "11月4週週末": { scenario: "event_taiwan", flag: { taiwan: "go" }, vars: () => ({ oshi: state.oshi }) }, // "$oshi"：最推しがなっちゃん以外のときの名前プレート（2026-12-08）
     // 誕生日当日の私服特典会（12月15日。最推しがなっちゃんのときだけ。ターン消費なし）
     "12月3週平日": { scenario: "event_birthday", oshi: "なっちゃん", vars: () => drawBirthdayShop() },
     // クリスマスにライブへ行かなかったとき（行動のあと、週末に進む前。クリスマスライブを見たときは起きない）
@@ -1833,6 +2011,11 @@
       return null;
     }
     if ("show" in step || "hide" in step) {
+      const sprite = spriteNameOf(step.show ?? step.hide, step.who, context);
+      if (sprite !== undefined) {
+        await showSprite(sprite, "show" in step);
+        return null;
+      }
       const selector = CHARACTERS[step.show ?? step.hide];
       if (!selector) {
         console.warn(`立ち絵が見つかりません: ${step.show ?? step.hide}`);
@@ -1840,6 +2023,13 @@
       }
       $$(selector).forEach((char) => char.classList.toggle("is-on", "show" in step));
       await wait(500);
+      return null;
+    }
+    if ("emote" in step) {
+      // 喜怒哀楽の演出（次のセリフと同時に出る。スキップ中は出さない）
+      if (!isSkipping()) {
+        playEmote(step.emote, step.who);
+      }
       return null;
     }
     if ("image" in step) {
@@ -2440,6 +2630,9 @@
           if ((key === "bg" || key === "transitionBg") && typeof child === "string") {
             keys.add(child);
           }
+          if (key === "show" && typeof child === "string" && SPRITES[child]) {
+            loadImage(spriteSrc(child)); // シナリオで出す立ち絵も
+          }
           walk(child);
         }
       }
@@ -2455,6 +2648,9 @@
     const sources = [...new Set(Object.values(BACKGROUNDS).map((background) => background.src))];
     for (const src of sources) {
       await loadImage(src);
+    }
+    for (const name of Object.keys(SPRITES)) {
+      await loadImage(spriteSrc(name)); // 立ち絵も
     }
   }
 
@@ -2556,7 +2752,7 @@
   const BAITO = {
     // 体力の消費量もバイト代に比例・平日は土日の倍（2026-12-06）
     food: { name: "フードデリバリー", weekday: 6000, weekend: 3000, hpWeekday: 12, hpWeekend: 6, bg: "delivery", thanks: "ありがとうございました！" },
-    event: { name: "イベントスタッフ", weekday: 20000, weekend: 10000, hpWeekday: 40, hpWeekend: 20, bg: "stage", thanks: "お疲れさまでした！" },
+    event: { name: "イベントスタッフ", weekday: 20000, weekend: 10000, hpWeekday: 40, hpWeekend: 20, bg: "event-staff", thanks: "お疲れさまでした！" },
     site: { name: "現場作業スタッフ", weekday: 40000, weekend: 20000, hpWeekday: 80, hpWeekend: 40, bg: "construction", thanks: "お疲れさまでした！" },
   };
 
@@ -2585,7 +2781,11 @@
   // チケット代（ランク①〜④）。ランクは 25%／40%／25%／10%、価格には 0.8〜1.2 倍をかけて100円単位にする
   const LIVE_PRICES = { front: [3000, 4500, 7000, 10000], general: [0, 1000, 2000, 3000] };
   const LIVE_RANK_WEIGHTS = [25, 40, 25, 10];
-  const LIVE_HP_COST = 20;
+  // 体力の消費（平日25・土日15。2026-12-08）
+  const LIVE_HP_COST = { weekday: 25, weekend: 15 };
+  function liveHpCost() {
+    return isWeekday() ? LIVE_HP_COST.weekday : LIVE_HP_COST.weekend;
+  }
 
   // 最推しがなっちゃんのときの上昇（ランク①〜④）
   const LIVE_NATSU_GAIN = {
@@ -2657,7 +2857,7 @@
       ticket: type === "front" ? "前方" : "一般",
       price: -ticket[type],
       natsu,
-      hpCost: -LIVE_HP_COST,
+      hpCost: -liveHpCost(),
     };
     if (natsu) {
       const gain = LIVE_NATSU_GAIN[type][ticket.rank];
@@ -2891,7 +3091,9 @@
     await stopSkipAtChoice();
     const options = shuffled(talk.replies.map((reply, index) => ({ label: reply.label, value: String(index) })));
     const reply = talk.replies[Number(await chooseOption(options, context))] ?? talk.replies[0];
-    result = (await runSteps(reply.steps, context)) ?? (await runSteps(talk.after, context));
+    // 締めのあと、増減の前に tokutenkai.json の talkEnd（最推しがなっちゃんに変わるときのセリフ）
+    result = (await runSteps(reply.steps, context)) ?? (await runSteps(talk.after, context)) ??
+      (await runSteps(context.scenario.blocks?.talkEnd, context));
     if (result) {
       return result;
     }
@@ -2935,6 +3137,8 @@
 
   // シナリオの "$名前" で使う、その場で計算する値（変数はセーブできるように値だけにし、計算はここで行う）
   const COMPUTED = {
+    // ライバルオタクが呼ぶ最推しの名前（名字＋さん。瑚苓・六六は名前のまま＋さん。2026-12-08）
+    oshiSan: () => `${MEMBER_BY_KEY[state.oshi]?.family ?? state.oshi ?? ""}さん`,
     // 次のターンが暴走中になるか（台湾どうする？の「今回は行かない」を押せなくする）
     rampageNextTurn: () => (state.rampage ?? 0) > 1 || (Boolean(state.rampageNext) && state.oshi === "なっちゃん"),
     // その日の特典会の回数（全員の合計）。1日5回まで（2026-12-08）
@@ -2943,6 +3147,9 @@
     talkOptions: (vars) => talkOptions(vars),
     chainNext: (vars) => Boolean(chainTalkFor(vars.pick)),
     chainTalk: (vars) => chainTalkFor(vars.pick)?.id ?? null,
+    // このチェキで最推しがなっちゃんに変わるか（特典会の最後の「てか、〇〇推しだよね？あれ、違う？わたし？」。2026-12-08）
+    oshiToNatsu: (vars) => vars.pick === "なっちゃん" && Boolean(state.oshi) && state.oshi !== "なっちゃん"
+      && (state.tokuten.なっちゃん ?? 0) + 1 > (state.tokuten[state.oshi] ?? 0),
     // 特典会でプレゼントを渡す
     hasPresent: () => state.items.some((item) => item.count > 0),
     giftOptions: () => state.items.filter((item) => item.count > 0).map((item) => ({

@@ -17,9 +17,9 @@
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
   <link rel="preload" href="./assets/fonts/LightNovelPOPv2.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=20261208">
+  <link rel="stylesheet" href="./style.css?v=20261209">
   <script src="./assets/vendor/budoux-ja-model.js" defer></script>
-  <script src="./script.js?v=20261208" defer></script>
+  <script src="./script.js?v=20261209" defer></script>
 </head>
 <body>
   <!-- 画面の比率が合わずに余った部分（左右・上下）に、今の背景をぼかして広げる -->
@@ -141,13 +141,18 @@
       <img class="scene-char scene-char--ayana-casual" data-char="ayana-casual" src="./assets/images/ayana-2.webp" alt="あやな">
       <img class="scene-char scene-char--pair-ayana" data-char="pair-ayana" src="./assets/images/ayana-2.webp" alt="あやな">
       <img class="scene-char scene-char--pair-nacchan" data-char="pair-nacchan" src="./assets/images/nacchan-3.webp" alt="なっちゃん">
+      <!-- SPRITES の立ち絵（script.js の showSprite で画像・位置を入れる。2026-12-09） -->
+      <img class="scene-char scene-char--sprite" data-char="sprite" alt="">
       <img class="scene-char scene-char--phone" data-char="sns-phone" src="./assets/images/ぼかしたSNS画面の斜めスマホモックアップ.webp" alt="SNSの画面">
+      <img class="scene-char scene-char--phone" data-char="sns-phone-night" src="./assets/images/紫に輝く夜景のスマートフォン.webp" alt="SNSの画面">
       <!-- シンデレラモードの光（なっちゃんに重ねてやわらかく光らせる。シナリオの "cinderella"） -->
       <div class="cin-glow" data-cin-glow aria-hidden="true"></div>
       <!-- シンデレラモードの5つのピースときらきら（中身は script.js で作る） -->
       <div class="cin-fx" data-cin-fx aria-hidden="true"><div class="cin-sparkles" data-cin-sparkles></div></div>
       <!-- 背景の上に重ねて中央に出す画像（シナリオの "image"。ターンが変わるときのロゴなど） -->
       <img class="scene-image" data-scene-image alt="">
+      <!-- 喜怒哀楽の演出（シナリオの "emote"。マークは立ち絵の頭の横。中身は script.js で作る。2026-12-09 承認 mock/emotes.html） -->
+      <div class="emote-fx" data-emote-fx aria-hidden="true"></div>
       <!-- 場面転換の魔法時計（シンデレラの魔法時計三変化.webp から1つずつ切り出して表示。11時59分 → 0時） -->
       <div class="scene-clock" data-scene-clock aria-hidden="true"></div>
       <!-- セリフ表示中は画面のどこをタップしても先へ進む -->
@@ -265,8 +270,8 @@
             <span class="win-head-question">どのチケットを買う？</span>
           </div>
           <div class="detail-buttons detail-buttons--2">
-            <button class="btn3d btn3d--navy detail-button detail-button--large" type="button" data-action="choose" data-choice="live-front"><span>前方チケット</span><span data-bind="price-front"></span></button>
-            <button class="btn3d btn3d--navy detail-button detail-button--large" type="button" data-action="choose" data-choice="live-general"><span>一般チケット</span><span data-bind="price-general"></span></button>
+            <button class="btn3d btn3d--navy detail-button detail-button--large" type="button" data-action="choose" data-choice="live-front"><span>前方チケット</span><span data-bind="price-front"></span><span class="detail-hp"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span data-bind="hp-live"></span></span></button>
+            <button class="btn3d btn3d--navy detail-button detail-button--large" type="button" data-action="choose" data-choice="live-general"><span>一般チケット</span><span data-bind="price-general"></span><span class="detail-hp"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span data-bind="hp-live"></span></span></button>
           </div>
           <button class="btn3d btn3d--navy back-button" type="button" data-action="back-action">戻る</button>
         </div>

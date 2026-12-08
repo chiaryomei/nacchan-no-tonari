@@ -14,11 +14,13 @@
     },
     { "text": "投稿してから、ついスマホを何度も見てしまう。" },
     { "text": "反応、あるかな……。" },
+    { "text": "……。" },
     {
       "random": [
         {
           "weight": 80,
           "do": [
+            { "text": "おっ！" },
             { "text": "{pick}がいいねしてくれた！" },
             { "change": "$gainNormal" }
           ]
@@ -26,6 +28,7 @@
         {
           "weight": 10,
           "do": [
+            { "text": "……えっ！？" },
             { "text": "{pick}がリポストしてくれた！" },
             { "change": "$gainGreat" }
           ]
