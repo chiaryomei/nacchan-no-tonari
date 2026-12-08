@@ -1319,9 +1319,15 @@
 
   // シナリオの show / hide の名前 → SPRITES の名前（SPRITES の立ち絵でなければ undefined）
   //   "nacchan"＝なっちゃんのいつもの立ち絵／"member"（"who" にメンバー）＝そのメンバーのいつもの立ち絵／
+  //   "member" に "outfit"（"生誕"・"私服" など）を足すと、そのメンバーのその衣装（例：りおな＋生誕＝"りおな生誕"。2026-12-09）／
   //   "nacchan-graduate"＝卒業後のなっちゃん（冬私服）／SPRITES の名前そのまま（例："なっちゃん生誕"）
-  function spriteNameOf(name, who, context) {
+  function spriteNameOf(name, who, context, outfit) {
     if (name === "nacchan") return memberSprite("なっちゃん");
+    if (name === "member" && outfit) {
+      const key = resolveValue(who, context);
+      const sprite = `${SPRITE_PREFIX[key] ?? key}${outfit}`;
+      return SPRITES[sprite] ? sprite : memberSprite(key);
+    }
     if (name === "member") return memberSprite(resolveValue(who, context));
     if (name === "nacchan-graduate") return "なっちゃん冬私服";
     return SPRITES[name] ? name : undefined;
@@ -1733,6 +1739,7 @@
   //          "end" のシナリオは最後を { "go": "next-turn" } にする（そこでターンが進む）
   //   oshi ：最推しがその人のときだけ起こす
   //   flag ：state.flags がその値のときだけ起こす
+  //   when ：この関数が true のときだけ起こす
   //   vars ：シナリオに渡す値を作る関数（イベントが始まるときに1回。途中セーブで再開しても同じ値）
   const FIXED_EVENTS = {
     "9月3週週末": "event_rival_1",
@@ -1755,7 +1762,11 @@
     // 台湾遠征（「台湾どうする？」で行くを選んだときだけ。ターンを消費する）
     "11月4週週末": { scenario: "event_taiwan", flag: { taiwan: "go" }, vars: () => ({ oshi: state.oshi }) }, // "$oshi"：最推しがなっちゃん以外のときの名前プレート（2026-12-08）
     // 誕生日当日の私服特典会（12月15日。最推しがなっちゃんのときだけ。ターン消費なし）
-    "12月3週平日": { scenario: "event_birthday", oshi: "なっちゃん", vars: () => drawBirthdayShop() },
+    "12月3週平日": [
+      { scenario: "event_birthday", oshi: "なっちゃん", vars: () => drawBirthdayShop() },
+      // 最推しがなっちゃん以外のとき：生誕衣装と私服の特典会（1部＝最推しの生誕衣装、2部＝私服。2026-12-09 承認 mock/event_birthday_oshi_draft.json）
+      { scenario: "event_birthday_oshi", when: () => state.oshi && state.oshi !== "なっちゃん", vars: () => ({ oshi: state.oshi }) },
+    ],
     // クリスマスにライブへ行かなかったとき（行動のあと、週末に進む前。クリスマスライブを見たときは起きない）
     "12月4週平日": [
       // 島田菜津美生誕祭2026（12月21日。ターンの始め。ターン消費なし。撮影可能タイムのファンサは始まるときに1回だけ抽選）
@@ -1808,6 +1819,7 @@
       .find((entry) => (entry.at ?? "start") === at
         && (!entry.oshi || entry.oshi === state.oshi)
         && flagOk(entry.flag)
+        && (!entry.when || entry.when())
         && (!entry.unless || !state.eventsSeen.includes(entry.unless)) // unless＝このイベントを見ていたら起きない
         && !state.eventsSeen.includes(entry.scenario)) ?? null;
   }
@@ -2011,7 +2023,7 @@
       return null;
     }
     if ("show" in step || "hide" in step) {
-      const sprite = spriteNameOf(step.show ?? step.hide, step.who, context);
+      const sprite = spriteNameOf(step.show ?? step.hide, step.who, context, step.outfit);
       if (sprite !== undefined) {
         await showSprite(sprite, "show" in step);
         return null;
