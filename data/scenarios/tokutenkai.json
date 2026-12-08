@@ -82,6 +82,7 @@
       {
         "if": { "is": { "oshiToNatsu": true } },
         "then": [
+          { "emote": "question" },
           { "who": "なっちゃん", "text": "「てか、{oshi}推しだよね？あれ、違う？わたし？」" }
         ]
       }
@@ -104,6 +105,7 @@
           {
             "when": { "is": { "tokuten.$pick": 0 } },
             "do": [
+              { "emote": "question" },
               { "who": "$pick", "text": "「あれ、はじめまして？」" },
               { "who": "プレイヤー", "text": "「うん、初めまして！」" },
               { "who": "$pick", "text": "「ありがとー！」" }
@@ -129,8 +131,10 @@
           {
             "when": { "is": { "playerName": ["ぽん", "ぼん"] } },
             "do": [
+              { "emote": "joy" },
               { "who": "これい", "text": "「ぽん！！ぽん！！」" },
               { "change": { "likes.これい": 2 } },
+              { "emote": "shy" },
               { "who": "これい", "text": "「うちのこと好き？」" },
               { "who": "プレイヤー", "text": "「いや、別に。」" },
               { "change": { "likes.これい": -1 } }
@@ -139,8 +143,10 @@
           {
             "when": { "is": { "playerName": ["塊", "魂"] } },
             "do": [
+              { "emote": "joy" },
               { "who": "これい", "text": "「塊！！塊！！」" },
               { "who": "プレイヤー", "text": "「う〜〜〜〜〜〜！！」" },
+              { "emote": "angry" },
               { "who": "これい", "text": "「きらいきらい。」" },
               { "change": { "likes.これい": -1 } },
               { "who": "プレイヤー", "text": "「あっ、嫌いにならないで。」" }
@@ -154,9 +160,11 @@
       {
         "if": { "is": { "pick": "なっちゃん" } },
         "then": [
+          { "emote": "joy" },
           { "who": "$pick", "text": "「ほんとー！？ありがとー！」" }
         ],
         "else": [
+          { "emote": "joy" },
           { "who": "$pick", "text": "「ほんとー！？ありがとう！」" }
         ]
       },
@@ -180,6 +188,7 @@
       {
         "if": { "has": { "gifted.$pick": "$gift" } },
         "then": [
+          { "emote": "tired" },
           { "who": "$pick", "text": "「え、前にもらったんだけど、、。」" },
           { "who": "プレイヤー", "text": "「あっ、、。」" },
           { "change": { "items.$gift": -1 } },
@@ -189,10 +198,12 @@
         ],
         "else": [
           { "change": { "items.$gift": -1 } },
+          { "emote": "surprise" },
           { "who": "$pick", "text": "「えっ！プレゼント！？」" },
           {
             "if": { "is": { "presentFor.$gift": "$pick" } },
             "then": [
+              { "emote": "joy" },
               { "who": "$pick", "text": "「これ欲しかったやつだ！！」" }
             ]
           },
