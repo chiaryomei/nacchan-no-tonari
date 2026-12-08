@@ -69,14 +69,16 @@
                 { "text": "今日のなっちゃん、すごいぞ！！" },
                 { "text": "ニコニコ笑顔、キュン！！" },
                 { "text": "挑発的な表情、グハッ！！" },
-                { "change": "$gainSuccess" }
+                { "change": "$gainSuccess" },
+                { "set": { "talks.mood": "good" } }
               ]
             },
             {
               "weight": "$failRate",
               "do": [
                 { "text": "今日のなっちゃんは本調子じゃなさそうだ。" },
-                { "change": "$lossFail" }
+                { "change": "$lossFail" },
+                { "set": { "talks.mood": "bad" } }
               ]
             },
             {

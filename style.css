@@ -2679,6 +2679,27 @@ img {
   color: #ffffff;
 }
 
+/* 次のターンの大事な固定イベント（NEXT。色はイベントタイトルと同じ：ふだんオレンジ、ライバルオタクはゴールド。2026-12-08 承認） */
+.turn-plan--next::after {
+  content: "NEXT";
+}
+
+.turn-plan--next.is-below {
+  top: calc(100% + 58px);
+}
+
+.turn-plan--next-rival {
+  background: var(--btn-sheen), linear-gradient(180deg, #e9c35c, #c99a1e);
+  box-shadow: 0 3px 8px rgba(90, 66, 0, 0.3);
+  text-shadow:
+    1.5px 0 0 #6e5208, -1.5px 0 0 #6e5208, 0 1.5px 0 #6e5208, 0 -1.5px 0 #6e5208,
+    1px 1px 0 #6e5208, -1px 1px 0 #6e5208, 1px -1px 0 #6e5208, -1px -1px 0 #6e5208;
+}
+
+.turn-plan--next-rival::after {
+  color: #c99a1e;
+}
+
 /* 固定イベントのスキップ（ログボタンの左・アイコンだけの丸。色はログボタンと同じ） */
 .line-skip {
   right: 100px;

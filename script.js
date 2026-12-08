@@ -78,13 +78,14 @@
       crowdfunding: 0, // クラウドファンディングの支援額（0＝支援なし）
       flags: {}, // イベントで得たもの（offevent＝オフイベ参加権）
       cinderella: { ...CINDERELLA_DEFAULT }, // シンデレラピースの入手フラグ（なっちゃんの5ステータスに1つずつ）
+      talks: { done: [], today: [], chain: null, mood: null }, // 特典会の会話の記録（talkState）
       cinderellaMode: null, // シンデレラモードに入るか（オフイベの最後で1回だけ判定。null＝まだ判定していない）
     };
   }
 
-  // シンデレラピース（2026-12-04）。入手イベントは後日指定。それまでは仮に5つとも入手済みで始める（false にすれば未入手で始まる）
+  // シンデレラピース（2026-12-04）。特典会の会話（tokuten_talks_item.json）で手に入れる（2026-12-08 から未入手で始まる）
   // 古いセーブにフラグがないときもこの値を使う
-  const CINDERELLA_DEFAULT = { glassSlipper: true, tiara: true, dress: true, pumpkinCarriage: true, magicWand: true };
+  const CINDERELLA_DEFAULT = { glassSlipper: false, tiara: false, dress: false, pumpkinCarriage: false, magicWand: false };
 
   /* ========================================
      カレンダー・ターン
@@ -1025,6 +1026,7 @@
     checkpoint = null;
     state.turn += 1;
     state.today = {}; // その日の特典会の訪問回数はリセット
+    state.talks = { ...talkState(), today: [], chain: null, mood: null }; // その日の会話の記録もリセット（話し終えた1回きりの会話は残す）
     updateRampageOnTurn();
     setSceneMode(false);
     renderMain();
@@ -1105,7 +1107,7 @@
 
   const BACKGROUNDS = {
     "prologue-room": { src: "./assets/images/room.jpg", left: 0, width: 1500, dark: true },
-    "prologue-hall": { src: "./assets/images/stage.webp", left: -42, width: 475, dark: true },
+    "prologue-hall": { src: "./assets/images/紫の王冠とガラス靴の宮殿会場.webp", left: -42, width: 475, dark: true }, // 2026-12-08 stage.webp から変更
     // ターンが変わるときの場面転換（仮）
     "title-bg": { src: "./assets/images/title-bg.webp", left: -42, width: 475 },
     // 場面転換の背景
@@ -1128,7 +1130,7 @@
     "garden-theater-road": { src: "./assets/images/歩道橋（日中）.jpg", left: -700, width: 1500 },
     "garden-theater-seats": { src: "./assets/images/紫の輝きに包まれた夢幻の城ステージ.webp", left: -42, width: 475, dark: 0.55 },
     "garden-theater": { src: "./assets/images/紫の輝きに包まれた夢幻の城ステージ.webp", left: -42, width: 475 }, // 2026-12-08 stage4.jpg から変更
-    "stage-empty": { src: "./assets/images/stage.webp", left: -42, width: 475, dark: 0.5 },
+    "stage-empty": { src: "./assets/images/stage3.webp", left: -42, width: 475 }, // 照明が落ちた会場（2026-12-08 stage.webp を暗く → stage3.webp）
     // 部屋（room.jpg）のベッド・窓のあたり（休む）
     "room-bed": { src: "./assets/images/room2.jpg", left: -586, width: 1500 },
     // 休むの成功（しっかり休めた）：朝の部屋（room.jpg のベッドのあたり）
@@ -1152,11 +1154,12 @@
     "station-night": { src: "./assets/images/繁華街の駅前（夜）.jpg", left: -300, width: 1500 },
     // 生誕祭の会場の前（夕方の駅前）
     "station-evening": { src: "./assets/images/繁華街の駅前（夕方）.jpg", left: -300, width: 1500 },
-    // 台湾遠征（お食事会＝レストラン（日中）.jpg のテーブルのあたり。ライブ＝stage3.webp、特典会は日本と同じ stage2.webp）
+    // 台湾遠征（お食事会＝レストラン（日中）.jpg のテーブルのあたり。ライブ＝stage.webp、特典会＝stage2.webp。日本と同じ）
+    // ステージの画像は stage.webp＝ライブ中、stage2.webp＝特典会、stage3.webp＝照明が落ちた待ち時間など（2026-12-08）
     // 台湾遠征の場面転換（空港。飛行機のあたりを見せる）
     airport: { src: "./assets/images/airport5.jpg", left: -705, width: 1500, dark: 0.5 }, // 場面転換用なので暗く＝明るさ50%（2026-12-04）
     "taiwan-dinner": { src: "./assets/images/レストラン（日中）.jpg", left: -586, width: 1500 },
-    "taiwan-live": { src: "./assets/images/stage3.webp", left: -42, width: 475 },
+    "taiwan-live": { src: "./assets/images/stage.webp", left: -42, width: 475 }, // 2026-12-08 stage3.webp から変更
     "taiwan-tokuten": { src: "./assets/images/stage2.webp", left: -42, width: 475 },
     // クラファンオフイベ（12月4週週末の終わり）。会場は Island-kitchen3.jpg（2026-12-05 変更）。会場へ向かう道は画像が届くまで仮
     "offevent-road": { src: "./assets/images/繁華街の駅前（夕方）.jpg", left: -300, width: 1500 }, // 会場へ向かう道（仮）
@@ -1640,6 +1643,16 @@
     "12月4週平日": { label: "クリスマス", color: "christmas" },
   };
 
+  // 次のターンの大事な固定イベント（「NEXT」のタグ。TODAY の下・同じ形。2026-12-08 承認 mock/next_tag2.png）
+  // キー＝今のターン。文言と色は、そのシナリオの "title"・"titleColor"（イベントタイトルと同じ）
+  const NEXT_PLANS = {
+    "10月4週平日": { scenario: "crowdfunding" },
+    "11月4週平日": { scenario: "event_taiwan" },
+    "12月2週週末": { scenario: "event_birthday", when: () => state.oshi === "なっちゃん" },
+    "12月3週週末": { scenario: "event_birthday_live", when: () => state.oshi === "なっちゃん" },
+    "12月4週平日": { scenario: "event_offevent", when: () => Boolean(state.flags?.offevent) },
+  };
+
   // 固定イベント中（イベントタイトルが出ている間）は出さない
   function renderTurnPlan() {
     const element = $("[data-turn-plan]");
@@ -1650,7 +1663,26 @@
     }
     element.className = `turn-plan${plan ? ` turn-plan--${plan.color}` : ""}`;
     // ターンの始めの固定イベントがこれから始まるときも出さない（イベントタイトルより先に一瞬出ないように）
-    element.hidden = !plan || !$("[data-event-title]").hidden || Boolean(pendingFixedEvent("start"));
+    const hideAll = !$("[data-event-title]").hidden || Boolean(pendingFixedEvent("start"));
+    element.hidden = !plan || hideAll;
+    renderNextPlan(hideAll, !element.hidden);
+  }
+
+  function renderNextPlan(hideAll, belowToday) {
+    const element = $("[data-next-plan]");
+    const next = NEXT_PLANS[dateLabel(state.turn)] ?? null;
+    const active = next && (!next.when || next.when()) && !state.eventsSeen.includes(next.scenario);
+    const scenario = active ? scenarioCache.get(next.scenario) : null;
+    if (active && !scenario) {
+      // タイトルはシナリオの JSON から読む（読み込めたら出し直す）
+      loadScenario(next.scenario).then(() => renderTurnPlan()).catch(() => {});
+    }
+    const label = scenario?.title ?? "";
+    if (element.textContent !== label) {
+      element.textContent = label;
+    }
+    element.className = `turn-plan turn-plan--next${scenario?.titleColor ? ` turn-plan--next-${scenario.titleColor}` : ""}${belowToday ? " is-below" : ""}`;
+    element.hidden = !scenario || hideAll;
   }
 
   // deferPlan：タイトルを消しても、そのターンの予定はすぐには出さない（次のセリフ・画面が出たときに出す）
@@ -1925,6 +1957,19 @@
       }
       return null;
     }
+    if ("loadTalks" in step) {
+      // 特典会の会話のファイル（tokuten_talks_*.json）を読み込んでおく
+      await loadTalks();
+      return context.token !== runToken ? { stop: true } : null;
+    }
+    if ("talk" in step) {
+      // 特典会の会話を1つ再生する（"$talk" なら選んだ話題、"$chainTalk" ならその日の続きもの）
+      let id = step.talk;
+      if (typeof id === "string" && id.startsWith("$")) {
+        id = varOf(id.slice(1), vars);
+      }
+      return runTalk(id, context);
+    }
     if ("call" in step) {
       const block = context.scenario.blocks?.[step.call];
       if (!block) {
@@ -2042,7 +2087,7 @@
       if (message) {
         if (actual === 0) {
           playSe(SE.same);
-        } else if (parts[0] === "items" || parts[0] === "flags") {
+        } else if (parts[0] === "items" || parts[0] === "flags" || parts[0] === "cinderella") {
           playSe(SE.item);
         } else {
           playSe(parts[0] === "money" ? SE.money
@@ -2123,6 +2168,28 @@
         return false;
       }
     }
+    if (condition.atMost) {
+      // { "atMost": { "natsu.自信": 30 } }＝その値以下
+      const ok = Object.entries(condition.atMost).every(([key, value]) => (valueOf(key) ?? 0) <= resolveAmount(value, context));
+      if (!ok) {
+        return false;
+      }
+    }
+    if (condition.any && !condition.any.some((child) => evalCondition(child, context))) {
+      return false; // { "any": [条件, 条件] }＝どれか1つ（OR）
+    }
+    if (condition.all && !condition.all.every((child) => evalCondition(child, context))) {
+      return false; // { "all": [条件, 条件] }＝すべて（AND）
+    }
+    if (condition.done && ![].concat(condition.done).every((id) => talkState().done.includes(id) || state.eventsSeen?.includes(id))) {
+      return false; // { "done": "会話やイベントの id" }＝話し終えた・見た
+    }
+    if (condition.piece && ![].concat(condition.piece).every((key) => state.cinderella?.[key])) {
+      return false; // { "piece": "glassSlipper" }＝そのシンデレラピースを持っている
+    }
+    if (condition.mood && talkState().mood !== condition.mood) {
+      return false; // { "mood": "good" }＝その日のライブが成功（"bad"＝失敗）
+    }
     if (condition.never) {
       return false;
     }
@@ -2197,6 +2264,15 @@
         return 0;
       }
       state.flags[parts[1]] = true;
+      return 1;
+    }
+    if (parts[0] === "cinderella" && parts[1]) {
+      // シンデレラピース。初めて手に入れたときだけ 1 を返す（黄色「〇〇を手に入れた！」）
+      state.cinderella ??= {};
+      if (state.cinderella[parts[1]]) {
+        return 0;
+      }
+      state.cinderella[parts[1]] = true;
       return 1;
     }
     if (parts[0] === "items" && parts[1]) {
@@ -2298,6 +2374,10 @@
         rival: "{=ライバルオタクと知り合った！}",
         rivalFriend: "{=ライバルオタクと交流を深めた（？）}",
       }[parts[1]] ?? null;
+    }
+    if (parts[0] === "cinderella") {
+      const piece = CINDERELLA_PIECES.find((entry) => entry.key === parts[1]);
+      return piece ? `{=${piece.name}を手に入れた！}` : null;
     }
     if (parts[0] === "items") {
       // プレゼントの出し入れは黄色
@@ -2690,12 +2770,179 @@
     return shopVars(natsu.slice(0, 3));
   }
 
+  /* ---------- 特典会の会話（2026-12-08。data/scenarios/tokuten_talks_*.json。種類ごとに1ファイル） ----------
+     ・「何話そうかな。」で話題を3つ（＋プレゼントを渡す）。会話の途中で返し方を3つ（成功2・失敗1。並びはランダム）
+     ・A common＝全員／B natsu＝チェキの相手がなっちゃん／C limited＝when を満たすとき（1回きり）
+     ・D item＝チェキの相手がなっちゃんで、ステータス60以上・ピース未入手（話題の1つを必ず使う。最後にピースを手に入れる）
+     ・E chain＝①は抽選。①を最後まで話すと、同じ日・同じメンバーの次のチェキで②、その次で③（話題を選ばずに始まる）
+     ・G liveGood／liveBad＝チェキの相手がなっちゃんで、その日のライブが成功／失敗（1日1回）
+     ・増減：なっちゃん＝書いてあるステータス、ほかのメンバー＝合計を好感度に。ドキドキはなっちゃん成功+5・失敗0、ほかのメンバー-5 */
+  const TALK_FILES = ["common", "natsu", "limited", "item", "chain", "live"].map((name) => `tokuten_talks_${name}`);
+  const TALK_TOPICS = 3; // 話題の数（プレゼントを渡すは別）
+  const TALK_DOKI = { natsuOk: 5, natsuNg: 0, other: -5 };
+  const PIECE_STAT_MIN = 60; // シンデレラピースの話題が出るステータス
+  const PIECE_ORDER = ["好感度", "自信", "モチベーション", "知名度", "パフォーマンス"]; // 2つ以上そろったときに先に出す順
+
+  // セーブされる会話の記録（done＝話し終えた1回きりの会話、today＝その日に話した続きもの・ライブの調子の会話、
+  // chain＝その日の続きもの（{ chain, member, stage }）、mood＝その日のライブ（good＝成功／bad＝失敗））
+  function talkState() {
+    state.talks ??= {};
+    const talks = state.talks;
+    talks.done ??= [];
+    talks.today ??= [];
+    talks.chain ??= null;
+    talks.mood ??= null;
+    return talks;
+  }
+
+  async function loadTalks() {
+    await Promise.all(TALK_FILES.map((id) => loadScenario(id).catch((error) => console.error(error))));
+  }
+
+  function allTalks() {
+    return TALK_FILES.flatMap((id) => scenarioCache.get(id)?.talks ?? []);
+  }
+
+  function shuffled(list) {
+    const copy = [...list];
+    for (let index = copy.length - 1; index > 0; index -= 1) {
+      const other = Math.floor(Math.random() * (index + 1));
+      [copy[index], copy[other]] = [copy[other], copy[index]];
+    }
+    return copy;
+  }
+
+  // その日の続きもの（同じメンバーのときだけ）。なければ null
+  function chainTalkFor(pick) {
+    const chain = talkState().chain;
+    if (!chain || chain.member !== pick) {
+      return null;
+    }
+    return allTalks().find((talk) => talk.type === "chain" && talk.chain === chain.chain && talk.stage === chain.stage + 1) ?? null;
+  }
+
+  // シンデレラピースの話題（チェキの相手がなっちゃん。60以上で未入手のもの。PIECE_ORDER の順に1つ）
+  function itemTalkFor(pick) {
+    if (pick !== "なっちゃん") {
+      return null;
+    }
+    for (const stat of PIECE_ORDER) {
+      const piece = CINDERELLA_PIECES.find((entry) => entry.stat === stat);
+      if (!piece || state.cinderella?.[piece.key] || (state.natsu[stat] ?? 0) < PIECE_STAT_MIN) {
+        continue;
+      }
+      const talk = allTalks().find((entry) => entry.type === "item" && entry.piece === piece.key);
+      if (talk) {
+        return talk;
+      }
+    }
+    return null;
+  }
+
+  // 抽選の候補（ピース・続きもの②③は別）
+  function talkCandidates(context) {
+    const natsu = context.vars.pick === "なっちゃん";
+    const talks = talkState();
+    return allTalks().filter((talk) => {
+      if (talk.when && !evalCondition(talk.when, context)) {
+        return false;
+      }
+      switch (talk.type) {
+        case "common":
+          return true;
+        case "natsu":
+          return natsu;
+        case "limited":
+          return !talks.done.includes(talk.id);
+        case "chain":
+          return talk.stage === 1 && !talks.today.includes(talk.id) && talks.chain?.chain !== talk.chain;
+        case "liveGood":
+          return natsu && talks.mood === "good" && !talks.today.includes(talk.id);
+        case "liveBad":
+          return natsu && talks.mood === "bad" && !talks.today.includes(talk.id);
+        default:
+          return false;
+      }
+    });
+  }
+
+  function talkOptions(vars) {
+    const item = itemTalkFor(vars.pick);
+    const pool = shuffled(talkCandidates({ vars }));
+    const topics = shuffled((item ? [item] : []).concat(pool).slice(0, TALK_TOPICS));
+    const options = topics.map((talk) => ({ label: talk.label, value: talk.id }));
+    if (options.length === 0) {
+      options.push({ label: "今日のライブについて", value: "live" }); // 会話のファイルが読めないとき（tokutenkai.json の talkLive）
+    }
+    return options.concat([{ label: "プレゼントを渡す", value: "present", if: { is: { hasPresent: true } } }]);
+  }
+
+  // 会話を1つ再生する：前半 → 返し方を選ぶ → 返し方ごとの続き → 締め → 増減
+  async function runTalk(id, context) {
+    const talk = allTalks().find((entry) => entry.id === id);
+    if (!talk) {
+      const fallback = context.scenario.blocks?.talkLive;
+      return fallback ? runSteps(fallback, context) : null;
+    }
+    let result = await runSteps(talk.steps, context);
+    if (result) {
+      return result;
+    }
+    await stopSkipAtChoice();
+    const options = shuffled(talk.replies.map((reply, index) => ({ label: reply.label, value: String(index) })));
+    const reply = talk.replies[Number(await chooseOption(options, context))] ?? talk.replies[0];
+    result = (await runSteps(reply.steps, context)) ?? (await runSteps(talk.after, context));
+    if (result) {
+      return result;
+    }
+    finishTalk(talk, context.vars.pick);
+    talkChanges(talk, reply, context.vars).forEach(([path, amount]) => context.pending.push({ path, amount }));
+    return null;
+  }
+
+  function finishTalk(talk, pick) {
+    const talks = talkState();
+    if ((talk.type === "limited" || talk.type === "item") && !talks.done.includes(talk.id)) {
+      talks.done.push(talk.id);
+    }
+    if (["chain", "liveGood", "liveBad"].includes(talk.type) && !talks.today.includes(talk.id)) {
+      talks.today.push(talk.id);
+    }
+    if (talk.type === "chain") {
+      const hasNext = allTalks().some((entry) => entry.type === "chain" && entry.chain === talk.chain && entry.stage === talk.stage + 1);
+      talks.chain = hasNext ? { chain: talk.chain, member: pick, stage: talk.stage } : null;
+    }
+  }
+
+  function talkChanges(talk, reply, vars) {
+    const natsu = vars.pick === "なっちゃん";
+    const amounts = (reply.ok ? reply.gain : reply.loss) ?? {};
+    const list = [["hp", vars.chekiHp ?? 0]];
+    if (natsu) {
+      Object.entries(amounts).forEach(([key, amount]) => list.push([`natsu.${key}`, amount]));
+    } else {
+      list.push([`likes.${vars.pick}`, Object.values(amounts).reduce((sum, amount) => sum + amount, 0)]);
+    }
+    const doki = natsu ? (reply.ok ? TALK_DOKI.natsuOk : TALK_DOKI.natsuNg) : TALK_DOKI.other;
+    if (doki) {
+      list.push(["doki", doki]);
+    }
+    if (talk.type === "item" && talk.piece) {
+      list.push([`cinderella.${talk.piece}`, 1]); // 黄色「〇〇を手に入れた！」
+    }
+    return list;
+  }
+
   // シナリオの "$名前" で使う、その場で計算する値（変数はセーブできるように値だけにし、計算はここで行う）
   const COMPUTED = {
     // 次のターンが暴走中になるか（台湾どうする？の「今回は行かない」を押せなくする）
     rampageNextTurn: () => (state.rampage ?? 0) > 1 || (Boolean(state.rampageNext) && state.oshi === "なっちゃん"),
     // その日の特典会の回数（全員の合計）。1日5回まで（2026-12-08）
     todayTotal: () => Object.values(state.today ?? {}).reduce((sum, count) => sum + count, 0),
+    // 特典会の会話（話題の選択肢・その日の続きもの）
+    talkOptions: (vars) => talkOptions(vars),
+    chainNext: (vars) => Boolean(chainTalkFor(vars.pick)),
+    chainTalk: (vars) => chainTalkFor(vars.pick)?.id ?? null,
     // 特典会でプレゼントを渡す
     hasPresent: () => state.items.some((item) => item.count > 0),
     giftOptions: () => state.items.filter((item) => item.count > 0).map((item) => ({
@@ -3275,6 +3522,7 @@
     loaded.flags ??= {};
     loaded.cinderella = { ...CINDERELLA_DEFAULT, ...save.state.cinderella };
     loaded.cinderellaMode ??= null;
+    loaded.talks = { done: [], today: [], chain: null, mood: null, ...loaded.talks };
     loaded.rampage ??= 0;
     loaded.rampageNext ??= false;
     loaded.natsu = { ...createInitialState().natsu, ...save.state.natsu };

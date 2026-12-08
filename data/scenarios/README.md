@@ -128,6 +128,12 @@ script.js の FIXED_EVENTS に「ターンの表示名: シナリオ名」で書
 | 以上 | `{ "atLeast": { "money": 2000 } }` |
 | 常に成り立たない | `{ "never": true }`（まだ使えない選択肢など） |
 | 一覧に入っている | `{ "has": { "gifted.$pick": "$gift" } }` |
+| 以下 | `{ "atMost": { "natsu.自信": 30 } }` |
+| どれか1つ（OR） | `{ "any": [ { … }, { … } ] }` |
+| すべて（AND） | `{ "all": [ { … }, { … } ] }`（`atLeast` に2つ以上書いても AND） |
+| 話し終えた・見た | `{ "done": "limited_first_day" }`（特典会の1回きりの会話の id、または固定イベントの名前。配列ならすべて） |
+| シンデレラピースを持っている | `{ "piece": "glassSlipper" }` |
+| その日のライブの調子 | `{ "mood": "good" }`（成功）／`{ "mood": "bad" }`（失敗） |
 
 ### 文中の置き換え
 
@@ -156,6 +162,46 @@ script.js の FIXED_EVENTS に「ターンの表示名: シナリオ名」で書
 例：台湾遠征（event_taiwan.json）は `"transitionBg": "airport"`（airport5.jpg）
 
 1回の場面転換だけ変えるときは、その行に書く：`{ "text": "（場面転換）", "transitionBg": "airport" }`（例：台湾どうする？で行くを選んだあと）
+
+## 特典会の会話（2026-12-08。tokuten_talks_*.json）
+
+特典会（tokutenkai.json）の会話は、種類ごとのファイルに書く。tokutenkai.json の `{ "loadTalks": true }` で読み込み、`{ "choose": "$talkOptions", "into": "talk" }` で話題を選び、`{ "talk": "$talk" }` で再生する（その日の続きものは `{ "talk": "$chainTalk" }`）。
+
+| ファイル | 種類（type） | 出るとき |
+|---|---|---|
+| tokuten_talks_common.json | `common` | いつでも（全メンバー）。何度でも |
+| tokuten_talks_natsu.json | `natsu` | チェキの相手がなっちゃん。何度でも |
+| tokuten_talks_limited.json | `limited` | `when` の条件を満たすとき。話し終えたら二度と出ない |
+| tokuten_talks_item.json | `item` | チェキの相手がなっちゃんで、`piece` のステータスが60以上・未入手。話題の1つを必ず使う（2つ以上なら 好感度→自信→モチベ→知名度→パフォ の順に1つ）。最後に「〇〇を手に入れた！」 |
+| tokuten_talks_chain.json | `chain` | `stage` 1 は抽選。1 を最後まで話すと、同じ日・同じメンバーの次のチェキで `stage` 2、その次で 3 が、話題を選ばずに始まる。日が変わると途中でもリセット |
+| tokuten_talks_live.json | `liveGood`・`liveBad` | チェキの相手がなっちゃんで、その日のライブが成功（liveGood）／失敗（liveBad）。1日1回 |
+
+話題は3つ（同じものは並べない）＋「プレゼントを渡す」。候補が3つに足りないときは、あるだけ出す。
+
+会話の書き方（どの種類も同じ）：
+
+```json
+{
+  "id": "common_live",
+  "type": "common",
+  "label": "今日のライブについて",
+  "when": { "atLeast": { "natsu.好感度": 30 } },
+  "steps": [
+    { "who": "$pick", "text": "「……どの曲が一番よかった？」" }
+  ],
+  "replies": [
+    { "label": "全部よかった！", "ok": true, "gain": { "好感度": 2, "モチベーション": 3 }, "steps": [ … ] },
+    { "label": "えっと……寝てた。", "ok": false, "loss": { "好感度": -2 }, "steps": [ … ] }
+  ],
+  "after": [ … ]
+}
+```
+
+- `label`＝話題のボタンの文字（chain の 2・3 は不要）。`when`＝出る条件（省略可。上の「条件」と同じ）
+- `steps`（前半）→ 返し方の選択肢（`replies`。並びはランダム）→ 選んだ返し方の `steps` → `after`（全員共通の締め。省略可）→ 増減
+- `gain`（成功。合計+5）・`loss`（失敗）はなっちゃんのステータス名で書く。ほかのメンバーのときは合計を好感度にする
+- 増減は自動で出す：体力（チェキ1枚 -5。暴走中は0）・ステータス・ドキドキ（なっちゃん成功+5・失敗0、ほかのメンバー-5）・シンデレラピース
+- `item` は `"piece": "glassSlipper"`（tiara／dress／pumpkinCarriage／magicWand）。`chain` は `"chain": "cafe", "stage": 1`
 
 ## 立ち絵の名前（"show" / "hide"）
 

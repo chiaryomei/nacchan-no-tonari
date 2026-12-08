@@ -2,6 +2,7 @@
   "id": "tokutenkai",
   "screen": "room",
   "steps": [
+    { "loadTalks": true },
     {
       "if": { "atLeast": { "rampage": 1 } },
       "then": [
@@ -44,21 +45,23 @@
         { "call": "greeting" }
       ]
     },
-    { "text": "何話そうかな。" },
     {
-      "choose": [
-        { "label": "今日のライブについて", "value": "live" },
-        { "label": "プレゼントを渡す", "value": "present", "if": { "is": { "hasPresent": true } } }
-      ],
-      "into": "talk"
-    },
-    {
-      "if": { "is": { "talk": "present" } },
+      "if": { "is": { "chainNext": true } },
       "then": [
-        { "call": "gift" }
+        { "talk": "$chainTalk" }
       ],
       "else": [
-        { "call": "talkLive" }
+        { "text": "何話そうかな。" },
+        { "choose": "$talkOptions", "into": "talk" },
+        {
+          "if": { "is": { "talk": "present" } },
+          "then": [
+            { "call": "gift" }
+          ],
+          "else": [
+            { "talk": "$talk" }
+          ]
+        }
       ]
     },
     { "add": { "tokuten.$pick": 1, "today.$pick": 1 } },
