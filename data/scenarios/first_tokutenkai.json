@@ -58,7 +58,7 @@
                 {
                   "when": { "is": { "round": 3 } },
                   "do": [
-                    { "emote": "angry" },
+                    { "emote": "panic" },
                     { "who": "なっちゃん", "text": "「おーい！！」" }
                   ]
                 },

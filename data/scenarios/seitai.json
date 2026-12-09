@@ -1,0 +1,15 @@
+{
+  "id": "seitai",
+  "screen": "room",
+  "steps": [
+    { "text": "今日は整体に行ってみよう。" },
+    { "change": { "money": "$price" } },
+    { "text": "（場面転換）" },
+    { "text": "ぐっ……そこ、効く……！" },
+    { "text": "体がすっかり軽くなった！" },
+    { "change": { "hp": "$seitaiHp" } },
+    { "change": { "doki": "$dokiCost" } },
+    { "text": "（場面転換）" },
+    { "go": "next-turn" }
+  ]
+}

@@ -28,7 +28,7 @@
     {
       "if": { "not": { "atLeast": { "money": 2000 } } },
       "then": [
-        { "text": "お金が足りなかった、、。" },
+        { "text": "お金が足りなかった……。" },
         { "title": null },
         { "text": "（場面転換）" },
         { "go": "next-turn" }

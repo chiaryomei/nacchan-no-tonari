@@ -1,0 +1,120 @@
+{
+  "note": "特典会の会話のラリーを12に近づける案（2026-12-10）。ラリー＝話す人が入れ替わる回数（返し方を選ぶのも1回）。前半（話題を出して返し方を選ぶまで）に、after の行のすぐあとへ add を入れる。返し方・締めは変えない。",
+  "patches": [
+    { "file": "tokuten_talks_chain.json", "id": "chain_suki_1", "turns": "11 → 13", "after": "「えっ、急に！？」", "add": [
+      { "who": "なっちゃん", "text": "「急にじゃないよ。考えてるって言ったの、そっちでしょ？」" },
+      { "who": "プレイヤー", "text": "「そうだけど……心の準備が。」" }
+    ] },
+    { "file": "tokuten_talks_chain.json", "id": "chain_suki_2", "turns": "10 → 12", "after": "「ばっちり！」", "add": [
+      { "who": "なっちゃん", "text": "「ほんとに〜？一晩で考えたやつじゃないよね？」" },
+      { "who": "プレイヤー", "text": "「ちゃんと毎日考えてたよ。」" }
+    ] },
+    { "file": "tokuten_talks_chain.json", "id": "chain_suki_3", "turns": "9 → 13", "after": "「最後の宿題、答えに来たよ。」", "add": [
+      { "who": "なっちゃん", "text": "「ちゃんと考えてきた？これ、いちばん難しいやつだよ？」" },
+      { "who": "プレイヤー", "text": "「何回も考え直したんだ。」" },
+      { "who": "なっちゃん", "text": "「ふーん……じゃあ、ちょっと期待しちゃおうかな。」" },
+      { "who": "プレイヤー", "text": "「ハードル上げないで！」" }
+    ] },
+    { "file": "tokuten_talks_chain.json", "id": "chain_disney_1", "turns": "10 → 12", "after": "「またって言わないの（笑）」", "add": [
+      { "who": "プレイヤー", "text": "「どのくらいのペースで行ってるの？」" },
+      { "who": "なっちゃん", "text": "「んー、ないしょ。数えたら引かれそうだもん（笑）」" }
+    ] },
+    { "file": "tokuten_talks_chain.json", "id": "chain_disney_2", "turns": "9 → 13", "after": "「食べ歩きの話、気になって。」", "add": [
+      { "who": "なっちゃん", "text": "「ちゃんと覚えててくれたんだ。」" },
+      { "who": "プレイヤー", "text": "「続きが気になって、夜も眠れなかったよ。」" },
+      { "who": "なっちゃん", "text": "「大げさだなぁ（笑）」" },
+      { "who": "プレイヤー", "text": "「それで、何を食べたいの？」" }
+    ] },
+    { "file": "tokuten_talks_chain.json", "id": "chain_disney_3", "turns": "10 → 12", "after": "「いちばん好きな場所、聞きに来た。」", "add": [
+      { "who": "なっちゃん", "text": "「最後はね、ちょっとまじめな話になっちゃうかも。」" },
+      { "who": "プレイヤー", "text": "「なっちゃんのまじめな話、聞きたいな。」" }
+    ] },
+    { "file": "tokuten_talks_chain.json", "id": "chain_ohayo_1", "turns": "10 → 12", "after": "「目覚まし代わりにしないでよ〜（笑）」", "add": [
+      { "who": "プレイヤー", "text": "「なっちゃんの写真で起きると、一日がんばれるんだ。」" },
+      { "who": "なっちゃん", "text": "「……ふーん。じゃあ、毎朝ちゃんと起こしてあげなきゃね。」" }
+    ] },
+    { "file": "tokuten_talks_chain.json", "id": "chain_ohayo_2", "turns": "9 → 13", "after": "「大事なの！」", "add": [
+      { "who": "プレイヤー", "text": "「僕は何係？」" },
+      { "who": "なっちゃん", "text": "「副会長。会長はもちろんわたしね。」" },
+      { "who": "プレイヤー", "text": "「よろしくお願いします、会長！」" }
+    ] },
+    { "file": "tokuten_talks_chain.json", "id": "chain_ohayo_3", "turns": "11 → 13", "after": "「最後は一言だよね。」", "add": [
+      { "who": "なっちゃん", "text": "「ちゃんと覚えてたね、副会長。」" },
+      { "who": "プレイヤー", "text": "「会長のためなら！」" }
+    ] },
+    { "file": "tokuten_talks_common.json", "id": "common_together", "turns": "11 → 13", "after": "「冬に食べるのがいいの！」", "add": [
+      { "who": "プレイヤー", "text": "「こたつで食べるやつだ。」" },
+      { "who": "$pick", "text": "「そう、それ！わかってるじゃん。」" }
+    ] },
+    { "file": "tokuten_talks_common.json", "id": "common_charm", "turns": "11 → 13", "after": "「そんなことないよ！」", "add": [
+      { "who": "$pick", "text": "「でも、みんなキラキラしてるんだもん。」" },
+      { "who": "プレイヤー", "text": "「{pick}だって、ちゃんとキラキラしてるよ。」" }
+    ] },
+    { "file": "tokuten_talks_common.json", "id": "common_fukyo", "turns": "11 → 13", "after": "「やったー！」", "add": [
+      { "who": "プレイヤー", "text": "「{pick}のこと、いちばん熱く語っといたよ。」" },
+      { "who": "$pick", "text": "「えー、なんて言ったの！？ちょっと恥ずかしい（笑）」" }
+    ] },
+    { "file": "tokuten_talks_halloween.json", "id": "halloween_fame_sns", "turns": "9 → 13", "after": "「ほんと？うれしい！」", "add": [
+      { "who": "プレイヤー", "text": "「ハロウィンっぽさもあって、{pick}らしさもあって最高！」" },
+      { "who": "$pick", "text": "「でしょ？衣装さんと一緒にいっぱい考えたんだ。」" }
+    ] },
+    { "file": "tokuten_talks_halloween.json", "id": "halloween_fame_sns", "after": "「せっかくなら、たくさんの人に見てほしいなって。」", "add": [
+      { "who": "プレイヤー", "text": "「絶対みんな見たいと思う！」" },
+      { "who": "$pick", "text": "「ほんと？……じゃあ、ちょっと本気で考えちゃおうかな。」" }
+    ] },
+    { "file": "tokuten_talks_halloween.json", "id": "halloween_perf_pose", "turns": "9 → 13", "after": "「見てた！いつもと違ったよね。」", "add": [
+      { "who": "$pick", "text": "「やっぱり気づいた？さすが！」" },
+      { "who": "プレイヤー", "text": "「ずっと見てたからね。」" }
+    ] },
+    { "file": "tokuten_talks_halloween.json", "id": "halloween_perf_pose", "after": "「そう！ハロウィンだから、特別なポーズにしたの！」", "add": [
+      { "who": "プレイヤー", "text": "「自分で考えたの？」" },
+      { "who": "$pick", "text": "「そう！こっそり練習してたんだ。」" }
+    ] },
+    { "file": "tokuten_talks_halloween.json", "id": "halloween_conf_costume", "turns": "10 → 12", "after": "「たしかに、雰囲気が全然違うね。」", "add": [
+      { "who": "$pick", "text": "「でしょ？鏡見て、自分でもびっくりしちゃった。」" },
+      { "who": "プレイヤー", "text": "「ステージに出てきたとき、一瞬誰かと思った！」" }
+    ] },
+    { "file": "tokuten_talks_halloween.json", "id": "halloween_moti_trick", "turns": "9 → 13", "after": "「えっ！」", "add": [
+      { "who": "$pick", "text": "「ハロウィンなんだから、ちゃんと言わなきゃ！」" },
+      { "who": "プレイヤー", "text": "「と、トリックオアトリート……？」" },
+      { "who": "$pick", "text": "「それはわたしのセリフ！（笑）」" },
+      { "who": "プレイヤー", "text": "「あっ、そっか……。」" }
+    ] },
+    { "file": "tokuten_talks_halloween.json", "id": "halloween_like_you", "turns": "9 → 13", "after": "「えっ、僕？」", "add": [
+      { "who": "$pick", "text": "「そう、{name}！今日もいつもの服でしょ。」" },
+      { "who": "プレイヤー", "text": "「仮装して行くの、ちょっと勇気いるかも……。」" }
+    ] },
+    { "file": "tokuten_talks_halloween.json", "id": "halloween_like_you", "after": "「{name}も仮装してたら、すぐ見つけられるのになー。」", "add": [
+      { "who": "プレイヤー", "text": "「いつも同じ場所にいるのに？」" },
+      { "who": "$pick", "text": "「それでも、もっとすぐ見つけたいの！」" }
+    ] },
+    { "file": "tokuten_talks_limited.json", "id": "limited_nervous", "turns": "11 → 13", "after": "「見せないようにしてるの。」", "add": [
+      { "who": "プレイヤー", "text": "「プロだ……。」" },
+      { "who": "なっちゃん", "text": "「でしょ？出ちゃえば平気なんだけどね。」" }
+    ] },
+    { "file": "tokuten_talks_limited.json", "id": "limited_why_idol", "turns": "11 → 13", "after": "「ちょっと気になって。」", "add": [
+      { "who": "なっちゃん", "text": "「……{name}になら、話してもいいかな。」" },
+      { "who": "プレイヤー", "text": "「ちゃんと聞くよ。」" }
+    ] },
+    { "file": "tokuten_talks_limited.json", "id": "limited_new_fans", "turns": "11 → 13", "after": "「前は、来てくれる人みんなの顔、覚えてたから。」", "add": [
+      { "who": "プレイヤー", "text": "「今は覚えきれない？」" },
+      { "who": "なっちゃん", "text": "「がんばってるけど、追いつかないの。……{name}の顔は、一回で覚えたけどね。」" }
+    ] },
+    { "file": "tokuten_talks_limited.json", "id": "limited_dance_practice", "turns": "11 → 13", "after": "「そうだったんだ。」", "add": [
+      { "who": "なっちゃん", "text": "「ライブで見てて、気づいてた？」" },
+      { "who": "プレイヤー", "text": "「全然気づかなかったよ。」" }
+    ] },
+    { "file": "tokuten_talks_natsu.json", "id": "natsu_costume", "turns": "11 → 13", "after": "「そうなんだ。」", "add": [
+      { "who": "なっちゃん", "text": "「ねえ、ちゃんと見て。……ほら、くるっと。」" },
+      { "who": "プレイヤー", "text": "「うん、ちゃんと見てる……！」" }
+    ] },
+    { "file": "tokuten_talks_natsu.json", "id": "natsu_sns", "turns": "11 → 13", "after": "「なるほど……。」", "add": [
+      { "who": "なっちゃん", "text": "「{name}は、わたしの投稿どれがいちばんすき？」" },
+      { "who": "プレイヤー", "text": "「えっ、全部いいねしてるから選べない……。」" }
+    ] },
+    { "file": "tokuten_talks_natsu.json", "id": "natsu_practice", "turns": "11 → 13", "after": "「えっ、そうなの？」", "add": [
+      { "who": "なっちゃん", "text": "「……意外って顔してる。」" },
+      { "who": "プレイヤー", "text": "「ステージだと、全然そう見えないから。」" }
+    ] }
+  ]
+}

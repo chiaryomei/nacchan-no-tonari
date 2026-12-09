@@ -68,7 +68,7 @@
         {
           "if": { "is": { "hp": 0 } },
           "then": [
-            { "text": "今日は疲れたから帰ろう、、。" },
+            { "text": "今日は疲れたから帰ろう……。" },
             { "text": "（場面転換）" },
             { "go": "next-turn" }
           ]
@@ -189,8 +189,8 @@
         "if": { "has": { "gifted.$pick": "$gift" } },
         "then": [
           { "emote": "tired" },
-          { "who": "$pick", "text": "「え、前にもらったんだけど、、。」" },
-          { "who": "プレイヤー", "text": "「あっ、、。」" },
+          { "who": "$pick", "text": "「え、前にもらったんだけど……。」" },
+          { "who": "プレイヤー", "text": "「あっ……。」" },
           { "change": { "items.$gift": -1 } },
           { "call": "talkEnd" },
           { "change": "$giftLoss" },

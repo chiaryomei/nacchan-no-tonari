@@ -696,6 +696,7 @@ img {
   text-align: right;
 }
 
+/* 日付のプレートは最推しの色。平日・週末の札（.date-half）の色はどの最推しでも同じ（2026-12-09） */
 .status-date {
   position: absolute;
   left: 16px;
@@ -713,6 +714,30 @@ img {
   align-items: center;
 }
 
+/* 平日・週末の札（平日＝ネイビー、週末＝赤。白い縁取り） */
+.date-half {
+  margin-left: 2px;
+  padding: 3px 7px 2px;
+  border: 1.5px solid #ffffff;
+  border-radius: 10px;
+  font-size: 13px;
+  background: var(--half-bg);
+  --ol: var(--half-ol);
+  text-shadow:
+    1.5px 0 0 var(--ol), -1.5px 0 0 var(--ol), 0 1.5px 0 var(--ol), 0 -1.5px 0 var(--ol),
+    1px 1px 0 var(--ol), -1px 1px 0 var(--ol), 1px -1px 0 var(--ol), -1px -1px 0 var(--ol);
+}
+
+.date-half--weekday {
+  --half-bg: #3a4a8c;
+  --half-ol: #151d45;
+}
+
+.date-half--weekend {
+  --half-bg: #e8503a;
+  --half-ol: #7a1a0c;
+}
+
 /* 日付が変わるとき：古い日付が上に抜け、新しい日付が下から入り、プレートが白く光る */
 .status-date.is-changing {
   display: grid;
@@ -723,6 +748,10 @@ img {
 
 .status-date.is-changing > span {
   grid-area: 1 / 1;
+  /* 日付と平日・週末の札を横一列に（切り替わる途中で2段にならないように。2026-12-09） */
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
 }
 
 .date-old {
@@ -897,6 +926,21 @@ img {
 .is-down {
   color: #f2697a !important;
   --ol: #8c1426;
+}
+
+/* 所持金がマイナスのあいだは、赤くピコピコ点滅させる（2026-12-09） */
+.status-money.is-debt {
+  color: #f2697a;
+  --ol: #8c1426;
+  text-shadow:
+    1.5px 0 0 var(--ol), -1.5px 0 0 var(--ol), 0 1.5px 0 var(--ol), 0 -1.5px 0 var(--ol),
+    1px 1px 0 var(--ol), -1px 1px 0 var(--ol), 1px -1px 0 var(--ol), -1px -1px 0 var(--ol);
+  animation: debtBlink 1s ease-in-out infinite;
+}
+
+@keyframes debtBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
 }
 
 /* ふわっと浮かんで消える増減の数字（縁は白） */
@@ -1396,6 +1440,7 @@ img {
 .choice-button--talk span {
   line-height: 1.3;
   text-align: center;
+  word-break: keep-all; /* セリフと同じく文節の区切り（<wbr>）でだけ折り返す。2026-12-10 */
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
@@ -2813,3 +2858,258 @@ img {
 @keyframes emote-flash { 50% { opacity: 1; transform: scale(1.3); } 0%,100% { opacity: 0.2; } }
 @keyframes emote-dot { 30%,60% { opacity: 1; } }
 @keyframes emote-droop { 0%,100% { transform: translateY(0); } 25%,70% { transform: translateY(10px); } }
+
+/* シンデレラピースを手に入れたときの演出（2026-12-10 承認 mock/piece_get.html。script.js の playPieceGet）
+   ステータスウィンドウのすぐ下（195, 250）に下から浮かび上がり、止まらずに右上のハンバーガーボタン（342, 34）へ。全体2.9秒 */
+.piece-get-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+}
+
+.piece-get {
+  position: absolute;
+  left: 195px;
+  top: 250px;
+  width: 74px;
+  height: 74px;
+  margin: -37px 0 0 -37px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 0 0 2px #fff3c4, 0 0 22px 8px rgba(255, 226, 140, 0.9);
+  opacity: 0;
+}
+
+.piece-get svg { width: 50px; height: 50px; }
+
+.piece-get-fx.is-on .piece-get { animation: pieceGet 2.9s linear forwards; }
+
+/* 0〜0.9秒：浮かび上がる／〜2.1秒：光りながらゆっくり上へ（止まって見えないように）／〜2.9秒：弧を描いてボタンへ */
+@keyframes pieceGet {
+  0% { opacity: 0; left: 195px; top: 310px; transform: scale(0.5); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  31% { opacity: 1; left: 195px; top: 250px; transform: scale(1); box-shadow: 0 0 0 2px #fff3c4, 0 0 22px 8px rgba(255, 226, 140, 0.9); animation-timing-function: ease-in-out; }
+  52% { opacity: 1; left: 196px; top: 243px; transform: scale(1.04); box-shadow: 0 0 0 2px #fff3c4, 0 0 36px 16px rgba(255, 236, 170, 1); animation-timing-function: ease-in-out; }
+  72% { opacity: 1; left: 199px; top: 238px; transform: scale(1.02); box-shadow: 0 0 0 2px #fff3c4, 0 0 24px 9px rgba(255, 226, 140, 0.9); animation-timing-function: cubic-bezier(.45, 0, .8, .4); }
+  88% { opacity: 1; left: 290px; top: 150px; transform: scale(0.6); }
+  100% { opacity: 0.2; left: 342px; top: 34px; transform: scale(0.25); }
+}
+
+.piece-get-ring {
+  position: absolute;
+  left: 195px;
+  top: 250px;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 240, 190, 0.95);
+  opacity: 0;
+}
+
+.piece-get-fx.is-on .piece-get-ring { animation: pieceGetRing 0.9s ease-out forwards; }
+
+@keyframes pieceGetRing {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(16); }
+}
+
+.piece-get-fx i {
+  position: absolute;
+  left: 195px;
+  top: 250px;
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  background: #fffbe6;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  filter: drop-shadow(0 0 5px #ffd95a);
+  opacity: 0;
+}
+
+.piece-get-fx.is-on i { animation: pieceGetSpark 0.9s ease-out forwards; }
+
+@keyframes pieceGetSpark {
+  from { opacity: 1; transform: translate(0, 0) scale(0.4); }
+  to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1) rotate(90deg); }
+}
+
+/* ピースが着いたら、ハンバーガーボタンが一瞬金色に光る */
+.status-menu {
+  transition: transform 0.3s ease, filter 0.12s ease, box-shadow 0.3s ease;
+}
+
+.status-menu.is-piece-hit {
+  box-shadow: var(--btn-shadow), 0 0 0 3px #fff3c4, 0 0 22px 10px rgba(255, 226, 140, 0.95);
+  transform: scale(1.18);
+}
+
+/* 特典会の話題：特化しているステータスのピースのアイコン（2026-12-10 承認 mock/talk_choice.html 案C） */
+.choice-button--talk {
+  position: relative;
+}
+
+.choice-button--talk.has-stat {
+  padding-left: 50px;
+  padding-right: 14px;
+}
+
+.choice-stat-icon {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(42, 35, 96, 0.22);
+  display: grid;
+  place-items: center;
+}
+
+.choice-stat-icon svg { width: 26px; height: 26px; }
+
+/* ピースが手に入らない話題のアイコンは非活性の見た目（ステータス画面の未入手のピースと同じグレー。2026-12-10） */
+.choice-stat-icon.is-dim {
+  background: rgba(0, 0, 0, 0.22);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+}
+
+.choice-stat-icon.is-dim svg {
+  filter: grayscale(1) brightness(1.6);
+  opacity: 0.45;
+}
+
+/* 特典会の話題名（ラベル TALK。ふつうはイベントと同じオレンジ。2026-12-10 承認 mock/talk_title.html） */
+.event-title.event-title--talk::before {
+  content: "TALK";
+}
+
+/* 条件付きの話題：オレンジとラベンダーの間のローズ */
+.event-title.event-title--talk-limited {
+  background: var(--btn-sheen), linear-gradient(180deg, #f2a9a6, #d07a8e);
+  box-shadow: 0 3px 8px rgba(122, 47, 74, 0.3);
+  text-shadow:
+    1.5px 0 0 #7a2f4a, -1.5px 0 0 #7a2f4a, 0 1.5px 0 #7a2f4a, 0 -1.5px 0 #7a2f4a,
+    1px 1px 0 #7a2f4a, -1px 1px 0 #7a2f4a, 1px -1px 0 #7a2f4a, -1px -1px 0 #7a2f4a;
+}
+
+.event-title.event-title--talk-limited::before {
+  color: #d07a8e;
+}
+
+/* シンデレラピースの話題：ラベンダー */
+.event-title.event-title--talk-piece {
+  background: var(--btn-sheen), linear-gradient(180deg, #cbc2f0, var(--lavender) 45%, #8d80cf);
+  box-shadow: 0 3px 8px rgba(61, 52, 119, 0.3);
+  text-shadow:
+    1.5px 0 0 var(--lavender-deep), -1.5px 0 0 var(--lavender-deep), 0 1.5px 0 var(--lavender-deep), 0 -1.5px 0 var(--lavender-deep),
+    1px 1px 0 var(--lavender-deep), -1px 1px 0 var(--lavender-deep), 1px -1px 0 var(--lavender-deep), -1px -1px 0 var(--lavender-deep);
+}
+
+.event-title.event-title--talk-piece::before {
+  color: #8d80cf;
+}
+
+/* 共通の話題：ネイビー（選択肢のボタンと同じ） */
+.event-title.event-title--talk-common {
+  background: var(--btn-sheen), linear-gradient(180deg, #8f9bd0, #5e6ca8);
+  box-shadow: 0 3px 8px rgba(30, 20, 70, 0.3);
+  text-shadow:
+    1.5px 0 0 #1b2350, -1.5px 0 0 #1b2350, 0 1.5px 0 #1b2350, 0 -1.5px 0 #1b2350,
+    1px 1px 0 #1b2350, -1px 1px 0 #1b2350, 1px -1px 0 #1b2350, -1px -1px 0 #1b2350;
+}
+
+.event-title.event-title--talk-common::before {
+  color: #5e6ca8;
+}
+
+/* ハロウィンの話題：紫 */
+.event-title.event-title--talk-halloween {
+  background: var(--btn-sheen), linear-gradient(180deg, #b48ae0, #7f4fc0);
+  box-shadow: 0 3px 8px rgba(58, 26, 102, 0.3);
+  text-shadow:
+    1.5px 0 0 #3a1a66, -1.5px 0 0 #3a1a66, 0 1.5px 0 #3a1a66, 0 -1.5px 0 #3a1a66,
+    1px 1px 0 #3a1a66, -1px 1px 0 #3a1a66, 1px -1px 0 #3a1a66, -1px -1px 0 #3a1a66;
+}
+
+.event-title.event-title--talk-halloween::before {
+  color: #7f4fc0;
+}
+
+/* 休むの詳細：回復は水色の札（消費の札と同じ形。2026-12-10 承認 mock/rest_choice.html） */
+.detail-button .detail-hp.is-heal {
+  background: rgba(11, 90, 140, 0.55);
+}
+
+.detail-button--large .detail-money {
+  font-size: 13px;
+}
+
+/* プレゼントの画像（assets/images/presents。2026-12-10） */
+.item-image {
+  overflow: hidden;
+}
+
+.item-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* プレゼントの選択肢：左に持ち物と同じ角の丸い四角でプレゼントの画像（お店・特典会で渡すとき。2026-12-10 A案 mock/present_icon.png） */
+.choice-button--talk.has-present {
+  padding-left: 64px;
+  padding-right: 14px;
+  min-height: 64px;
+}
+
+.choice-present-icon {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7), 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.choice-present-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.choice-button:disabled .choice-present-icon {
+  filter: grayscale(0.6);
+  opacity: 0.6;
+}
+
+/* ステータス画面のメンバーの顔（2026-12-10 mock/status_faces.png） */
+.member-icon--face {
+  overflow: hidden;
+}
+
+.member-icon--face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 長押しのメンバーの画面：なっちゃん以外は一覧と同じ顔（2026-12-10） */
+.member-avatar img.member-avatar-face {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

@@ -3,6 +3,8 @@
   "title": "生誕祭開催決定",
   "screen": "room",
   "steps": [
+    { "se": "携帯電話のバイブレーション1" },
+    { "text": "なっちゃんがSNSを更新した。" },
     { "show": "sns-phone" },
     { "who": "なっちゃん", "text": "生誕祭開催の目標金額30万円を達成しました！応援ありがとうございます♡", "center": true },
     { "hide": "sns-phone" },

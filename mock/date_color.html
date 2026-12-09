@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>日付の平日・週末の色分け（モック 2026-12-09）</title>
+<style>
+@font-face { font-family: "LightNovelPOPv2"; src: url("../assets/fonts/LightNovelPOPv2.otf") format("opentype"); }
+body { margin: 0; padding: 16px; background: #2a2440; font-family: "LightNovelPOPv2", sans-serif; color: #fff; }
+h2 { font-size: 18px; margin: 18px 0 4px; }
+p.note { margin: 0 0 8px; font-size: 13px; color: #d8d2f0; font-family: sans-serif; }
+.row { display: flex; flex-wrap: wrap; gap: 14px 18px; }
+.cell { width: 200px; }
+.cell small { display: block; font-size: 11px; color: #bbb; font-family: sans-serif; margin-bottom: 4px; }
+.win { position: relative; height: 34px; padding-top: 20px; }
+.win::after { content: ""; position: absolute; left: 0; right: 0; top: 18px; height: 30px; border: 2px solid #fff; border-bottom: 0; border-radius: 22px 22px 0 0; background: var(--win); }
+.date {
+  --ol: var(--deep);
+  position: absolute; left: 10px; top: 2px; z-index: 1; height: 32px; padding: 0 18px;
+  border: 2px solid #fff; border-radius: 16px; background: rgb(var(--rgb));
+  box-shadow: inset 0 0 0 1px rgba(42,35,96,.22); font-size: 16px; line-height: 1; white-space: nowrap;
+  display: flex; align-items: center; color: #fff;
+  text-shadow: 1.5px 0 0 var(--ol), -1.5px 0 0 var(--ol), 0 1.5px 0 var(--ol), 0 -1.5px 0 var(--ol), 1px 1px 0 var(--ol), -1px 1px 0 var(--ol), 1px -1px 0 var(--ol), -1px -1px 0 var(--ol);
+}
+.date .sp { white-space: pre; }
+/* A案：平日・週末を小さな札に（平日＝青、週末＝ピンク） */
+.a .half { margin-left: 2px; padding: 3px 7px 2px; border: 1.5px solid #fff; border-radius: 10px; font-size: 13px; --ol: var(--hd); background: var(--hb); }
+.a .wd { --hb: #4f7fd9; --hd: #1d3a80; }
+.a .we { --hb: #f0609a; --hd: #8e1a50; }
+/* B案：文字の色だけ（平日＝水色、週末＝ピンク） */
+.b .half { --ol: var(--hd); color: var(--hc); }
+.b .wd { --hc: #a8e2ff; --hd: #0b4f80; }
+.b .we { --hc: #ffc2dc; --hd: #a0145a; }
+/* C案：札（平日＝ネイビー、週末＝オレンジ寄りの赤） */
+.c .half { margin-left: 2px; padding: 3px 7px 2px; border: 1.5px solid #fff; border-radius: 10px; font-size: 13px; --ol: var(--hd); background: var(--hb); }
+.c .wd { --hb: #3a4a8c; --hd: #151d45; }
+.c .we { --hb: #e8503a; --hd: #7a1a0c; }
+</style>
+</head>
+<body>
+<p class="note">「1週」のあとに半角スペースを入れた形（例：9月3週 平日）。最推しの色4つ（なっちゃん・あやな・ろくちゃん・これい）と、最推しが決まる前のネイビーで並べています。</p>
+<div id="out"></div>
+<script>
+const OSHI = [
+  ["なっちゃん", "255, 171, 92", "#c03a12"],
+  ["あやな", "242, 125, 125", "#982020"],
+  ["ろくちゃん", "255, 126, 192", "#a50d60"],
+  ["これい", "214, 216, 224", "#3a3a4a"],
+  ["最推し前", "94, 108, 168", "#1b2350"],
+];
+const PLANS = [
+  ["a", "A案：平日・週末を小さな札に（平日＝青・週末＝ピンク）", "札は白い縁取り。プレートの色に関係なく見分けやすい"],
+  ["b", "B案：文字の色だけ変える（平日＝水色・週末＝ピンク）", "プレートはそのまま。最推しがピンク系だと週末が目立ちにくい"],
+  ["c", "C案：札（平日＝ネイビー・週末＝赤）", "A案の色違い。落ち着いた平日と、目立つ週末"],
+];
+const out = document.getElementById("out");
+for (const [cls, title, note] of PLANS) {
+  out.insertAdjacentHTML("beforeend", `<h2>${title}</h2><p class="note">${note}</p>`);
+  const row = document.createElement("div"); row.className = "row " + cls;
+  for (const [name, rgb, deep] of OSHI) {
+    for (const [half, k] of [["平日", "wd"], ["週末", "we"]]) {
+      row.insertAdjacentHTML("beforeend", `<div class="cell"><small>${name}</small><div class="win" style="--win: rgba(${rgb}, .55)"><div class="date" style="--rgb:${rgb};--deep:${deep}">12月3週<span class="sp"> </span><span class="half ${k}">${half}</span></div></div></div>`);
+    }
+  }
+  out.appendChild(row);
+}
+out.insertAdjacentHTML("beforeend", `<h2>今（比べる用）</h2>`);
+const now = document.createElement("div"); now.className = "row";
+for (const [name, rgb, deep] of OSHI.slice(0, 2)) {
+  for (const half of ["平日", "週末"]) {
+    now.insertAdjacentHTML("beforeend", `<div class="cell"><small>${name}</small><div class="win" style="--win: rgba(${rgb}, .55)"><div class="date" style="--rgb:${rgb};--deep:${deep}">12月3週${half}</div></div></div>`);
+  }
+}
+out.appendChild(now);
+</script>
+</body>
+</html>
