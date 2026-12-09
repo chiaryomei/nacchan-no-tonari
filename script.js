@@ -4192,9 +4192,8 @@
     const avatar = $("[data-member-avatar]", panel);
     avatar.style.boxShadow = `inset 0 0 0 3px rgb(${member.rgb})`;
     avatar.style.color = member.deep;
-    avatar.innerHTML = key === "なっちゃん"
-      ? '<img src="./assets/images/nacchan-1.webp" alt="">'
-      : `<img class="member-avatar-face" src="./assets/images/faces/${MEMBER_FACES[key]}.webp" alt="">`; // ほかの7人は一覧と同じ顔（2026-12-10）
+    // 8人とも一覧と同じ顔（2026-12-10。なっちゃんも nacchan-1.webp の写真からそろえた）
+    avatar.innerHTML = `<img class="member-avatar-face" src="./assets/images/faces/${MEMBER_FACES[key]}.webp" alt="">`;
 
     const stats = key === "なっちゃん"
       ? NATSU_STATS.map((name) => ({ label: name, value: state.natsu[name] ?? 0, max: NATSU_STAT_MAX }))
