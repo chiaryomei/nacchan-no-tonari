@@ -3040,15 +3040,6 @@ img {
   color: #7f4fc0;
 }
 
-/* 休むの詳細：回復は水色の札（消費の札と同じ形。2026-12-10 承認 mock/rest_choice.html） */
-.detail-button .detail-hp.is-heal {
-  background: rgba(11, 90, 140, 0.55);
-}
-
-.detail-button--large .detail-money {
-  font-size: 13px;
-}
-
 /* プレゼントの画像（assets/images/presents。2026-12-10） */
 .item-image {
   overflow: hidden;

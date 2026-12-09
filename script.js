@@ -476,7 +476,9 @@
     // 休む：睡眠（通常の回復量）・整体（体力+100・5,000円。お金が足りないときは押せない）
     setText("hp-rest-sleep", `+${(isWeekday() ? REST_HP.weekday : REST_HP.weekend).restGood}`);
     setText("hp-rest-seitai", `+${SEITAI.hp}`);
-    setText("price-seitai", formatYen(SEITAI.price));
+    // 金額・体力の札はライブのチケットと同じ書き方（2026-12-10）
+    setText("price-sleep", formatPrice(0));
+    setText("price-seitai", formatPrice(SEITAI.price));
     const seitai = $('[data-choice="rest-seitai"]');
     if (seitai) {
       seitai.disabled = state.money < SEITAI.price;
