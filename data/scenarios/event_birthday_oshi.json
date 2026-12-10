@@ -53,7 +53,7 @@
     { "who": "$oshi", "text": "「なつみさんには内緒にしとくね（笑）」" },
     { "who": "スタッフ", "text": "「お時間でーす！」" },
     { "who": "$oshi", "text": "「2部は私服だから、そっちも来てね！」" },
-    { "add": { "tokuten.$oshi": 1, "today.$oshi": 1 } },
+    { "add": { "tokuten.$oshi": 1 } },
     { "hide": "member" },
     { "text": "（場面転換）" },
     { "text": "1部が終わって、いよいよ2部の時間だ。" },
@@ -85,7 +85,7 @@
     { "who": "スタッフ", "thought": true, "text": "パシャ！" },
     { "who": "$oshi", "text": "「今日は来てくれてほんとにありがとう！」" },
     { "who": "$oshi", "text": "「なつみさんにも、おめでとうって言ってあげてね！」" },
-    { "add": { "tokuten.$oshi": 1, "today.$oshi": 1 } },
+    { "add": { "tokuten.$oshi": 1 } },
     { "hide": "member" },
     { "call": "end" }
   ],

@@ -3,10 +3,11 @@
   "screen": "room",
   "steps": [
     { "text": "今日は整体に行ってみよう。" },
-    { "change": { "money": "$price" } },
     { "text": "（場面転換）" },
+    { "bg": "seitai" },
     { "text": "ぐっ……そこ、効く……！" },
     { "text": "体がすっかり軽くなった！" },
+    { "change": { "money": "$price" } },
     { "change": { "hp": "$seitaiHp" } },
     { "change": { "doki": "$dokiCost" } },
     { "text": "（場面転換）" },

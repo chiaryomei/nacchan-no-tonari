@@ -12,23 +12,24 @@
       ]
     },
     { "change": { "money": "$price" } },
-    { "text": "（場面転換）" },
-    { "bg": "stage" },
-    { "if": { "is": { "natsu": true } }, "then": [
-      { "if": { "is": { "halloween": true } }, "then": [
-        { "show": "nacchan" }
+    { "loading": "$song", "do": [
+      { "bg": "stage" },
+      { "if": { "is": { "natsu": true } }, "then": [
+        { "if": { "is": { "halloween": true } }, "then": [
+          { "show": "nacchan" }
+        ], "else": [
+          { "show": "なっちゃんステージ１" }
+        ] }
       ], "else": [
-        { "show": "なっちゃんステージ１" }
-      ] }
-    ], "else": [
-      { "show": "member", "who": "$oshi" }
+        { "show": "member", "who": "$oshi" }
+      ] },
+      { "bgm": "$song" }
     ] },
     {
-      "random": [
+      "select": [
         {
-          "weight": 20,
+          "when": { "is": { "song": "らぶこれLIVE" } },
           "do": [
-            { "bgm": "らぶこれLIVE" },
             { "if": { "is": { "natsu": true } }, "then": [
               { "who": "なっちゃん", "text": "「まぁキュンしちゃうのはしょうがないか♡」" },
               { "random": [
@@ -36,9 +37,11 @@
                   { "who": "プレイヤー", "text": "「らぶこれ！キュン！！！！！」" }
                 ] },
                 { "weight": 5, "do": [
+                  { "zoom": "quick" },
                   { "text": "……今、こっち見て言った！？" },
                   { "who": "プレイヤー", "text": "「らぶこれ！キュンキュンキュンキュン！！！！！」" },
                   { "text": "なっちゃんからの確定ファンサ……！もう、思い残すことはない……！" },
+                  { "zoom": "out" },
                   { "change": { "hp": 50, "doki": 50 } }
                 ] }
               ] }
@@ -50,9 +53,8 @@
           ]
         },
         {
-          "weight": 20,
+          "when": { "is": { "song": "Z愛らびゅLIVE" } },
           "do": [
-            { "bgm": "Z愛らびゅLIVE" },
             { "if": { "is": { "natsu": true } }, "then": [
               { "who": "なっちゃん", "text": "「あいしてるぜー！」" },
               { "random": [
@@ -60,9 +62,11 @@
                   { "who": "プレイヤー", "text": "「Z愛らびゅ、Z！」" }
                 ] },
                 { "weight": 5, "do": [
+                  { "zoom": "quick" },
                   { "text": "……今、こっち見て言った！？" },
                   { "who": "プレイヤー", "text": "「Z愛らびゅ！Zーーーーー！！！」" },
                   { "text": "なっちゃんからの確定ファンサ……！もう、思い残すことはない……！" },
+                  { "zoom": "out" },
                   { "change": { "hp": 50, "doki": 50 } }
                 ] }
               ] }
@@ -74,9 +78,8 @@
           ]
         },
         {
-          "weight": 20,
+          "when": { "is": { "song": "カオティックハートビートLIVE" } },
           "do": [
-            { "bgm": "カオティックハートビートLIVE" },
             { "if": { "is": { "natsu": true } }, "then": [
               { "who": "なっちゃん", "text": "「どっきゅんどっきゅん！」" },
               { "random": [
@@ -84,9 +87,11 @@
                   { "who": "プレイヤー", "text": "「カオティックハートビート、うぉおおおお！！」" }
                 ] },
                 { "weight": 5, "do": [
+                  { "zoom": "quick" },
                   { "text": "……なっちゃんが、僕を撃ち抜くポーズをした！？" },
                   { "who": "プレイヤー", "text": "「カオティックハートビート！心臓がもたないーー！！」" },
                   { "text": "なっちゃんからの確定ファンサ……！もう、思い残すことはない……！" },
+                  { "zoom": "out" },
                   { "change": { "hp": 50, "doki": 50 } }
                 ] }
               ] }
@@ -98,9 +103,8 @@
           ]
         },
         {
-          "weight": 20,
+          "when": { "is": { "song": "ぎみぎみらぶLIVE" } },
           "do": [
-            { "bgm": "ぎみぎみらぶLIVE" },
             { "if": { "is": { "natsu": true } }, "then": [
               { "who": "なっちゃん", "text": "「愛してる？」" },
               { "random": [
@@ -108,9 +112,11 @@
                   { "who": "プレイヤー", "text": "「ぎみぎみらぶ、愛してるー！！」" }
                 ] },
                 { "weight": 5, "do": [
+                  { "zoom": "quick" },
                   { "text": "……今、こっち見て言った！？" },
                   { "who": "プレイヤー", "text": "「ぎみぎみらぶ！愛してる！！愛してるーーー！！！」" },
                   { "text": "なっちゃんからの確定ファンサ……！もう、思い残すことはない……！" },
+                  { "zoom": "out" },
                   { "change": { "hp": 50, "doki": 50 } }
                 ] }
               ] }
@@ -122,9 +128,8 @@
           ]
         },
         {
-          "weight": 20,
+          "when": { "is": { "song": "渚の恋砂紋LIVE" } },
           "do": [
-            { "bgm": "渚の恋砂紋LIVE" },
             { "if": { "is": { "natsu": true } }, "then": [
               { "who": "なっちゃん", "text": "「ラスト行くよー！」" },
               { "random": [
@@ -132,9 +137,11 @@
                   { "who": "プレイヤー", "text": "「渚の恋砂紋、僕の好きな曲！」" }
                 ] },
                 { "weight": 5, "do": [
+                  { "zoom": "quick" },
                   { "text": "……え、今、僕を指さした！？" },
                   { "who": "プレイヤー", "text": "「渚の恋砂紋！一生好きな曲ーーー！！！」" },
                   { "text": "なっちゃんからの確定ファンサ……！もう、思い残すことはない……！" },
+                  { "zoom": "out" },
                   { "change": { "hp": 50, "doki": 50 } }
                 ] }
               ] }
@@ -176,19 +183,21 @@
             {
               "weight": "$successRate",
               "do": [
-                { "text": "今日のなっちゃん、すごいぞ！！" },
+                { "text": "今日のなっちゃん、めちゃくちゃ調子いいぞ！！" },
                 { "text": "ニコニコ笑顔、キュン！！" },
                 { "text": "挑発的な表情、グハッ！！" },
+                { "set": { "talks.mood": "good" } },
                 { "change": "$gainSuccess" },
-                { "set": { "talks.mood": "good" } }
+                { "change": { "liveResult.good": 1 } }
               ]
             },
             {
               "weight": "$failRate",
               "do": [
                 { "text": "今日のなっちゃんは本調子じゃなさそうだ。" },
+                { "set": { "talks.mood": "bad" } },
                 { "change": "$lossFail" },
-                { "set": { "talks.mood": "bad" } }
+                { "change": { "liveResult.bad": 1 } }
               ]
             },
             {
@@ -294,7 +303,7 @@
         "until": { "is": { "quit": true } },
         "do": [
           {
-            "if": { "atLeast": { "todayTotal": 5 } },
+            "if": { "atLeast": { "todayTotal": 4 } },
             "then": [
               { "call": "rampageEnd" }
             ]
@@ -330,9 +339,9 @@
     ],
     "rampageMore": [
       {
-        "repeat": 5,
+        "repeat": 4,
         "counter": "round",
-        "until": { "atLeast": { "today.なっちゃん": 5 } },
+        "until": { "atLeast": { "today.なっちゃん": 4 } },
         "do": [
           { "text": "よし、なっちゃんのチェキ券を買いに行くぞ！" },
           { "set": { "vars.pick": "なっちゃん" } },
@@ -344,6 +353,12 @@
     ],
     "rampageEnd": [
       { "who": "スタッフ", "text": "「Sweet Alley特典会終了でーす！」" },
+      {
+        "if": { "atLeast": { "rampage": 1 } },
+        "then": [
+          { "text": "え、もう終わり！？もっともっと会いたいのに……！" }
+        ]
+      },
       { "text": "特典会が終わってしまった。" },
       { "text": "（場面転換）" },
       { "go": "next-turn" }

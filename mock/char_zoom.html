@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>モック：立ち絵が近づく演出</title>
+<style>
+@font-face { font-family: "LightNovelPOP"; src: url("../assets/fonts/LightNovelPOPv2.otf"); }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: #221d3d; color: #e6e0ff; font-family: sans-serif; display: flex; gap: 24px; padding: 14px; justify-content: center; align-items: flex-start; }
+.stage { position: relative; width: 390px; height: 844px; flex: none; overflow: hidden; background: #000; font-family: "LightNovelPOP", sans-serif; zoom: var(--k, 1); }
+.bg { position: absolute; left: -42px; top: 0; width: 475px; height: 844px; max-width: none; transform-origin: 237px 394px; }
+.char { position: absolute; max-width: none; transform-origin: var(--ox) var(--oy); }
+/* ===== 演出（本番でも同じ値）===== */
+.bg, .char { scale: 1; transition: scale .6s ease-in-out; }
+.slow .char { scale: 1.25; transition: scale 2s cubic-bezier(.25, .6, .3, 1); }
+.slow .bg { scale: 1.05; transition: scale 2s cubic-bezier(.25, .6, .3, 1); }
+.quick .char { scale: 1.32; transition: scale .28s cubic-bezier(.2, 1.5, .4, 1); }
+.quick .bg { scale: 1.06; transition: scale .28s ease-out; }
+/* ===== ここまで ===== */
+.status { position: absolute; left: 14px; right: 14px; top: 36px; height: 176px; border-radius: 20px; border: 2px solid #fff; background: rgba(255,178,120,.88); }
+.status b { position: absolute; left: 20px; top: -18px; padding: 6px 18px; border: 2px solid #fff; border-radius: 18px; background: #ff9f55; font-weight: normal; color: #fff; }
+.win { position: absolute; left: 13px; right: 13px; bottom: 40px; height: 160px; border-radius: 20px; border: 2px solid #fff; background: rgba(255,172,108,.9); color: #fff; padding: 32px 26px; font-size: 19px; line-height: 1.6; text-shadow: 0 0 3px #b8470f, 0 0 2px #b8470f, 0 0 2px #b8470f; }
+.win i { position: absolute; left: 20px; top: -20px; padding: 7px 22px; border: 2px solid #fff; border-radius: 18px; background: #ff9f55; font-style: normal; font-size: 16px; }
+.win.is-me, .win.is-mind { background: rgba(126,138,188,.9); text-shadow: 0 0 3px #1b2350, 0 0 2px #1b2350; }
+.win.is-me i { background: #5e6ca8; } .win.is-mind i { display: none; }
+.win u { position: absolute; right: 20px; bottom: 12px; text-decoration: none; }
+.side { width: 360px; font-size: 14px; line-height: 1.6; }
+.side h1 { font-size: 18px; margin: 4px 0 8px; } .side p { margin: 0 0 12px; color: #b9b0e0; }
+.side button { display: block; width: 100%; margin-bottom: 6px; padding: 8px 12px; border: 1px solid #6c62a8; border-radius: 8px; background: #2f2754; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.side button.on { background: #6a5cb4; }
+.tag { float: right; font-size: 12px; padding: 0 8px; border-radius: 9px; background: #8d80cf; } .tag.q { background: #e0568e; }
+@media (max-width: 800px) { body { flex-direction: column; align-items: center; } }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <img class="bg" id="bg" alt=""><img class="char" id="char" alt="">
+  <div class="status"><b>12月4週週末</b></div>
+  <div class="win" id="win"><i id="who"></i><span id="text"></span><u>▼</u></div>
+</div>
+<div class="side">
+  <h1>立ち絵が近づく演出</h1>
+  <p>場面を選んで、ゲーム画面をタップすると次のセリフに進みます。<br>
+  <span class="tag" style="float:none">ゆっくり</span> 2秒かけて1.25倍　<span class="tag q" style="float:none">ぐいっ</span> 0.3秒で1.32倍<br>
+  どちらも、戻るときは0.6秒。背景もほんの少しだけ大きくなります。</p>
+  <div id="list"></div>
+</div>
+<script>
+const C = { // [画像, left, top, width, height, 目の x, 目の y]
+  live: ["なっちゃんLIVE", -145, 97, 659, 989, 170, 394], cin: ["nacchan-1", -95, 112, 560, 840, 190, 394],
+  casual: ["nacchan-3", -74, 65, 611, 815, 176, 394], xmas: ["なっちゃんクリスマスLIVE", -17, 227, 463, 618, 172, 415],
+  stage: ["なっちゃんステージ１", -217, 245, 903, 602, 182, 419], bl: ["なっちゃん生誕祭LIVE２", -66, 111, 578, 770, 181, 384],
+  winter: ["なっちゃん冬私服", -292, -123, 965, 1287, 190, 393] };
+const N = "n", M = "me", S = "mind";
+// 行：[話者, セリフ, 演出（slow＝ゆっくり／quick＝ぐいっ／out＝戻す）]
+const SCENES = [
+  ["シンデレラチケット：シンデレラ？", "slow", "casual", "エレガントな紫色のパーティーダイニング空間.webp", [[N, "「ねえ、ひとつ聞いてもいい？」"], [M, "「うん。」"], [N, "「わたしって、〇〇のシンデレラ？」", "slow"], [S, "（はい／いいえを選ぶ）"], [M, "「うん、僕のシンデレラ。」", "out"]]],
+  ["シンデレラチケット：なつみ。", "slow", "cin", "夢見るオレンジの魔法馬車.webp", [[M, "「シンデレラだけの王子様になるよ！」"], [N, "「……わたし、シンデレラじゃなくて、なつみ。」", "slow"], [M, "「なつみだけの王子様になる！」"], [N, "「ん。じゃあ、よそ見したら目潰しだから。」", "out"]]],
+  ["シンデレラチケット：うん、まってる。", "slow", "cin", "夢見るオレンジの魔法馬車.webp", [[M, "「迎えにいかせてくれないかな？」"], [N, "「……。」"], [N, "「うん、まってる。」", "slow"], [N, "「わたしの舞踏会が終わったら、ね。」"], [M, "「え、それって……。」"], [S, "……0時の鐘だ。", "out"]]],
+  ["シンデレラチケット：王子様。", "slow", "casual", "エレガントな紫色のパーティーダイニング空間.webp", [[N, "「約束だからね？」"], [N, "「……ちゃんと迎えに来てね、王子様。」", "slow"], [M, "「ん？何か言った？」"], [N, "「なんでもない！またねー！（笑）」", "out"]]],
+  ["卒業：迎えに来たよ。", "slow", "winter", "紫の王冠とガラス靴の宮殿会場.webp", [[S, "僕はチェキホルダーを差し出した。"], [S, "あの日もらった、ガラスの靴。"], [M, "「迎えに来たよ。」", "slow"], [S, "去年の今日、ここで言えなかった言葉。"], [M, "「誕生日おめでとう。」"], [S, "（近づいたまま、画面が消えてエンドへ）"]]],
+  ["クリスマスライブ：すきな人", "slow", "xmas", "stage2.webp", [[N, "「それもだけど！」"], [N, "「クリスマスはすきな人と過ごさないといけないんだよ？」", "slow"], [M, "「それって……。」"], [N, "「ん？」"], [S, "……。"], [M, "「そ、そういえば、なっちゃん！」", "out"]]],
+  ["11月の特典会：すきな人", "slow", "live", "stage2.webp", [[N, "「クリスマスはすきな人と過ごさないといけないんだよ？」", "slow"], [M, "（次のなっちゃんのセリフで戻す）", "out"]]],
+  ["初めての特典会：わたしだよね？（5回目）", "quick", "live", "stage2.webp", [[N, "「おーい！！」"], [M, "「〇〇かな。」"], [N, "「…………わたしだよね？」", "quick"], [M, "「〇〇かな。」", "out"]]],
+  ["初めての特典会：すきになった？", "quick", "live", "stage2.webp", [[M, "「全然大丈夫！」"], [N, "「あ、ほんと？じゃあ、すきになった？」", "quick"], [M, "「うん、いや。」"], [N, "「え！！違うの？すきになってないの？」", "out"]]],
+  ["特典会：最推しがなっちゃんに変わるとき", "quick", "live", "stage2.webp", [[N, "「てか、〇〇推しだよね？あれ、違う？わたし？」", "quick"], [S, "最推しがなっちゃんになった！", "out"]]],
+  ["オフイベ：目潰しだから！", "quick", "casual", "エレガントな紫色のパーティーダイニング空間.webp", [[M, "「絶対気にしてるじゃん。」"], [N, "「よそ見したら目潰しだから！」", "quick"], [M, "「しません！」"], [M, "「……。」", "out"]]],
+  ["オフイベ：新婚さんみたいだね！", "quick", "casual", "エレガントな紫色のパーティーダイニング空間.webp", [[N, "「どうしよっかなー。」"], [N, "「なんかさ、この会話、新婚さんみたいだね！」", "quick"], [M, "「……！？」"], [N, "「ん？」"], [M, "「……ごちそうさまでした。」", "out"]]],
+  ["生誕祭：ファンサ「♡」", "quick", "bl", "紫の光に包まれた夢幻の城ステージ.webp", [[S, "ピッ！"], [N, "「♡」", "quick"], [S, "！？"], [S, "今こっち見たよね！？"], [S, "今日来て本当によかった……！！", "out"]]],
+  ["ライブ：確定ファンサ", "quick", "stage", "stage.webp", [[N, "「まぁキュンしちゃうのはしょうがないか♡」"], [S, "……今、こっち見て言った！？", "quick"], [M, "「らぶこれ！キュンキュンキュンキュン！！！！！」"], [S, "なっちゃんからの確定ファンサ……！もう、思い残すことはない……！"], [S, "（このあと体力・ドキドキ）", "out"]]],
+];
+const $ = (s) => document.querySelector(s);
+let scene = 0, row = 0;
+function show() {
+  const [who, text, fx] = SCENES[scene][4][row];
+  $("#win").className = "win" + (who === M ? " is-me" : who === S ? " is-mind" : "");
+  $("#who").textContent = who === M ? "プレイヤー" : "島田菜津美";
+  $("#text").textContent = text;
+  if (fx) $("#stage").className = "stage" + (fx === "out" ? "" : " " + fx);
+}
+function open(i) {
+  scene = i; row = 0;
+  const [, , key, bg] = SCENES[i], [img, l, t, w, h, x, y] = C[key];
+  const st = $("#stage"); st.className = "stage";
+  $("#bg").src = "../assets/images/" + bg;
+  const c = $("#char"); c.src = `../assets/images/${img}.webp`;
+  c.style.cssText = `left:${l}px;top:${t}px;width:${w}px;height:${h}px;--ox:${x - l}px;--oy:${y - t}px`;
+  document.querySelectorAll("#list button").forEach((b, k) => b.classList.toggle("on", k === i));
+  show();
+}
+$("#list").innerHTML = SCENES.map(([n, k], i) => `<button data-i="${i}">${n}<span class="tag${k === "quick" ? " q" : ""}">${k === "quick" ? "ぐいっ" : "ゆっくり"}</span></button>`).join("");
+$("#list").onclick = (e) => { const b = e.target.closest("button"); if (b) open(+b.dataset.i); };
+$("#stage").onclick = () => { if (++row < SCENES[scene][4].length) show(); else open(scene); };
+const fit = () => $("#stage").style.setProperty("--k", Math.min(1, (innerHeight - 28) / 844));
+addEventListener("resize", fit); fit();
+const q = new URLSearchParams(location.search);
+open(+(q.get("s") ?? 0));
+for (let i = 0; i < +(q.get("n") ?? 0); i++) { row++; show(); }
+</script>
+</body>
+</html>

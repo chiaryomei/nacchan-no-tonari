@@ -17,9 +17,9 @@
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=20261210">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png?v=20261210">
   <link rel="preload" href="./assets/fonts/LightNovelPOPv2.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=20261210">
+  <link rel="stylesheet" href="./style.css?v=20261211">
   <script src="./assets/vendor/budoux-ja-model.js" defer></script>
-  <script src="./script.js?v=20261210" defer></script>
+  <script src="./script.js?v=20261211" defer></script>
 </head>
 <body>
   <!-- 画面の比率が合わずに余った部分（左右・上下）に、今の背景をぼかして広げる -->
@@ -145,6 +145,10 @@
       <img class="scene-char scene-char--sprite" data-char="sprite" alt="">
       <img class="scene-char scene-char--phone" data-char="sns-phone" src="./assets/images/ぼかしたSNS画面の斜めスマホモックアップ.webp" alt="SNSの画面">
       <img class="scene-char scene-char--phone" data-char="sns-phone-night" src="./assets/images/紫に輝く夜景のスマートフォン.webp" alt="SNSの画面">
+      <!-- チェキのアップ（シンデレラチケット・卒業シナリオ。2026-12-11 承認 mock/cheki_up.png） -->
+      <img class="scene-char scene-char--cheki" data-char="cheki-promise" src="./assets/images/手書きメッセージのポラロイド写真.webp" alt="「約束！」のチェキ">
+      <img class="scene-char scene-char--cheki" data-char="cheki-holder" src="./assets/images/オレンジフレームの思い出ポラロイドチャーム.webp" alt="チェキホルダーに入った初めてのチェキ">
+      <img class="scene-char scene-char--cheki scene-char--cheki-event" data-char="cheki-holder-event" src="./assets/images/オレンジフレームの思い出ポラロイドチャーム.webp" alt="チェキホルダーに入った初めてのチェキ">
       <!-- シンデレラモードの光（なっちゃんに重ねてやわらかく光らせる。シナリオの "cinderella"） -->
       <div class="cin-glow" data-cin-glow aria-hidden="true"></div>
       <!-- シンデレラモードの5つのピースときらきら（中身は script.js で作る） -->
@@ -376,10 +380,6 @@
               <div class="member-texts"><span data-bind="selNick"></span><span data-bind="selColor"></span></div>
             </div>
             <div class="member-stats" data-member-stats></div>
-            <div class="cin-box" data-cinderella hidden>
-              <span class="cin-title">シンデレラピース</span>
-              <div class="cin-items" data-cinderella-items></div>
-            </div>
           </div>
         </div>
         <div class="power-box">
@@ -482,6 +482,21 @@
     <div class="toast" role="status" data-toast hidden></div>
     <!-- シナリオ（JSON）が読めないときの知らせ（どのファイルの何行目か）。タップで閉じる -->
     <div class="scenario-error" role="alert" data-scenario-error data-action="close-scenario-error" hidden></div>
+
+    <!-- ===== ロード画面（中身のトピックは script.js の TOPICS。2026-12-10） ===== -->
+    <div class="loading" data-loading hidden>
+      <div class="loading-bg"></div><div class="loading-veil"></div>
+      <div data-ld-sparks></div>
+      <div class="ld-ticket-area"><div class="ld-ticket-float" data-ld-ticket></div></div>
+      <div class="ld-load" data-ld style="--p:0" role="progressbar" aria-label="読み込み中" aria-valuemin="0" aria-valuemax="100">
+        <div class="ld-load-road">
+          <svg class="ld-load-castle" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 46V28h6v-9l4-9 4 9v5h3V14l3-11 3 11v10h3v-5l4-9 4 9v27z" transform="translate(-1)" fill="#efe8ff" stroke="#6a5cb4" stroke-width="1.6" stroke-linejoin="round"/><path d="M21 46v-9a4 4 0 0 1 8 0v9z" fill="#ffd95a" stroke="#6a5cb4" stroke-width="1.4"/><path d="M14 27v4M35 27v4M25 24v4" stroke="#ffb52e" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <div class="ld-load-carriage"><i></i><i></i><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="11.5" rx="8.5" ry="6.3" fill="#ffa64d" stroke="#c4601a" stroke-width="1.3"/><path d="M12 5.2v12.6M7.6 6.4c-1.4 3-1.4 7.2 0 10.2M16.4 6.4c1.4 3 1.4 7.2 0 10.2" fill="none" stroke="#c4601a" stroke-width="1.1"/><path d="M12 5.2c0-1.400.8-2.400 2.200-2.600" fill="none" stroke="#4f8a32" stroke-width="1.6" stroke-linecap="round"/><circle cx="6.5" cy="19.2" r="2.6" fill="#ffe9a8" stroke="#b8860b" stroke-width="1.2"/><circle cx="17.5" cy="19.2" r="2.6" fill="#ffe9a8" stroke="#b8860b" stroke-width="1.2"/></svg></div>
+        </div>
+        <div class="ld-load-bar"><div></div></div>
+        <div class="ld-load-foot"><span class="ld-load-text" data-ld-text aria-hidden="true"></span><span class="ld-load-pct" data-ld-pct>0%</span></div>
+      </div>
+    </div>
 
     <!-- 画面切り替え用のフェード幕 -->
   </main>

@@ -6,7 +6,7 @@
     {
       "if": { "atLeast": { "rampage": 1 } },
       "then": [
-        { "set": { "vars.chekiHp": 0 } }
+        { "set": { "vars.chekiHp": -1 } }
       ],
       "else": [
         { "set": { "vars.chekiHp": -5 } }
@@ -63,7 +63,14 @@
     { "hide": "member" },
     {
       "if": { "atLeast": { "rampage": 1 } },
-      "then": [],
+      "then": [
+        {
+          "if": { "is": { "hp": 0 } },
+          "then": [
+            { "call": "faint" }
+          ]
+        }
+      ],
       "else": [
         {
           "if": { "is": { "hp": 0 } },
@@ -78,12 +85,33 @@
     { "text": "（場面転換）" }
   ],
   "blocks": {
+    "faint": [
+      { "text": "もう一回……もう一回、なっちゃんに会いに行くんだ……！" },
+      { "text": "こんなところで休んでる場合じゃない！" },
+      { "text": "よーし、行くぞー！！" },
+      { "text": "一歩踏み出した瞬間、足に力が入らなかった。" },
+      { "text": "視界がぐにゃりとゆがむ。" },
+      { "text": "……あれ？" },
+      { "se": "ペタッ" },
+      { "text": "バタッ！" },
+      { "who": "スタッフ", "text": "「お客さん！？大丈夫ですか！？」" },
+      { "text": "遠くで、次の人を呼ぶ声が聞こえる……。" },
+      { "text": "なっちゃん……。" },
+      { "text": "（場面転換）" },
+      { "bg": "room-bed" },
+      { "text": "……ここは、僕の部屋？" },
+      { "text": "どうやら、気絶してしまったらしい……。" },
+      { "set": { "rampage": 0, "rampageNext": false, "doki": 0 } },
+      { "go": "next-turn" }
+    ],
     "talkEnd": [
       {
         "if": { "is": { "oshiToNatsu": true } },
         "then": [
+          { "zoom": "quick" },
           { "emote": "question" },
-          { "who": "なっちゃん", "text": "「てか、{oshi}推しだよね？あれ、違う？わたし？」" }
+          { "who": "なっちゃん", "text": "「てか、{oshi}推しだよね？あれ、違う？わたし？」" },
+          { "zoom": "out" }
         ]
       }
     ],
