@@ -1,0 +1,57 @@
+/* 豪華なボタン・ウィンドウ（ラベンダーの縁・グラデーション・きらきら。2026-12-12 承認 mock/ui_rich_lavender.png）
+   配置は style.css のまま、見た目だけを上書きする。元の見た目に戻すときは、index.html の ui-rich.css の1行を消す */
+:root{
+  --edge:linear-gradient(135deg,#ffffff 0%,#d9ccff 22%,#9d86e6 42%,#f6f0ff 56%,#b9a6f2 76%,#ffffff 100%);
+  --star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 0c.8 7.800 3.200 11 12 12-8.800 1-11.200 4.200-12 12-.8-7.800-3.200-11-12-12C8.800 11 11.200 7.800 12 0z'/%3E%3C/svg%3E");
+}
+/* ---- ボタン：金の縁＋宝石のグラデーション＋光が走る＋きらきら ---- */
+:where(.btn3d){position:relative}
+.btn3d{
+  --c1:#b9c4ff;--c2:#6a78d6;--c3:#3b3f97;
+  border:2px solid transparent;overflow:hidden;
+  background:radial-gradient(120% 60% at 50% 0,rgba(255,255,255,.6),transparent 70%) padding-box,linear-gradient(165deg,var(--c1),var(--c2) 50%,var(--c3)) padding-box,var(--edge) border-box;
+  box-shadow:0 4px 10px rgba(30,16,80,.4),0 0 10px rgba(205,185,255,.35);
+}
+.btn3d{isolation:isolate}
+.btn3d::before{content:"";position:absolute;z-index:-1; /* 星は文字の後ろ */inset:0;pointer-events:none;background:var(--star) 12% 20%/9px no-repeat,var(--star) 90% 16%/13px no-repeat,var(--star) 84% 84%/8px no-repeat;filter:drop-shadow(0 0 3px #fff);animation:richTw 2.6s ease-in-out infinite}
+.btn3d::after{content:"";position:absolute;top:-30%;bottom:-30%;left:0;width:36%;transform:translateX(-170%) skewX(-22deg);pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:richSweep 4.2s ease-in-out infinite}
+.btn3d:disabled{filter:saturate(.45)}.btn3d:disabled::before,.btn3d:disabled::after{display:none}
+@keyframes richTw{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes richSweep{0%,55%{transform:translateX(-170%) skewX(-22deg)}85%,100%{transform:translateX(370%) skewX(-22deg)}}
+.btn3d--lavender{--c1:#f9e3ff;--c2:#c79df0;--c3:#8468d8}
+.btn3d--black{--c1:#555;--c2:#1a1a1a;--c3:#000}
+.title-button:nth-child(2)::after{animation-delay:.5s}.title-button:nth-child(3)::after{animation-delay:1s}
+.btn3d--oshi{--c1:#fff;--c2:rgb(var(--oshi-rgb));--c3:rgb(var(--oshi-rgb))}
+.btn3d--black::before,.status-bag::before,.status-menu::before,.line-log::before{display:none}
+/* 行動の4つは色を分ける */
+.action-button[data-detail="baito"]{--c1:#b5f3ff;--c2:#3ca9e0;--c3:#1d4fa8;--ol:#123a80}
+.action-button[data-detail="live"]{--c1:#ffd9a8;--c2:#ff7a7f;--c3:#d6317f;--ol:#8c1850}
+.action-button[data-detail="oshi"]{--c1:#ffd6fb;--c2:#c27af0;--c3:#7436c4;--ol:#4d1c8c}
+.action-button[data-detail="rest"]{--c1:#c9d2ff;--c2:#6474dd;--c3:#2d2f85;--ol:#1d1f63}
+.action-button,.detail-button{text-shadow:1.5px 0 0 var(--ol),-1.5px 0 0 var(--ol),0 1.5px 0 var(--ol),0 -1.5px 0 var(--ol),1px 1px 0 var(--ol),-1px -1px 0 var(--ol),1px -1px 0 var(--ol),-1px 1px 0 var(--ol)}
+.action-button:nth-child(2)::after{animation-delay:.35s}.action-button:nth-child(3)::after{animation-delay:.7s}.action-button:nth-child(4)::after{animation-delay:1.05s}
+.action-button:nth-child(even)::before{animation-delay:1.2s}
+.action-icon{border:2px solid transparent;background:radial-gradient(circle at 35% 25%,#fff 45%,#eee6ff) padding-box,var(--edge) border-box;color:var(--c3);box-shadow:0 0 10px rgba(255,255,255,.7)}
+/* 選択肢（色はメンバーカラーなどのまま。縁・つや・光を足す） */
+.choice-button{box-shadow:0 0 0 2px #cdbcff,0 0 0 3px #7a64c8,0 5px 14px rgba(30,16,80,.45),0 0 14px rgba(205,185,255,.45),inset 0 12px 14px -8px rgba(255,255,255,.75),inset 0 -10px 14px -8px rgba(30,10,70,.4)!important;border:0}
+/* ---- ウィンドウ：金の縁取り・つや・四隅のきらめき ---- */
+.win{border-color:#cdbcff}.action-area>.win{border-color:transparent}
+.action-area>.win,.status-window{box-shadow:0 6px 20px rgba(30,16,80,.4),0 0 14px rgba(205,185,255,.28),inset 0 0 22px rgba(255,255,255,.28)}
+.status-window{border-color:transparent;background:linear-gradient(165deg,rgba(255,255,255,.5),transparent 42%,rgba(0,0,0,.12)),var(--oshi-win)}
+.action-area>.win::before,.status-window::before{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2.5px;background:var(--edge);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.action-area>.win::after,.status-window::after{content:"";position:absolute;inset:-9px;pointer-events:none;background:var(--star) 0 100%/20px no-repeat,var(--star) 100% 100%/15px no-repeat,var(--star) 12px calc(100% - 4px)/9px no-repeat,var(--star) calc(100% - 2px) 62%/10px no-repeat;filter:drop-shadow(0 0 4px #d9ccff);animation:richTw 3.2s ease-in-out infinite}
+.action-area>.line-window{background:linear-gradient(165deg,rgba(255,255,255,.3),transparent 40%,rgba(30,14,90,.28)),var(--line-win,var(--player-win))}
+.action-area>.action-window,.action-area>.detail-window{background:linear-gradient(165deg,rgba(206,190,255,.75),rgba(104,108,196,.85) 55%,rgba(58,48,140,.9))}
+.line-plate,.status-date{border-color:transparent;background:linear-gradient(rgba(255,255,255,.5),transparent 55%,rgba(0,0,0,.12)) padding-box,linear-gradient(var(--line-plate,rgb(var(--player-rgb))),var(--line-plate,rgb(var(--player-rgb)))) padding-box,var(--edge) border-box}
+.status-date{background:linear-gradient(rgba(255,255,255,.5),transparent 55%,rgba(0,0,0,.08)) padding-box,linear-gradient(rgb(var(--oshi-rgb)),rgb(var(--oshi-rgb))) padding-box,var(--edge) border-box}
+.line-log{background:linear-gradient(rgba(255,255,255,.5),transparent 60%) padding-box,linear-gradient(var(--line-plate,rgb(var(--player-rgb))),var(--line-plate,rgb(var(--player-rgb)))) padding-box,var(--edge) border-box;position:absolute}
+.status-oshi{border:2px solid transparent;background:linear-gradient(100deg,#fff,#f6f1ff 45%,#fff 55%,#fff1f6) padding-box,var(--edge) border-box;box-shadow:0 2px 8px rgba(70,40,140,.2)}
+.status-icon{border:1.5px solid transparent;background:radial-gradient(circle at 35% 25%,#fff 50%,#ece4ff) padding-box,var(--edge) border-box}
+.status-window .gauge{box-shadow:0 0 0 1.5px #b09be8,inset 0 2px 4px rgba(50,30,110,.3)}
+.status-window .gauge-fill{position:relative;overflow:hidden;background-image:linear-gradient(rgba(255,255,255,.65),transparent 55%,rgba(0,0,0,.15))!important}
+.status-window .gauge-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%) 0 0/220% 100%;animation:richG 2.8s linear infinite}
+@keyframes richG{from{background-position:160% 0}to{background-position:-80% 0}}
+.choice-window{border-color:#cdbcff!important;box-shadow:0 0 0 1px #7a64c8,0 0 18px rgba(205,185,255,.5),inset 0 0 22px rgba(255,255,255,.3)!important}
+/* ステータス画面のメンバーのボタンは「最推し」の札がはみ出すので切り取らない */
+.member-button{overflow:visible}.member-button::before,.member-button::after{display:none}
+@media (prefers-reduced-motion:reduce){.btn3d::before,.btn3d::after,.action-area>.win::after,.status-window::after,.gauge-fill::after{animation:none!important}.btn3d::after,.status-window .gauge-fill::after{display:none}}
