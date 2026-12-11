@@ -5061,7 +5061,7 @@
   const ENDROLL = {
     // 背景：動かさずに、この順にフェードで切り替える。全体の長さ（監督が消え切るまで）を枚数で等分し、最後の1枚は誕生日メッセージまで（2026-12-08 承認 mock/endroll_fade.html）
     bgs: [
-      "./assets/images/紫の光に包まれた夢幻の城ステージ.webp",
+      "./assets/images/薔薇と魔法の華麗な舞台.webp",
       "./assets/images/紫の輝きに包まれた夢幻の城ステージ.webp", // 2026-12-08 追加
       "./assets/images/title-bg.webp",
       "./assets/images/紫の魔法が輝くシンデレラステージ.webp",
