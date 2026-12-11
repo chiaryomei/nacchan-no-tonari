@@ -1563,9 +1563,9 @@
     // 生誕祭（12月21日）：客席（stage.webp を暗く）
     "hall-seats": { src: "./assets/images/stage.webp", left: -42, width: 475, dark: 0.55 },
     // 島田菜津美生誕祭2026（2026-12-05）。客席＝ステージの画像を暗く。特典会も同じ画像（特典会・客席の画像は後日差し替え）
-    "birthday-seats": { src: "./assets/images/紫の光に包まれた夢幻の城ステージ.webp", left: -42, width: 475, dark: 0.55 },
-    "birthday-stage": { src: "./assets/images/紫の光に包まれた夢幻の城ステージ.webp", left: -42, width: 475 },
-    "birthday-live-tokuten": { src: "./assets/images/青白い光の童話宮殿ステージ.webp", left: -42, width: 475 },
+    "birthday-seats": { src: "./assets/images/薔薇と魔法の華麗な舞台.webp", left: -42, width: 475, dark: 0.55 },
+    "birthday-stage": { src: "./assets/images/薔薇と魔法の華麗な舞台.webp", left: -42, width: 475 },
+    "birthday-live-tokuten": { src: "./assets/images/黄金の薔薇が輝く幻想劇場ステージ.webp", left: -42, width: 475 },
     // 帰り道（夜の駅前。クリスマスライブの最後）。駅の入口のあたり
     "station-night": { src: "./assets/images/繁華街の駅前（夜）.jpg", left: -300, width: 1500 },
     // 生誕祭の会場の前（夕方の駅前）
