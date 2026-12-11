@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><title>エンド表示のモック</title>
+<style>@font-face{font-family:P;src:url(../assets/fonts/LightNovelPOPv2.otf)}
+body{margin:0;background:#1a1826;display:flex;gap:16px;padding:16px;font-family:P,sans-serif;width:max-content}
+.e{position:relative;width:390px;height:844px;overflow:hidden;flex:none;color:#fff;background:#000}
+.bg{position:absolute;left:-42px;top:0;width:475px;height:844px;object-fit:cover}
+.sh{position:absolute;inset:0;background:radial-gradient(ellipse 330px 240px at 50% 50%,rgba(12,8,34,.78),rgba(12,8,34,.25) 75%),linear-gradient(rgba(12,8,34,.35),rgba(12,8,34,.1) 40%,rgba(12,8,34,.6))}
+.b{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center}
+.b svg{display:block;margin:0 auto}
+.k{display:flex;flex-direction:column;align-items:center;margin:6px 0 4px;line-height:1.1;white-space:nowrap;font-size:46px;letter-spacing:.06em;padding-left:.06em}
+.k span{background:var(--g);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 1px var(--d)) drop-shadow(0 2px 2px var(--d)) drop-shadow(0 0 14px var(--l))}
+.ln{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0}.ln i{width:90px;height:1.5px;background:linear-gradient(90deg,transparent,var(--c))}.ln i:last-child{transform:scaleX(-1)}.ln b{width:8px;height:8px;background:var(--c);transform:rotate(45deg)}
+.t{font-size:19px;letter-spacing:.08em;text-shadow:0 0 3px var(--d),0 0 8px var(--d)}
+.h{position:absolute;left:0;right:0;bottom:60px;text-align:center;font-size:13px;opacity:.75}
+.s{position:absolute;width:var(--z);height:var(--z);background:radial-gradient(circle,#fff,transparent 65%);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation:t 2.4s var(--a) infinite}
+@keyframes t{0%,100%{opacity:.15}50%{opacity:1}}</style>
+<script>
+const A='../assets/images/';
+const gold=['linear-gradient(#fffbe2,#ffd95a 55%,#e8a21c)','#5a3800','#ffd95a'],lav=['linear-gradient(#fff,#d9d0ff 50%,#a596e6)','#2d2462','#cbc2f0'],pur=['linear-gradient(#fff,#e7ddff)','#24194f','#cbc2f0'],gry=['linear-gradient(#f4f4f8,#a9acbb)','#14161f','#9da1b4'],pk=['linear-gradient(#fff,#ffd0e6 50%,#ff8fc4)','#6b1f4a','#ffc2de'];
+[['BAD','さよなら、Sweet Alley','stage3.webp',gry,'brightness(.55) saturate(.5)',0],['NORMAL','東京ガーデンシアター公演','紫の輝きに包まれた夢幻の城ステージ.webp',pur,'brightness(.85)',6],['BUDOKAN','日本武道館公演','紫の魔法が輝くシンデレラステージ.webp',lav,'brightness(.85)',10],['CINDERELLA','シンデレラチケット','夢見るオレンジの魔法馬車.webp',pk,'brightness(.85)',14],['BEST','ガラスの靴を持って','紫の王冠とガラス靴の宮殿会場.webp',gold,'brightness(1.05)',24]].forEach(([k,t,s,c,f,n],x)=>{
+let sp='';for(let i=0;i<n;i++)sp+=`<i class="s" style="left:${(i*137+x*41)%380}px;top:${(i*211+60)%780}px;--z:${12+i*7%18}px;--a:${(i*.37)%2.4}s"></i>`;
+document.write(`<div class="e" style="--g:${c[0]};--d:${c[1]};--l:${c[2]}88;--c:${c[2]}"><img class="bg" style="filter:${f}" src="${A+s}"><div class="sh"></div>${sp}<div class="b"><svg width="64" height="52" viewBox="0 0 24 24" fill="${c[2]}" stroke="${c[1]}" stroke-width=".8" stroke-linejoin="round"><path d="M3 17.5L4.6 8.5l4 4.2L12 5.5l3.4 7.2 4-4.2L21 17.5z"/><rect x="3" y="18" width="18" height="2.6" rx="1"/></svg><div class="k"><span>${k}</span><span>END</span></div><div class="ln"><i></i><b></b><i></i></div><div class="t">${t}</div></div><div class="h">タップでタイトルへ</div></div>`)});
+</script></html>

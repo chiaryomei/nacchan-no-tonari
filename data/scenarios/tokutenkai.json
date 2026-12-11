@@ -3,15 +3,7 @@
   "screen": "room",
   "steps": [
     { "loadTalks": true },
-    {
-      "if": { "atLeast": { "rampage": 1 } },
-      "then": [
-        { "set": { "vars.chekiHp": -1 } }
-      ],
-      "else": [
-        { "set": { "vars.chekiHp": -5 } }
-      ]
-    },
+    { "set": { "vars.chekiHp": -5 } },
     {
       "random": [
         {
@@ -102,6 +94,8 @@
       { "text": "……ここは、僕の部屋？" },
       { "text": "どうやら、気絶してしまったらしい……。" },
       { "set": { "rampage": 0, "rampageNext": false, "doki": 0 } },
+      { "se": "決定ボタンを押す26" },
+      { "text": "{=なっちゃんへのドキドキが落ち着いた……。}", "status": true },
       { "go": "next-turn" }
     ],
     "talkEnd": [
@@ -202,7 +196,7 @@
       {
         "if": { "is": { "pick": "なっちゃん" } },
         "then": [
-          { "change": { "hp": "$chekiHp", "natsu.好感度": 3, "doki": 5 } }
+          { "change": { "hp": "$chekiHp", "cuteHeal": 1, "natsu.好感度": 3, "doki": 5 } }
         ],
         "else": [
           { "change": { "hp": "$chekiHp", "likes.$pick": 3, "doki": -5 } }
@@ -222,7 +216,7 @@
           { "change": { "items.$gift": -1 } },
           { "call": "talkEnd" },
           { "change": "$giftLoss" },
-          { "change": { "hp": "$chekiHp" } }
+          { "change": { "hp": "$chekiHp", "cuteHeal": 1 } }
         ],
         "else": [
           { "change": { "items.$gift": -1 } },
@@ -247,7 +241,7 @@
           { "who": "プレイヤー", "text": "「喜んでもらえてよかった！」" },
           { "call": "talkEnd" },
           { "change": "$giftGain" },
-          { "change": { "hp": "$chekiHp" } },
+          { "change": { "hp": "$chekiHp", "cuteHeal": 1 } },
           { "add": { "gifted.$pick.$gift": 1 } }
         ]
       }

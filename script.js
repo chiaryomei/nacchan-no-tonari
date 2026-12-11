@@ -79,7 +79,7 @@
       flags: {}, // イベントで得たもの（offevent＝オフイベ参加権）
       cinderella: { ...CINDERELLA_DEFAULT }, // シンデレラピースの入手フラグ（なっちゃんの5ステータスに1つずつ）
       talks: { done: [], today: [], chain: null, mood: null }, // 特典会の会話の記録（talkState）
-      liveBoost: -1, // 推し活（なっちゃん）をした次のターン。そのターンのライブの成功率+30（2026-12-10）
+      liveBoost: -1, // 推し活（なっちゃん）をした次のターン。そのターンのライブの成功率+50（2026-12-11）
       cinderellaMode: null, // シンデレラモードに入るか（オフイベの最後で1回だけ判定。null＝まだ判定していない）
     };
   }
@@ -352,6 +352,7 @@
       onLeave() {
         closeAllOverlays();
         setCharZoom(null, true);
+        setCinderellaLook(false);
         appElement.classList.toggle("is-rampage", false); // 暴走中のピンクのフィルターを外す（メイン画面に戻ると renderMain で付け直す）
       },
     },
@@ -527,6 +528,10 @@
     try {
       await wait(FADE_DURATION_MS);
       await runLoading(key);
+      // 前の場面のメッセージ（支払いなど）が、ロード画面のあとに残らないように消す（2026-12-11）
+      clearStack();
+      setLineSpeaker(lineElements(), null);
+      $("[data-line-body]").textContent = "";
       const result = await beforeReveal();
       updateMainBackdrop();
       fadeElement.classList.remove("is-covered");
@@ -548,7 +553,7 @@
   // 最推しのテーマカラーをメイン画面に反映する
   function applyOshiTheme() {
     // 最推しが決まるまではプレイヤーのネイビー
-    const member = MEMBER_BY_KEY[state.oshi] ?? { ...PLAYER_COLOR, key: null };
+    const member = cinderellaLook ? { ...CINDERELLA_COLOR, key: null } : MEMBER_BY_KEY[state.oshi] ?? { ...PLAYER_COLOR, key: null };
     const root = document.documentElement.style;
     root.setProperty("--oshi-rgb", member.rgb);
     root.setProperty("--oshi-deep", member.deep);
@@ -573,7 +578,7 @@
 
   function renderMain() {
     applyOshiTheme();
-    setText("oshiName", state.oshi ?? "？？？"); // 最推しが決まるまでは ？？？
+    setText("oshiName", cinderellaLook ? "シンデレラ" : state.oshi ?? "？？？"); // 最推しが決まるまでは ？？？
     renderTurnPlan();
     $$('[data-bind="date"]').forEach((plate) => {
       // 日付が切り替わっている途中は、新しい日付のほうだけを書き換える（全部を書き換えると、札が2段になって崩れる。2026-12-09）
@@ -742,7 +747,24 @@
 
   // 話者。null＝主人公の心の声。プレイヤーの名前は入力前は「？？？」
   // スタッフの名前プレートは、いったんプレイヤーと同じ色
+  // シンデレラの姿のなっちゃん（シンデレラチケットの変身中・卒業の再会）。名前プレート・セリフウィンドウ・ステータスウィンドウをラベンダーにする。
+  // シナリオの { "look": "cinderella" } で始まり、{ "look": null } か次のシナリオで元に戻る（セーブはシナリオの頭からなので、状態には持たない。2026-12-11）
+  const CINDERELLA_COLOR = { rgb: "179, 168, 227", deep: "#3d3477" };
+  const CINDERELLA_SPEAKER = "なっちゃん（シンデレラ）"; // ログに残すときの話者
+  let cinderellaLook = false;
+
+  function setCinderellaLook(on) {
+    if (cinderellaLook === on) {
+      return;
+    }
+    cinderellaLook = on;
+    renderMain();
+  }
+
   function speakerOf(who) {
+    if (who === CINDERELLA_SPEAKER || (who === "なっちゃん" && cinderellaLook)) {
+      return { ...MEMBER_BY_KEY["なっちゃん"], ...CINDERELLA_COLOR };
+    }
     if (who && MEMBER_BY_KEY[who]) {
       return MEMBER_BY_KEY[who];
     }
@@ -757,8 +779,8 @@
       return { ...STAFF_COLOR, key: who, full: "？？？" };
     }
     if (who === "？？？") {
-      // 正体を伏せた話者（名前プレート「？？？」・なっちゃんのオレンジ。卒業シナリオの再会。2026-12-10）
-      return { ...MEMBER_BY_KEY["なっちゃん"], key: who, full: who };
+      // 正体を伏せた話者（名前プレート「？？？」・シンデレラのラベンダー。卒業シナリオの再会。2026-12-11 オレンジから変更）
+      return { ...CINDERELLA_COLOR, key: who, full: who };
     }
     return { ...PLAYER_COLOR, key: "プレイヤー", full: state.playerName || "？？？" };
   }
@@ -803,7 +825,7 @@
       }
     };
 
-    text.split(/(\*\*|\{[+=!~^-][^}]*\})/).forEach((token) => {
+    text.split(/(\*\*|\{[+=!~^_-][^}]*\})/).forEach((token) => {
       if (!token) {
         return;
       }
@@ -811,7 +833,12 @@
         strong = !strong;
         return;
       }
-      if (/^\{[+=!~^-]/.test(token)) {
+      if (/^\{[+=!~^_-]/.test(token)) {
+        if (token[1] === "_") {
+          // {_…}：名前の色を付けない（ふつうの文字の色のまま。2026-12-12）
+          segments.push({ text: token.slice(2, -1), fill: strong ? light : "#ffffff", deep: speaker.deep, strong });
+          return;
+        }
         emit(token.slice(2, -1), token[1] === "+" ? UP_COLOR : token[1] === "=" ? SAME_COLOR : token[1] === "!" ? PINK_COLOR
           : token[1] === "~" ? SYSTEM_COLOR : token[1] === "^" ? PIECE_COLOR : DOWN_COLOR);
         return;
@@ -822,7 +849,7 @@
   }
 
   function plainLength(text) {
-    return text.replace(/\*\*/g, "").replace(/\{[+=!~^-]([^}]*)\}/g, "$1").length;
+    return text.replace(/\*\*/g, "").replace(/\{[+=!~^_-]([^}]*)\}/g, "$1").length;
   }
 
   // 文節の区切り（BudouX の日本語モデル。assets/vendor/budoux-ja-model.js。2026-12-05 承認 mock/wrap_compare.png）。
@@ -830,7 +857,7 @@
   const phraseCache = new Map();
   const KANJI = /^[一-鿿㐀-䶿々]$/; // 漢字（「々」も）
   // 途中で折り返さない言葉（2026-12-10）
-  const NO_BREAK_WORDS = /また来てね|とびきり|盛り上が|いつもどおり|あっという間|当たり前|もう一[回度つ枚]|少しずつ|Sweet Alley|しょうが(?:ない|なく)|ゆるむ|目覚まし代わりに|通い始め/g;
+  const NO_BREAK_WORDS = /間に合[えわいう]|また来てね|とびきり|盛り上が|いつもどおり|あっという間|当たり前|もう一[回度つ枚]|おはよう|少しずつ|Sweet Alley|しょうが(?:ない|なく)|ゆるむ|目覚まし代わりに|通い始め/g;
   // 行の頭に来てほしくない文字・言葉（前の文節につなげる。「（笑）」「♡」「もん。」「やつ」の「つ」など）
   const NO_BREAK_HEAD = /^(?:[っゃゅょぁぃぅぇぉー〜…、。！？♡）」』]|（笑|（涙|つ[。！？」じ]|もん[。！？」ね]|ずつ|お[！。」]|おう|ほう[がは]|なんで。)/;
   // 前と後ろの組み合わせで、つなげたままにするもの
@@ -1137,6 +1164,21 @@
     nacchan.classList.toggle("is-back", ayanaFront);
   }
 
+  const FINAL_FADE_MS = 2000; // style.css の .is-final-fade と合わせる
+
+  function showFinalLine(text) {
+    $(".screen--main").classList.toggle("is-final-line", text !== null);
+    if (text !== null) {
+      $("[data-final-line]").textContent = text;
+      // 文字が出きるまで、タップで先へ進まないようにする
+      const tap = $(".line-tap");
+      tap.style.pointerEvents = "none";
+      setTimeout(() => { tap.style.pointerEvents = ""; }, 1600);
+    } else {
+      $(".screen--main").classList.toggle("is-final-fade", false);
+    }
+  }
+
   function displayLine(item) {
     clearInterval(line.timer);
     updateSkipButton();
@@ -1150,6 +1192,8 @@
       setLineSpeaker(els, "スタッフ", true); // システムメッセージはスタッフと同じチャコールのウィンドウ（2026-12-10）
     }
     updatePairFront(item.who);
+    // "final": true なら、セリフウィンドウを消して画面の真ん中に文字だけを出す（卒業シナリオの最後。2026-12-11）
+    showFinalLine(item.final ? item.text : null);
     // "center": true なら、名前プレートがあっても心の声と同じく上下中央に置く（SNSの投稿など）
     els.win?.classList.toggle("is-center", Boolean(item.center));
 
@@ -1276,6 +1320,7 @@
     line.current = null;
     line.resolve = null;
     line.skipWait = null;
+    showFinalLine(null);
     clearStack();
     $(".line-tap").hidden = true;
     stopTypingSe();
@@ -1316,7 +1361,8 @@
      ======================================== */
 
   function addToLog(item) {
-    state.log.push({ who: item.who ?? null, text: item.text, ...(item.thought ? { thought: true } : {}) });
+    const who = item.who === "なっちゃん" && cinderellaLook ? CINDERELLA_SPEAKER : item.who ?? null; // ラベンダーのままログに残す
+    state.log.push({ who, text: item.text, ...(item.thought ? { thought: true } : {}) });
     if (state.log.length > LOG_LIMIT) {
       state.log.splice(0, state.log.length - LOG_LIMIT);
     }
@@ -1378,10 +1424,16 @@
     state.turn += 1;
     state.today = {}; // その日の特典会の訪問回数はリセット
     state.talks = { ...talkState(), today: [], chain: null, mood: null }; // その日の会話の記録もリセット（話し終えた1回きりの会話は残す）
-    updateRampageOnTurn();
+    const rampageEnded = updateRampageOnTurn();
     setSceneMode(false);
     renderMain();
     playDateChange(before, dateLabel(state.turn));
+    if (rampageEnded) {
+      // 溺沼中が終わった知らせ（黄色。2026-12-11）。気絶で終わったときは live.json・tokutenkai.json で出す
+      playSe(SE.item);
+      showLines([{ who: null, text: "{=なっちゃんへのドキドキが落ち着いた……。}", status: true }], () => playHome());
+      return;
+    }
     playHome();
   }
 
@@ -1416,7 +1468,9 @@
     }
   }
 
+  // 暴走が終わったら true を返す
   function updateRampageOnTurn() {
+    const before = isRampage();
     if (isRampage()) {
       state.rampage -= 1;
       if (state.rampage === 0) {
@@ -1424,6 +1478,7 @@
       }
     }
     startRampageNow();
+    return before && !isRampage();
   }
 
   // 日付プレートの入れ替えアニメーション（古い日付が上に抜け、新しい日付が下から入る）
@@ -1567,6 +1622,12 @@
     if (!mode && !/zoom-/.test(screen.className)) {
       return;
     }
+    if (mode === "phone") {
+      // SNSのスマホ画像だけを大きくする（卒業シナリオの「……この人。」。2026-12-11）
+      screen.classList.add("zoom-phone");
+      return;
+    }
+    screen.classList.remove("zoom-phone");
     const bg = $(".main-bg--stage");
     if (mode) {
       const target = $$(".scene-char.is-on").find((char) => charAnchor(char));
@@ -1612,10 +1673,16 @@
     fx.className = "emote-fx";
     fx.style.setProperty("--ax", `${anchor.x}px`);
     fx.style.setProperty("--ay", `${anchor.y}px`);
+    // ステータスウィンドウの下のタグ（EVENT・TALK など）に重ならないよう、マークの上の端の限度を決める（2026-12-11）
+    const win = $(".status-window");
+    const tagBottom = Math.max(0, ...["[data-event-title]", "[data-turn-plan]", "[data-next-plan]"].map((selector) => $(selector))
+      .filter((tag) => tag && !tag.hidden)
+      .map((tag) => win.offsetTop + win.clientTop + tag.offsetTop + tag.offsetHeight));
+    const minTop = tagBottom + (kind === "joy" || kind === "shy" ? 34 : 10); // 上へ浮かぶマークは、その分も空ける
     const layers = '<div class="emote-layer emote-dim"></div><div class="emote-layer emote-vignette"></div><div class="emote-layer emote-joyglow"></div>';
     fx.innerHTML = layers + marks.map(([x, y, width, svg, extra]) => {
       const left = anchor.flip ? anchor.x - (x + width) * anchor.scale : anchor.x + x * anchor.scale;
-      const top = anchor.y + y * anchor.scale;
+      const top = Math.max(anchor.y + y * anchor.scale, tagBottom ? minTop : 0);
       const size = anchor.scale === 1 ? "" : `;transform-origin:0 0;scale:${anchor.scale}`;
       return `<div class="emote-mark ${extra ?? ""}" style="left:${Math.round(left)}px;top:${Math.round(top)}px${size}">${svg}</div>`;
     }).join("");
@@ -1647,7 +1714,26 @@
     "cheki-promise": '[data-char="cheki-promise"]',
     "cheki-holder": '[data-char="cheki-holder"]',
     "cheki-holder-event": '[data-char="cheki-holder-event"]',
+    "pair-budokan": '[data-char="pair-nacchan"], [data-char="pair-ayana"]',
   };
+
+  // 2人並びの画像と位置（[left, top, width, height]。null は style.css のまま）
+  const PAIRS = {
+    "pair": { nacchan: ["nacchan-3", null], ayana: ["ayana-2", null] },
+    "pair-budokan": { nacchan: ["なっちゃん武道館", [-46, 208, 427, 640]], ayana: ["あやな武道館", [-19, 47, 615, 922]] },
+  };
+
+  async function setPair(pair) {
+    for (const [key, [name, box]] of Object.entries(pair)) {
+      await waitImage(spriteSrc(name));
+      const image = $(`[data-char="pair-${key}"]`);
+      image.src = spriteSrc(name);
+      ["left", "top", "width", "height"].forEach((prop, index) => {
+        image.style[prop] = box ? `${box[index]}px` : "";
+      });
+    }
+    updatePairFront(line.current?.who ?? null);
+  }
 
   // ===== 立ち絵（2026-12-09 承認 mock/sprites_compare3.png） =====
   // 名前（assets/images/〇〇.webp）: [left, top, width, height, 目の x, 目の y, 顔の大きさ]（画面の px）
@@ -1664,7 +1750,7 @@
     "なっちゃん夏私服２": [-264, -63, 903, 1205, 178, 383, 0.94],
     "なっちゃん夏衣装３": [-168, -32, 738, 985, 183, 386, 0.99],
     "なっちゃん生誕": [-70, 203, 577, 864, 187, 400, 1.14],
-    "なっちゃん生誕祭LIVE３": [-5, 195, 400, 711, 192, 394, 1.14], // 2026-12-11 なっちゃん生誕祭LIVE２ から差し替え
+    "なっちゃん生誕祭LIVE３": [13, 216, 354, 629, 187, 392, 1.01], // 2026-12-11 なっちゃん生誕祭LIVE２ から差し替え
     "なっちゃん冬私服": [-292, -123, 965, 1287, 190, 393, 1.06],
     // 武道館達成シナリオ（花束。最後の挨拶から・誕生日を祝う場面のあやな。2026-12-09）
     "なっちゃん武道館": [-26, 183, 502, 752, 169, 394, 1],
@@ -1938,6 +2024,7 @@
       loadScenario("epilogue_graduation").catch(() => {}); // このあとの卒業シナリオの曲も準備しておく
     }
     currentScenarioId = id;
+    setCinderellaLook(false);
     skipToken = 0;
     skippedTransition = false;
     let scenario;
@@ -2011,7 +2098,7 @@
     if (result?.go === "after-budokan") {
       // 武道館達成シナリオのあと：BEST END は卒業シナリオ（epilogue_graduation）、それ以外はエンディング表示
       if (judgeEnding() === "BEST END") {
-        playScenario("epilogue_graduation", { oshi: state.oshi }); // 卒業シナリオ「ガラスの靴を持って」（2026-12-06）
+        goToGraduation();
         return;
       }
       playEnding();
@@ -2106,6 +2193,12 @@
         applySceneBackground(firstBackground);
       }
       setSceneMode(screen === "scene");
+      if (screen === "room" && firstBackground) {
+        // 部屋のイベントでも、頭に背景の指定があれば最初からその背景（部屋が一瞬映らないように。2026-12-11）
+        applySceneBackground(firstBackground);
+        $(".screen--main").classList.add("is-scene");
+        updateMainBackdrop();
+      }
       $("[data-line-body]").textContent = "";
       showPanel("line");
       $(".line-tap").hidden = false;
@@ -2255,7 +2348,8 @@
     }
     element.className = `turn-plan${plan ? ` turn-plan--${plan.color}` : ""}`;
     // ターンの始めの固定イベントがこれから始まるときも出さない（イベントタイトルより先に一瞬出ないように）
-    const hideAll = !$("[data-event-title]").hidden || Boolean(pendingFixedEvent("start"));
+    const hideAll = !$("[data-event-title]").hidden || Boolean(pendingFixedEvent("start"))
+      || inStory; // 行動を選んだあと（シナリオ中）も出さない（2026-12-11）
     element.hidden = !plan || hideAll;
     renderNextPlan(hideAll, !element.hidden);
   }
@@ -2291,6 +2385,7 @@
       element.style.animation = "";
     }
     element.classList.toggle("event-title--rival", color === "rival");
+    element.classList.toggle("event-title--lavender", color === "lavender"); // シンデレラチケット（ラベンダー・ラベル EVENT。2026-12-11）
     element.classList.toggle("event-title--epilogue", color === "epilogue"); // エピローグ（ラベンダー・ラベル EPILOGUE）
     // 特典会の話題名（ラベル TALK。なっちゃん専用＝オレンジ・共通＝ネイビー・ハロウィン＝紫・条件付き＝ローズ・シンデレラピース＝ラベンダー。2026-12-10）
     element.classList.toggle("event-title--talk", String(color).startsWith("talk"));
@@ -2348,9 +2443,11 @@
   // この場面転換のあと（同じ並びの中で、タイトル・立ち絵・フラグなどの見えない命令を挟んで）すぐ
   // {"go": "next-turn"} でエンドロールに入るなら true（エンドロールの前の場面転換はしない。2026-12-05）
   function transitionLeadsToEndroll(rest) {
-    if (!isLastTurn() || pendingFixedEvent("end")) {
-      return false;
-    }
+    return isLastTurn() && !pendingFixedEvent("end") && leadsToNextTurn(rest);
+  }
+
+  // このあと、見えない命令だけを挟んで {"go": "next-turn"} に進むか
+  function leadsToNextTurn(rest) {
     for (const step of rest) {
       if (step.go === "next-turn") {
         return true;
@@ -2371,6 +2468,9 @@
       if (step.text === "（場面転換）" && transitionLeadsToEndroll(list.slice(index + 1))) {
         continue;
       }
+      // 場面転換のあと、すぐターンの終わりの固定イベントが始まるときは、前の背景に戻さずにそのイベントの背景にする（2026-12-11）
+      const endEvent = step.text === "（場面転換）" && leadsToNextTurn(list.slice(index + 1)) ? pendingFixedEvent("end") : null;
+      context.nextScene = endEvent ? loadScenario(endEvent.scenario).then(firstBackgroundOf).catch(() => null) : null;
       // 誰に出すかを書いていない演出は、次のセリフをしゃべる人に出す（2人並びで、手前が前の話者のままにならないように。2026-12-09）
       const next = list[index + 1];
       const target = "emote" in step && !step.who && next?.who ? { ...step, who: resolveValue(next.who, context) } : step;
@@ -2413,7 +2513,15 @@
       if (step.voice) {
         playSe(step.voice); // 声の効果音（セリフと同時に鳴らし、その間は文字の音を鳴らさない）
       }
-      await say({ who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), status: Boolean(step.status), center: Boolean(step.center), thought: Boolean(step.thought), voice: Boolean(step.voice) });
+      if (step.final) {
+        // セリフウィンドウ・イベントタイトル・メニューのボタンをゆっくり消し、消えきってから文字を出す（2026-12-12）
+        $(".screen--main").classList.add("is-final-fade");
+        await wait(FINAL_FADE_MS);
+        if (context.token !== runToken) {
+          return { stop: true };
+        }
+      }
+      await say({ who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), status: Boolean(step.status), center: Boolean(step.center), thought: Boolean(step.thought), voice: Boolean(step.voice), final: Boolean(step.final), instant: Boolean(step.final) });
       return null;
     }
     if ("shutter" in step) {
@@ -2450,13 +2558,22 @@
         await showSprite(sprite, "show" in step);
         return null;
       }
+      // 2人並び："pair"＝オフイベの私服、"pair-budokan"＝武道館の衣装（同じ2枚の画像を差し替えて使う。2026-12-11）
+      if ("show" in step && PAIRS[step.show]) {
+        await setPair(PAIRS[step.show]);
+      }
       const selector = CHARACTERS[step.show ?? step.hide];
       if (!selector) {
         console.warn(`立ち絵が見つかりません: ${step.show ?? step.hide}`);
         return null;
       }
-      $$(selector).forEach((char) => char.classList.toggle("is-on", "show" in step));
-      await wait(500);
+      // "seconds"：消えるのにかける秒数（省くと0.5秒）
+      const seconds = step.seconds ?? 0.5;
+      $$(selector).forEach((char) => {
+        char.style.transition = step.seconds ? `opacity ${seconds}s ease` : "";
+        char.classList.toggle("is-on", "show" in step);
+      });
+      await wait(seconds * 1000);
       return null;
     }
     if ("zoom" in step) {
@@ -2515,7 +2632,11 @@
     }
     if ("title" in step) {
       // 固定イベントのタイトル（ステータスウィンドウの左下）。null で消す
-      setEventTitle(step.title, null, true); // イベントの最後（タイトルを消してすぐ場面転換）で前のターンの予定が一瞬出ないように
+      setEventTitle(step.title, step.titleColor ?? null, true); // イベントの最後（タイトルを消してすぐ場面転換）で前のターンの予定が一瞬出ないように
+      return null;
+    }
+    if ("look" in step) {
+      setCinderellaLook(step.look === "cinderella");
       return null;
     }
     if ("wait" in step) {
@@ -2681,7 +2802,7 @@
   }
 
   // 増減メッセージの順番（ルール）：お金→体力→好感度→知名度→パフォ→自信→モチベ→ドキドキ
-  const CHANGE_ORDER = ["money", "hp", "好感度", "知名度", "パフォーマンス", "自信", "モチベーション", "doki", "tokuten", "liveBoost", "liveResult"];
+  const CHANGE_ORDER = ["money", "hp", "cuteHeal", "好感度", "知名度", "パフォーマンス", "自信", "モチベーション", "doki", "tokuten", "liveBoost", "liveResult"];
 
   function changeRank(parts) {
     const key = parts[0] === "likes" ? "好感度" : parts[0] === "natsu" ? parts[1] : parts[0];
@@ -2697,6 +2818,8 @@
     const list = context.pending
       .map((entry, index) => ({ ...entry, index, parts: pathParts(entry.path, context) }))
       .sort((a, b) => changeRank(a.parts) - changeRank(b.parts) || a.index - b.index);
+    let dokiHint = false;
+    let pieceGot = false;
     context.pending.length = 0; // 呼び出したシナリオ（"play"）と同じ配列を使うので、作り直さずに空にする
     for (const entry of list) {
       const { parts } = entry;
@@ -2721,18 +2844,24 @@
         if (actual === 0) {
           playSe(SE.same);
         } else if (parts[0] === "cinderella") {
-          playPieceGet(parts[1]); // ピースが浮かび上がってハンバーガーボタンへ飛んでいく（効果音も）
+          playPieceGet(parts[1]);
+          pieceGot = true; // ピースが浮かび上がってハンバーガーボタンへ飛んでいく（効果音も）
         } else if (parts[0] === "liveResult") {
-          playSe(parts[1] === "good" ? SE.item : SE.same); // ライブの結果（黄色。2026-12-11）
+          playSe(parts[1] === "good" ? SE.liveGood : SE.same); // ライブの結果（黄色。2026-12-11）
         } else if (parts[0] === "items" || parts[0] === "flags" || parts[0] === "liveBoost") {
           playSe(SE.item);
         } else {
           playSe(parts[0] === "money" ? SE.money
-            : parts[0] === "hp" && actual > 0 ? SE.heal
+            : (parts[0] === "hp" || parts[0] === "cuteHeal") && actual > 0 ? SE.heal
             : parts[0] === "doki" && actual > 0 ? SE.dokiUp
             : actual > 0 ? SE.up : SE.down);
         }
         await say({ who: null, text: message, status: !entry.thought });
+        if (parts[0] === "doki" && actual > 0 && !state.flags?.dokiHint) {
+          dokiHint = state.doki < STAT_LIMITS.doki.max; // いきなり最大になったときは出さない
+          state.flags ??= {};
+          state.flags.dokiHint = true;
+        }
         if (parts[0] === "doki" && actual > 0 && state.doki >= STAT_LIMITS.doki.max && !state.rampageNext) {
           // ドキドキMAX：次のターンから暴走
           state.rampageNext = true;
@@ -2753,6 +2882,26 @@
     }
     if (oshiChangedTo) {
       await announcePendingOshi();
+      if (context.token !== runToken) {
+        return { stop: true };
+      }
+    }
+    if (pieceGot && !state.flags?.pieceHint) {
+      // 初めてシンデレラピースを手に入れたときのヒント（1回だけ。2026-12-11）
+      state.flags ??= {};
+      state.flags.pieceHint = true;
+      if (Object.values(state.cinderella ?? {}).filter(Boolean).length === 1) {
+        playSe(SE.same);
+        await say({ who: null, text: "{~※シンデレラピースは全部で5つ。ある条件を満たすと、ピースを獲得できる話題が出現します。}" });
+        if (context.token !== runToken) {
+          return { stop: true };
+        }
+      }
+    }
+    if (dokiHint) {
+      // 初めてドキドキが上がったときのヒント（1回だけ。2026-12-11）
+      playSe(SE.same);
+      await say({ who: null, text: "{~※ドキドキメーターが最大になると溺沼モードに突入します。}" });
       if (context.token !== runToken) {
         return { stop: true };
       }
@@ -2877,9 +3026,22 @@
     target[parts[parts.length - 1]] = value;
   }
 
+  let hpBeforeLoss = 0; // いちばん最後に体力が減る前の値（cuteHeal で使う）
+
   // 値を増やす。上限・下限は仕様に合わせる。実際に変わった量を返す
   function addValue(path, amount, context) {
     const parts = pathParts(path, context);
+    if (parts[0] === "cuteHeal") {
+      if (!isRampage()) {
+        return 0;
+      }
+      // 溺沼中のチェキ：体力が5減ったあと、可愛さで4回復する（差し引き1減るだけ。残り1から0になったときは回復しない＝気絶。2026-12-11）
+      const heal = Math.max(0, hpBeforeLoss - 1 - state.hp);
+      return heal ? changeStat("hp", heal) : 0;
+    }
+    if (parts[0] === "hp" && amount < 0) {
+      hpBeforeLoss = state.hp;
+    }
     if (parts.length === 1 && parts[0] in STAT_LIMITS) {
       return changeStat(parts[0], amount);
     }
@@ -3048,6 +3210,9 @@
       // プレゼントの出し入れは黄色
       return up ? `{=${parts[1]}を手に入れた！}` : `{=${parts[1]}を手放した！}`;
     }
+    if (parts[0] === "cuteHeal") {
+      return `{+なっちゃんの可愛さで体力が${n}回復した！}`;
+    }
     let body;
     if (parts[0] === "hp") {
       body = up ? `体力が${n}回復した！` : `体力が${n}減った！`;
@@ -3198,6 +3363,18 @@
     const midnight = setTimeout(() => clock.classList.add("is-midnight"), TRANSITION_CLOCK_MS);
     await runStep({ wait: TRANSITION_SECONDS, transition: true }, context); // スキップ中でも場面転換の待ちは飛ばさない
     clearTimeout(midnight);
+    if (context.nextScene) {
+      // 次の固定イベントの背景（なければ部屋）
+      before.background = await context.nextScene;
+      before.scene = Boolean(before.background);
+      shownChars.length = 0;
+      if (before.background) {
+        await waitImage(before.background.src);
+      }
+      if (context.token !== runToken) {
+        return;
+      }
+    }
     clock.classList.remove("is-on", "is-midnight");
     if (before.background) {
       applySceneBackground(before.background);
@@ -3368,9 +3545,9 @@
       ["パフォーマンス", "自信", "モチベーション"].forEach((key) => {
         success[key] = (success[key] ?? 0) + 1;
       });
-      // 前のターンに推し活でなっちゃんを選んでいたら成功率+30（失敗5%は残すので最大95。2026-12-10）
+      // 前のターンに推し活でなっちゃんを選んでいたら成功率+50（失敗5%は残すので最大95。2026-12-11 +30 から変更）
       const boost = state.liveBoost === state.turn ? LIVE_BOOST : 0;
-      const successRate = Math.min(95, (state.natsu["パフォーマンス"] ?? 0) * 0.8 + boost);
+      const successRate = Math.min(95, (state.natsu["パフォーマンス"] ?? 0) * 0.5 + boost);
       Object.assign(vars, {
         gain: toPaths(gain),
         gainSuccess: toPaths(success),
@@ -3565,7 +3742,8 @@
         case "limited":
           return !talks.done.includes(talk.id);
         case "chain":
-          return talk.stage === 1 && !talks.today.includes(talk.id) && talks.chain?.chain !== talk.chain;
+          // ③まで見られないときは①を出さない（2026-12-11）
+          return talk.stage === 1 && canFinishChain() && !talks.today.includes(talk.id) && talks.chain?.chain !== talk.chain;
         case "liveGood":
           return natsu && talks.mood === "good" && !talks.today.includes(talk.id);
         case "liveBad":
@@ -3602,6 +3780,12 @@
   }
 
   // 会話を1つ再生する：前半 → 返し方を選ぶ → 返し方ごとの続き → 締め → 増減
+  // 続きものを③まで話せるか：その日の1〜2回目のチェキで（1日4回まで）、あと2枚分のお金と体力があるとき（2026-12-11）
+  // 溺沼中はお金が足りなくても続けられ、体力は1枚につき差し引き1しか減らない
+  function canFinishChain() {
+    return COMPUTED.todayTotal() <= 1 && (isRampage() ? state.hp > 2 : state.hp > 10 && state.money >= 4000);
+  }
+
   async function runTalk(id, context) {
     const talk = allTalks().find((entry) => entry.id === id);
     if (!talk) {
@@ -3663,7 +3847,7 @@
   function talkChanges(talk, reply, vars) {
     const natsu = vars.pick === "なっちゃん";
     const amounts = (reply.ok ? reply.gain : reply.loss) ?? {};
-    const list = [["hp", vars.chekiHp ?? 0]];
+    const list = [["hp", vars.chekiHp ?? 0], ["cuteHeal", 1]]; // cuteHeal は溺沼中だけ効く
     if (natsu) {
       Object.entries(amounts).forEach(([key, amount]) => list.push([`natsu.${key}`, amount]));
     } else {
@@ -3791,7 +3975,7 @@
   }
 
   // 推し活の結果の増減。体力の減少も一緒に渡す（表示の順番は CHANGE_ORDER で決まる）
-  const LIVE_BOOST = 30; // 推し活（なっちゃん）の次のターンのライブの成功率の上がり幅（2026-12-10）
+  const LIVE_BOOST = 50; // 推し活（なっちゃん）の次のターンのライブの成功率の上がり幅（2026-12-10）
 
   function oshiGain(vars, result) {
     const action = OSHI_ACTIONS[vars.oshiAction];
@@ -3954,6 +4138,7 @@
     heal: "ゲージ回復1", // 体力が回復したとき
     same: "警告音1", // 変化なし（黄色。体力はもう満タンだ。）
     item: "決定ボタンを押す26", // プレゼントを手に入れた／手放した
+    liveGood: "可愛く輝く1", // ライブが大盛り上がり（2026-12-11 決定ボタンを押す26 から変更）
     pieceAppear: "可愛く輝く1", // シンデレラピースを手に入れた：浮かび上がる（2026-12-11 ひらめく2 から変更）
     pieceFly: "回想", // シンデレラピースがハンバーガーボタンへ飛んでいく
     dokiUp: "決定ボタンを押す21", // ドキドキが上がったとき
@@ -4103,7 +4288,8 @@
   }
 
   // BGM をループで流す。同じ曲が流れていれば最初からにはしない。ファイルがなければ何もしない
-  async function playBgm(key) {
+  // loop: false（エンドロール）なら、1回だけ流して終わる
+  async function playBgm(key, { loop = true } = {}) {
     unlockAudio();
     if (!bgm.context || bgm.key === key) {
       return;
@@ -4127,7 +4313,7 @@
     }
     const source = bgm.context.createBufferSource();
     source.buffer = track.buffer;
-    source.loop = true;
+    source.loop = loop;
     source.loopStart = track.loopStart;
     source.loopEnd = track.loopEnd;
     source.connect(bgm.gain);
@@ -4157,21 +4343,6 @@
     bgm.request += 1; // 読み込み中の曲があっても流さない
     bgm.key = "";
     fadeOutCurrentBgm(seconds);
-  }
-
-  // BGM をすぐ止める（フェードなし。エンドロールのスキップなど）
-  function stopBgmNow() {
-    bgm.request += 1; // 読み込み中の曲があっても流さない
-    bgm.key = "";
-    const old = bgm.source;
-    bgm.source = null;
-    if (old) {
-      try {
-        old.stop();
-      } catch (error) {
-        // すでに止まっている
-      }
-    }
   }
 
   function setBgmVolume(percent) {
@@ -4884,8 +5055,8 @@
       "./assets/images/紫の王冠とガラス靴の宮殿会場.webp",
     ],
     bgFadeSeconds: 2, // 背景が切り替わるフェードの秒数
-    textSpeed: 45, // 文字が上へ流れる速さ（px/秒）。BGM があるときは、曲の長さに合わせて決め直す（曲が終わる＝監督が消え切る）
-    gap: 130, // クレジット同士の間隔（px）
+    textSpeed: 42, // 文字が上へ流れる速さ（px/秒）。曲が読み込めなかったときだけ使う（ふだんは曲の長さに合わせて、曲ごとに決まる。2026-12-11）
+    gap: 400, // クレジット同士の間隔（px。2026-12-11 130 から変更）
     holdSeconds: 2, // 監督以外が流れ切ってから、監督が消え始めるまでの秒数
     fadeSeconds: 1.6, // 監督が消えるまでの秒数（消え切ってから誕生日メッセージ）
     birthdayFadeMs: 1600, // 誕生日メッセージが出るまで（これが終わるまでタップを受け付けない）
@@ -4959,16 +5130,18 @@
   }
 
   // 流れ始めてからの秒数の目安：監督が真ん中に来る／ほかが流れ切る／監督が消え始める／消え切る
-  // songSeconds：BGM の長さ。あれば、曲が終わるときに監督が消え切るよう文字の速さを決める
+  // songSeconds：BGM の長さ。あれば、誕生日メッセージが出切るところで曲が終わるように、文字の速さを決める（曲ごとに速さが変わる。2026-12-11）
   function endrollTimeline(songSeconds = 0) {
     const text = $("[data-endroll-text]");
     const last = text.lastElementChild;
     const prev = last.previousElementSibling;
     const stopY = STAGE_HEIGHT / 2 - (last.offsetTop + last.offsetHeight / 2); // 監督の真ん中が画面の真ん中に来る位置
     const outY = -(prev.offsetTop + prev.offsetHeight); // 監督の1つ前が画面の上に流れ切る位置
-    const rollSeconds = songSeconds - ENDROLL.holdSeconds - ENDROLL.fadeSeconds;
-    const speed = rollSeconds > 10 ? (STAGE_HEIGHT - outY) / rollSeconds : ENDROLL.textSpeed;
-    const outAt = (STAGE_HEIGHT - outY) / speed;
+    const rollSeconds = songSeconds - ENDROLL.holdSeconds - ENDROLL.fadeSeconds - ENDROLL.birthdayFadeMs / 1000;
+    // 監督が真ん中で止まり、ほかも流れ切るまでの長さ（間隔が広いと、ほかが先に流れ切るので、長いほうに合わせる。2026-12-11）
+    const distance = STAGE_HEIGHT - Math.min(outY, stopY);
+    const speed = rollSeconds > 10 ? distance / rollSeconds : ENDROLL.textSpeed;
+    const outAt = distance / speed;
     const fadeAt = outAt + ENDROLL.holdSeconds;
     return { speed, stopY, fadeAt, endAt: fadeAt + ENDROLL.fadeSeconds };
   }
@@ -5032,11 +5205,11 @@
       return; // 待っている間にスキップした
     }
     if (!track && bgmKey) {
-      playBgm(bgmKey);
+      playBgm(bgmKey, { loop: false });
     }
     // BGM：フェードインなし。エンディングのシナリオのタップのあとなので、iPhone でも鳴らせる
     if (track) {
-      await playBgm(bgmKey);
+      await playBgm(bgmKey, { loop: false });
     }
     if (endroll.phase !== "loading") {
       return; // 曲を鳴らし始める間にスキップした
@@ -5064,14 +5237,13 @@
     endroll.frame = requestAnimationFrame(tick);
   }
 
-  // タップでスキップ：BGM と画面をゆっくり消してから、誕生日メッセージをフェードインする（2026-12-10）
+  // タップでスキップ：画面をゆっくり消してから、誕生日メッセージをフェードインする（2026-12-10。BGM は流したまま。2026-12-11）
   async function skipEndroll() {
     if (isTransitioning) {
       return;
     }
     endroll.phase = "skip";
     isTransitioning = true; // 暗くなっている間はタップを受け付けない
-    fadeOutBgm(ENDING_COVER.fadeSeconds);
     fadeElement.style.setProperty("--fade-duration", `${ENDING_COVER.fadeSeconds}s`);
     fadeElement.classList.add("is-blocking", "is-covered");
     await wait(ENDING_COVER.fadeSeconds * 1000);
@@ -5086,7 +5258,6 @@
   function showEndrollBirthday() {
     cancelAnimationFrame(endroll.frame);
     endroll.phase = "birthday";
-    stopBgmNow(); // フェードアウトなしで止める
     const message = $("[data-endroll-birthday]");
     message.classList.add("is-on");
     // 出し終わるまでタップを受け付けない（スキップのタップで、そのままメッセージを飛ばさないように）
@@ -5100,9 +5271,24 @@
     if (endroll.phase === "roll" || endroll.phase === "loading") {
       skipEndroll();
     } else if (endroll.phase === "ready") {
-      endroll.phase = "off";
-      startEpilogue();
+      leaveEndroll();
     }
+  }
+
+  // 誕生日メッセージをタップ：BGM と画面をゆっくり消してから、エピローグへ（2026-12-11）
+  async function leaveEndroll() {
+    if (isTransitioning) {
+      return;
+    }
+    endroll.phase = "off";
+    isTransitioning = true; // 暗くなっている間はタップを受け付けない
+    fadeOutBgm(ENDING_COVER.fadeSeconds);
+    fadeElement.style.setProperty("--fade-duration", `${ENDING_COVER.fadeSeconds}s`);
+    fadeElement.classList.add("is-blocking", "is-covered");
+    await wait(ENDING_COVER.fadeSeconds * 1000);
+    fadeElement.style.removeProperty("--fade-duration");
+    isTransitioning = false;
+    startEpilogue(); // 暗いまま次の画面へ
   }
 
   // エピローグ（別のシナリオ。別途制作）。タイトルには戻さない
@@ -5139,9 +5325,50 @@
     return "BUDOKAN END";
   }
 
+  // エンドごとの背景・色（2026-12-11 承認 mock/endcard_bg.html）。fill＝文字のグラデーション、deep＝縁、light＝王冠・線、sparks＝きらきらの数
+  const ENDING_CARDS = {
+    "BAD END": { title: "さよなら、Sweet Alley", bg: "stage3.webp", filter: "brightness(0.55) saturate(0.5)", fill: "linear-gradient(#f4f4f8, #a9acbb)", deep: "#14161f", light: "#9da1b4", sparks: 0 },
+    "NORMAL END": { title: "東京ガーデンシアター公演", bg: "紫の輝きに包まれた夢幻の城ステージ.webp", filter: "brightness(0.85)", fill: "linear-gradient(#ffffff, #e7ddff)", deep: "#24194f", light: "#cbc2f0", sparks: 6 },
+    "BUDOKAN END": { title: "日本武道館公演", bg: "紫の魔法が輝くシンデレラステージ.webp", filter: "brightness(0.85)", fill: "linear-gradient(#ffffff, #d9d0ff 50%, #a596e6)", deep: "#2d2462", light: "#cbc2f0", sparks: 10 },
+    "CINDERELLA END": { title: "シンデレラチケット", bg: "夢見るオレンジの魔法馬車.webp", filter: "brightness(0.85)", fill: "linear-gradient(#ffffff, #ffd0e6 50%, #ff8fc4)", deep: "#6b1f4a", light: "#ffc2de", sparks: 14 },
+    "BEST END": { title: "ガラスの靴を持って", bg: "紫の王冠とガラス靴の宮殿会場.webp", filter: "brightness(1.05)", fill: "linear-gradient(#fffbe2, #ffd95a 55%, #e8a21c)", deep: "#5a3800", light: "#ffd95a", sparks: 24 },
+  };
+
+  function buildEndingCard(kind) {
+    const card = ENDING_CARDS[kind];
+    const root = $('[data-screen="ending"]').style;
+    root.setProperty("--end-fill", card.fill);
+    root.setProperty("--end-deep", card.deep);
+    root.setProperty("--end-light", card.light);
+    root.setProperty("--end-glow", `${card.light}88`);
+    const bg = $("[data-ending-bg]");
+    bg.src = `./assets/images/${card.bg}`;
+    bg.style.filter = card.filter;
+    $("[data-ending-kind]").innerHTML = kind.split(" ").map((word) => `<span>${word}</span>`).join("");
+    $("[data-ending-title]").textContent = card.title;
+    $("[data-ending-sparks]").innerHTML = Array.from({ length: card.sparks }, (_, i) =>
+      `<i style="left:${(i * 137 + 41) % 380}px;top:${(i * 211 + 60) % 780}px;--z:${12 + ((i * 7) % 18)}px;--a:${((i * 0.37) % 2.4).toFixed(2)}s"></i>`).join("");
+    return waitImage(bg.getAttribute("src"));
+  }
+
   const ENDING_FADE_MS = 1600; // 名前のフェードイン（出し終わるまでタップを受け付けない）
   let endingReady = false;
   let endingTimer = 0;
+
+  // 武道館 → 卒業シナリオ「ガラスの靴を持って」：BGM と画面をゆっくり消してから、場面転換で始める（2026-12-12）
+  async function goToGraduation() {
+    isTransitioning = true;
+    fadeOutBgm(ENDING_COVER.fadeSeconds);
+    fadeElement.style.setProperty("--fade-duration", `${ENDING_COVER.fadeSeconds}s`);
+    fadeElement.classList.add("is-blocking", "is-covered");
+    await wait(ENDING_COVER.fadeSeconds * 1000);
+    fadeElement.style.removeProperty("--fade-duration");
+    isTransitioning = false;
+    playScenario("epilogue_graduation", { oshi: state.oshi });
+    await wait(300); // 次のシナリオの場面転換が出てから、幕を開ける
+    fadeElement.classList.toggle("is-covered", false);
+    fadeElement.classList.toggle("is-blocking", false);
+  }
 
   async function playEnding() {
     runToken += 1; // 動いているシナリオがあれば止める
@@ -5151,11 +5378,12 @@
     clearTimeout(endingTimer);
     const screen = $('[data-screen="ending"]');
     screen.classList.remove("is-on", "is-ready");
-    $("[data-ending-kind]").textContent = judgeEnding();
+    const cardReady = buildEndingCard(judgeEnding());
     // 画面をゆっくり消してからエンド名を出す。BGM は流したまま（2026-12-10）
     const coverMs = ENDING_COVER.fadeSeconds * 1000;
     await changeScreen(SCREEN.ENDING, () => setBackdrop(null, 0, SCREEN_BASE.ending), coverMs); // 余白も黒
     prepareBgm("title"); // タップで戻るタイトルの曲
+    await cardReady; // 背景の読み込みを待つ（最大 IMAGE_WAIT_MS）
     screen.classList.add("is-on");
     endingTimer = setTimeout(() => {
       screen.classList.add("is-ready");

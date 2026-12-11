@@ -14,15 +14,6 @@
     { "change": { "money": "$price" } },
     { "loading": "$song", "do": [
       { "bg": "stage" },
-      { "if": { "is": { "natsu": true } }, "then": [
-        { "if": { "is": { "halloween": true } }, "then": [
-          { "show": "nacchan" }
-        ], "else": [
-          { "show": "なっちゃんステージ１" }
-        ] }
-      ], "else": [
-        { "show": "member", "who": "$oshi" }
-      ] },
       { "bgm": "$song" }
     ] },
     {
@@ -31,23 +22,28 @@
           "when": { "is": { "song": "らぶこれLIVE" } },
           "do": [
             { "if": { "is": { "natsu": true } }, "then": [
+              { "call": "natsuOn" },
               { "who": "なっちゃん", "text": "「まぁキュンしちゃうのはしょうがないか♡」" },
               { "random": [
                 { "weight": 95, "do": [
+                  { "hide": "member", "who": "$oshi" },
                   { "who": "プレイヤー", "text": "「らぶこれ！キュン！！！！！」" }
                 ] },
                 { "weight": 5, "do": [
                   { "zoom": "quick" },
+                  { "text": "！？" },
+                  { "hide": "member", "who": "$oshi" },
                   { "text": "……今、こっち見て言った！？" },
                   { "who": "プレイヤー", "text": "「らぶこれ！キュンキュンキュンキュン！！！！！」" },
                   { "text": "なっちゃんからの確定ファンサ……！もう、思い残すことはない……！" },
-                  { "zoom": "out" },
                   { "change": { "hp": 50, "doki": 50 } }
                 ] }
               ] }
             ], "else": [
               { "if": { "is": { "halloween": false } }, "then": [
-                { "text": "{oshi}のウインク、破壊力がすごすぎる……！" }
+                { "show": "member", "who": "$oshi" },
+                { "text": "{oshi}のウインク、破壊力がすごすぎる……！" },
+                { "hide": "member", "who": "$oshi" }
               ] }
             ] }
           ]
@@ -56,23 +52,28 @@
           "when": { "is": { "song": "Z愛らびゅLIVE" } },
           "do": [
             { "if": { "is": { "natsu": true } }, "then": [
+              { "call": "natsuOn" },
               { "who": "なっちゃん", "text": "「あいしてるぜー！」" },
               { "random": [
                 { "weight": 95, "do": [
+                  { "hide": "member", "who": "$oshi" },
                   { "who": "プレイヤー", "text": "「Z愛らびゅ、Z！」" }
                 ] },
                 { "weight": 5, "do": [
                   { "zoom": "quick" },
+                  { "text": "！？" },
+                  { "hide": "member", "who": "$oshi" },
                   { "text": "……今、こっち見て言った！？" },
                   { "who": "プレイヤー", "text": "「Z愛らびゅ！Zーーーーー！！！」" },
                   { "text": "なっちゃんからの確定ファンサ……！もう、思い残すことはない……！" },
-                  { "zoom": "out" },
                   { "change": { "hp": 50, "doki": 50 } }
                 ] }
               ] }
             ], "else": [
               { "if": { "is": { "halloween": false } }, "then": [
-                { "text": "{oshi}、今日も笑顔がまぶしい……！" }
+                { "show": "member", "who": "$oshi" },
+                { "text": "{oshi}、今日も笑顔がまぶしい……！" },
+                { "hide": "member", "who": "$oshi" }
               ] }
             ] }
           ]
@@ -81,23 +82,28 @@
           "when": { "is": { "song": "カオティックハートビートLIVE" } },
           "do": [
             { "if": { "is": { "natsu": true } }, "then": [
+              { "call": "natsuOn" },
               { "who": "なっちゃん", "text": "「どっきゅんどっきゅん！」" },
               { "random": [
                 { "weight": 95, "do": [
+                  { "hide": "member", "who": "$oshi" },
                   { "who": "プレイヤー", "text": "「カオティックハートビート、うぉおおおお！！」" }
                 ] },
                 { "weight": 5, "do": [
                   { "zoom": "quick" },
+                  { "text": "！？" },
+                  { "hide": "member", "who": "$oshi" },
                   { "text": "……なっちゃんが、僕を撃ち抜くポーズをした！？" },
                   { "who": "プレイヤー", "text": "「カオティックハートビート！心臓がもたないーー！！」" },
                   { "text": "なっちゃんからの確定ファンサ……！もう、思い残すことはない……！" },
-                  { "zoom": "out" },
                   { "change": { "hp": 50, "doki": 50 } }
                 ] }
               ] }
             ], "else": [
               { "if": { "is": { "halloween": false } }, "then": [
-                { "text": "激しいダンスなのに、{oshi}の動きが全然ぶれない……！" }
+                { "show": "member", "who": "$oshi" },
+                { "text": "激しいダンスなのに、{oshi}の動きが全然ぶれない……！" },
+                { "hide": "member", "who": "$oshi" }
               ] }
             ] }
           ]
@@ -106,23 +112,28 @@
           "when": { "is": { "song": "ぎみぎみらぶLIVE" } },
           "do": [
             { "if": { "is": { "natsu": true } }, "then": [
+              { "call": "natsuOn" },
               { "who": "なっちゃん", "text": "「愛してる？」" },
               { "random": [
                 { "weight": 95, "do": [
+                  { "hide": "member", "who": "$oshi" },
                   { "who": "プレイヤー", "text": "「ぎみぎみらぶ、愛してるー！！」" }
                 ] },
                 { "weight": 5, "do": [
                   { "zoom": "quick" },
+                  { "text": "！？" },
+                  { "hide": "member", "who": "$oshi" },
                   { "text": "……今、こっち見て言った！？" },
                   { "who": "プレイヤー", "text": "「ぎみぎみらぶ！愛してる！！愛してるーーー！！！」" },
                   { "text": "なっちゃんからの確定ファンサ……！もう、思い残すことはない……！" },
-                  { "zoom": "out" },
                   { "change": { "hp": 50, "doki": 50 } }
                 ] }
               ] }
             ], "else": [
               { "if": { "is": { "halloween": false } }, "then": [
-                { "text": "今、{oshi}と目が合った気がする……！" }
+                { "show": "member", "who": "$oshi" },
+                { "text": "今、{oshi}と目が合った気がする……！" },
+                { "hide": "member", "who": "$oshi" }
               ] }
             ] }
           ]
@@ -131,23 +142,28 @@
           "when": { "is": { "song": "渚の恋砂紋LIVE" } },
           "do": [
             { "if": { "is": { "natsu": true } }, "then": [
+              { "call": "natsuOn" },
               { "who": "なっちゃん", "text": "「ラスト行くよー！」" },
               { "random": [
                 { "weight": 95, "do": [
+                  { "hide": "member", "who": "$oshi" },
                   { "who": "プレイヤー", "text": "「渚の恋砂紋、僕の好きな曲！」" }
                 ] },
                 { "weight": 5, "do": [
                   { "zoom": "quick" },
+                  { "text": "！？" },
+                  { "hide": "member", "who": "$oshi" },
                   { "text": "……え、今、僕を指さした！？" },
                   { "who": "プレイヤー", "text": "「渚の恋砂紋！一生好きな曲ーーー！！！」" },
                   { "text": "なっちゃんからの確定ファンサ……！もう、思い残すことはない……！" },
-                  { "zoom": "out" },
                   { "change": { "hp": 50, "doki": 50 } }
                 ] }
               ] }
             ], "else": [
               { "if": { "is": { "halloween": false } }, "then": [
-                { "text": "{oshi}の歌声、いつもより心に響く……。" }
+                { "show": "member", "who": "$oshi" },
+                { "text": "{oshi}の歌声、いつもより心に響く……。" },
+                { "hide": "member", "who": "$oshi" }
               ] }
             ] }
           ]
@@ -157,6 +173,9 @@
     {
       "if": { "is": { "halloween": true } },
       "then": [
+        { "if": { "is": { "natsu": false } }, "then": [
+          { "show": "member", "who": "$oshi" }
+        ] },
         {
           "random": [
             { "weight": 1, "do": [
@@ -172,7 +191,10 @@
               { "text": "今日だけの特別な姿、しっかり目に焼き付けよう。" }
             ] }
           ]
-        }
+        },
+        { "if": { "is": { "natsu": false } }, "then": [
+          { "hide": "member", "who": "$oshi" }
+        ] }
       ]
     },
     {
@@ -232,18 +254,18 @@
             { "who": "スタッフ", "text": "「お客さん！？大丈夫ですか！？」" },
             { "text": "遠くで、特典会の始まる声が聞こえる……。" },
             { "text": "なっちゃん……。" },
-            { "hide": "member", "who": "$oshi" },
             { "bgm": "main" },
             { "text": "（場面転換）" },
             { "bg": "room-bed" },
             { "text": "……ここは、僕の部屋？" },
             { "text": "どうやら、気絶してしまったらしい……。" },
             { "set": { "rampage": 0, "rampageNext": false, "doki": 0 } },
+            { "se": "決定ボタンを押す26" },
+            { "text": "{=なっちゃんへのドキドキが落ち着いた……。}", "status": true },
             { "go": "next-turn" }
           ],
           "else": [
             { "text": "今日は疲れたから帰ろう……。" },
-            { "hide": "member", "who": "$oshi" },
             { "bgm": "main" },
             { "text": "（場面転換）" },
             { "go": "next-turn" }
@@ -251,7 +273,6 @@
         }
       ]
     },
-    { "hide": "member", "who": "$oshi" },
     { "bgm": "main" },
     { "text": "（場面転換）" },
     { "bg": "stage2" },
@@ -267,6 +288,13 @@
     }
   ],
   "blocks": {
+    "natsuOn": [
+      { "if": { "is": { "halloween": true } }, "then": [
+        { "show": "nacchan" }
+      ], "else": [
+        { "show": "なっちゃんステージ１" }
+      ] }
+    ],
     "visit": [
       { "text": "誰のチェキ券を買おうかな。" },
       { "choose": "member", "into": "pick" },
@@ -360,6 +388,19 @@
         ]
       },
       { "text": "特典会が終わってしまった。" },
+      {
+        "if": { "atLeast": { "rampage": 1 } },
+        "then": [
+          {
+            "if": { "not": { "is": { "flags.rampageHint": true } } },
+            "then": [
+              { "set": { "flags.rampageHint": true } },
+              { "se": "警告音1" },
+              { "text": "{~※溺沼中は、なっちゃんのことしか考えられなくなります。体力が尽きると気絶してしまいます。}" }
+            ]
+          }
+        ]
+      },
       { "text": "（場面転換）" },
       { "go": "next-turn" }
     ]

@@ -1556,15 +1556,15 @@ img {
 }
 
 .endroll-credit {
-  margin-bottom: var(--endroll-gap, 130px);
+  margin-bottom: var(--endroll-gap, 400px);
 }
 
 .endroll-credit.is-group {
-  margin-bottom: 18px; /* 「出演」のグループ名とメンバーは続けて見せる */
+  margin-bottom: 60px; /* 「出演」のグループ名とメンバーは続けて見せる */
 }
 
 .endroll-head {
-  margin-bottom: 14px;
+  margin-bottom: 26px;
   font-size: 15px;
   letter-spacing: 0.25em;
   color: #e7d6ff;
@@ -1582,7 +1582,7 @@ img {
 
 .endroll-name {
   font-size: 22px;
-  line-height: 1.9;
+  line-height: 4.2;
   color: #ffffff;
   text-shadow: 0 0 2px #3d3477, 0 0 10px rgba(183, 155, 230, 0.8);
 }
@@ -1590,7 +1590,7 @@ img {
 /* 曲名の下の作詞・作曲など */
 .endroll-note {
   font-size: 15px;
-  line-height: 1.8;
+  line-height: 2.6;
   color: #e7d6ff;
   text-shadow: 0 0 2px #3d3477, 0 0 8px rgba(183, 155, 230, 0.8);
 }
@@ -1616,11 +1616,12 @@ img {
   background: #0d0b1e;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 1.6s ease;
 }
 
+/* フェードは出すときだけ（消すときも付けると、もう一度エンドロールを見たときに前のメッセージが一瞬見える。2026-12-11） */
 .endroll-birthday.is-on {
   opacity: 1;
+  transition: opacity 1.6s ease;
 }
 
 .endroll-birthday p {
@@ -1671,24 +1672,126 @@ img {
   overflow: hidden;
 }
 
-.ending-kind {
+/* 背景・きらきら・名前（エンドごとに色が変わる。2026-12-11 承認 mock/endcard_bg.html。色は script.js の ENDING_CARDS） */
+.ending-bg {
+  position: absolute;
+  left: -42px;
+  top: 0;
+  width: 475px;
+  height: 844px;
+  max-width: none;
+  object-fit: cover;
+}
+
+.ending-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 330px 240px at 50% 50%, rgba(12, 8, 34, 0.78), rgba(12, 8, 34, 0.25) 75%),
+    linear-gradient(rgba(12, 8, 34, 0.35), rgba(12, 8, 34, 0.1) 40%, rgba(12, 8, 34, 0.6));
+}
+
+.ending-sparks {
+  position: absolute;
+  inset: 0;
+}
+
+.ending-sparks i {
+  position: absolute;
+  width: var(--z);
+  height: var(--z);
+  background: radial-gradient(circle, #ffffff, transparent 65%);
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+  animation: ending-spark 2.4s var(--a) infinite;
+  opacity: 0.15;
+}
+
+@keyframes ending-spark {
+  50% { opacity: 1; }
+}
+
+.ending-box {
   position: absolute;
   left: 0;
   right: 0;
   top: 50%;
-  margin: 0;
   transform: translateY(-50%);
-  color: #ffffff;
-  font-size: 30px;
-  letter-spacing: 0.3em;
-  padding-left: 0.3em; /* 字間の分、真ん中にそろえる */
   text-align: center;
+  color: #ffffff;
+}
+
+.ending-bg,
+.ending-shade,
+.ending-sparks,
+.ending-box {
   opacity: 0;
+}
+
+.screen--ending.is-on .ending-bg,
+.screen--ending.is-on .ending-shade,
+.screen--ending.is-on .ending-sparks,
+.screen--ending.is-on .ending-box {
+  opacity: 1;
   transition: opacity 1.6s ease;
 }
 
-.screen--ending.is-on .ending-kind {
-  opacity: 1;
+.ending-crown {
+  display: block;
+  margin: 0 auto;
+  fill: var(--end-light);
+  stroke: var(--end-deep);
+}
+
+.ending-kind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 6px 0 4px;
+  font-size: 46px;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  padding-left: 0.06em; /* 字間の分、真ん中にそろえる */
+  white-space: nowrap;
+}
+
+.ending-kind span {
+  background: var(--end-fill);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 1px var(--end-deep)) drop-shadow(0 2px 2px var(--end-deep)) drop-shadow(0 0 14px var(--end-glow));
+}
+
+.ending-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.ending-line i {
+  width: 90px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--end-light));
+}
+
+.ending-line i:last-child {
+  transform: scaleX(-1);
+}
+
+.ending-line b {
+  width: 8px;
+  height: 8px;
+  background: var(--end-light);
+  transform: rotate(45deg);
+}
+
+.ending-title {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 3px var(--end-deep), 0 0 8px var(--end-deep);
 }
 
 .ending-hint {
@@ -2636,6 +2739,19 @@ img {
   letter-spacing: 0;
 }
 
+/* シンデレラチケット：ラベンダー（ラベルは EVENT のまま。2026-12-11） */
+.event-title.event-title--lavender {
+  background: var(--btn-sheen), linear-gradient(180deg, #cbc2f0, var(--lavender) 45%, #8d80cf);
+  box-shadow: 0 3px 8px rgba(61, 52, 119, 0.3);
+  text-shadow:
+    1.5px 0 0 var(--lavender-deep), -1.5px 0 0 var(--lavender-deep), 0 1.5px 0 var(--lavender-deep), 0 -1.5px 0 var(--lavender-deep),
+    1px 1px 0 var(--lavender-deep), -1px 1px 0 var(--lavender-deep), 1px -1px 0 var(--lavender-deep), -1px -1px 0 var(--lavender-deep);
+}
+
+.event-title.event-title--lavender::before {
+  color: #6f62b8;
+}
+
 /* そのターンの予定（イベントタイトルと同じ形で、右から出る。ハロウィン・クリスマス） */
 .turn-plan {
   position: absolute;
@@ -3193,6 +3309,29 @@ img {
 /* 立ち絵が近づく演出（シナリオの "zoom"。2026-12-11 承認 mock/char_zoom.html。中心は script.js の setCharZoom が目の位置にする） */
 .scene-char { transition: opacity 0.5s ease, scale 0.6s ease-in-out; }
 .main-bg--stage, .emote-fx { transition: scale 0.6s ease-in-out; }
+/* 卒業シナリオの最後の「誕生日おめでとう。」：セリフウィンドウを消して、画面の真ん中に文字だけ（2026-12-11） */
+.final-line {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: 30px;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  text-shadow: 0 0 3px #6a4fc0, 0 0 10px rgba(190, 160, 255, 0.95), 0 0 26px rgba(190, 160, 255, 0.8);
+  opacity: 0;
+  pointer-events: none;
+}
+.is-final-line .final-line { opacity: 1; transition: opacity 1.6s ease; }
+/* 文字が顔にかからないように、消えていく間に立ち絵を上へずらす */
+.screen--main.is-final-fade .scene-char.scene-char--sprite.is-on { translate: 0 -135px; transition: opacity 0.5s ease, scale 2s ease, translate 2s ease-in-out; }
+.is-final-fade .line-window,
+.is-final-fade .event-title,
+.is-final-fade .status-menu { opacity: 0; pointer-events: none; transition: opacity 2s ease; }
+.scene-char--phone { transition: opacity 0.5s ease, scale 1.2s cubic-bezier(0.25, 0.6, 0.3, 1); }
+.zoom-phone .scene-char--phone.is-on { scale: 2.3; transform-origin: 74% 73%; } /* 右下の人影が大きく見えるように */
 .emote-fx { transform-origin: var(--ax) var(--ay); }
 .zoom-slow .scene-char.is-on:not(.scene-char--phone), .zoom-slow .emote-fx { scale: 1.25; transition: opacity 0.5s ease, scale 2s cubic-bezier(0.25, 0.6, 0.3, 1); }
 .zoom-slow .main-bg--stage { scale: 1.05; transition: scale 2s cubic-bezier(0.25, 0.6, 0.3, 1); }
