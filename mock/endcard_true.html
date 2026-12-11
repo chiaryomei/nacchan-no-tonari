@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><link rel="stylesheet" href="../style.css">
+<style>html,body{margin:0;background:#15121f;overflow:visible;position:static;width:auto;height:auto;touch-action:auto}
+.row{display:flex;gap:16px;padding:16px}.c{position:relative;width:390px;height:844px;overflow:hidden;background:#000;flex:none}
+.c>*{opacity:1!important}.fin{margin:22px 0 0;font:italic 24px Georgia,"Times New Roman",serif;letter-spacing:.12em;color:#fff;text-shadow:0 0 8px var(--end-deep)}
+.lb{color:#fff;font:18px sans-serif;padding:0 0 8px}.ending-sparks i{animation:none;opacity:.8}</style>
+<div class="row" id="r"></div><script>
+const gold=["linear-gradient(#fffbe2,#ffd95a 55%,#e8a21c)","#5a3800","#ffd95a"],lav=["linear-gradient(#ffffff,#e4dcff 50%,#b3a8e3)","#3d3477","#d6ccff"];
+const B="紫の王冠とガラス靴の宮殿会場.webp";
+[["fin. 中（44px）","TRUE END","ガラスの靴を持って",B,1.05,lav,44,24],["fin. 大（64px）","TRUE END","ガラスの靴を持って",B,1.05,lav,64,24],["武道館ゴールド（1行）","BUDOKAN END","日本武道館公演","紫の魔法が輝くシンデレラステージ.webp",.85,gold,0,10]].forEach(([l,k,t,b,br,c,f,n])=>{
+const sp=Array.from({length:n},(_,i)=>`<i style="left:${(i*137+41)%380}px;top:${(i*211+60)%780}px;--z:${12+(i*7)%18}px"></i>`).join("");
+r.insertAdjacentHTML("beforeend",`<div><div class="lb">${l}</div><div class="c" style="--end-fill:${c[0]};--end-deep:${c[1]};--end-light:${c[2]};--end-glow:${c[2]}88;font-family:inherit"><img class="ending-bg" src="../assets/images/${b}" style="filter:brightness(${br})"><div class="ending-shade"></div><div class="ending-sparks">${sp}</div><div class="ending-box"><svg class="ending-crown" width="64" height="52" viewBox="0 0 24 24" stroke-width="0.8" stroke-linejoin="round"><path d="M3 17.5L4.6 8.5l4 4.2L12 5.5l3.4 7.2 4-4.2L21 17.5z"/><rect x="3" y="18" width="18" height="2.6" rx="1"/></svg><p class="ending-kind"><span>${k}</span></p><div class="ending-line"><i></i><b></b><i></i></div><p class="ending-title">${t}</p>${f?`<p class="fin" style="font-size:${f}px">fin.</p>`:""}</div><div class="ending-hint">タップでタイトルへ</div></div></div>`)});
+</script></html>

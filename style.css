@@ -1794,6 +1794,13 @@ img {
   text-shadow: 0 0 3px var(--end-deep), 0 0 8px var(--end-deep);
 }
 
+.ending-fin {
+  margin: 22px 0 0;
+  font: italic 44px Georgia, "Times New Roman", serif;
+  letter-spacing: 0.12em;
+  text-shadow: 0 0 8px var(--end-deep);
+}
+
 .ending-hint {
   position: absolute;
   left: 0;
@@ -2911,7 +2918,8 @@ img {
   height: 370px;
 }
 .scene-char--sprite, .scene-char--nacchan-casual { transition: opacity 0.5s ease, scale 0.6s ease-in-out, filter 0.5s ease; }
-.screen--main:has(.scene-char--cheki.is-on) .scene-char.is-on:not(.scene-char--cheki) { filter: brightness(0.5); }
+/* 卒業の再会（cheki-holder）では、なっちゃんを暗くしない（2026-12-12） */
+.screen--main:has(.scene-char--cheki.is-on:not([data-char="cheki-holder"])) .scene-char.is-on:not(.scene-char--cheki) { filter: brightness(0.5); }
 
 /* ===== 喜怒哀楽の演出（シナリオの "emote"。2026-12-09 承認 mock/emotes.html） =====
    マークは立ち絵の頭の横（script.js の EMOTE_ANCHORS・EMOTE_MARKS で位置を決める）。どれも2秒ほどで元に戻る */
@@ -3325,8 +3333,8 @@ img {
   pointer-events: none;
 }
 .is-final-line .final-line { opacity: 1; transition: opacity 1.6s ease; }
-/* 文字が顔にかからないように、消えていく間に立ち絵を上へずらす */
-.screen--main.is-final-fade .scene-char.scene-char--sprite.is-on { translate: 0 -135px; transition: opacity 0.5s ease, scale 2s ease, translate 2s ease-in-out; }
+/* シナリオの "lift"：立ち絵を2秒かけて上へずらす（卒業の再会で、主人公がかがんで目の高さを合わせるところ。2026-12-12） */
+.screen--main.is-lift .scene-char.scene-char--sprite.is-on { translate: 0 -135px; transition: opacity 0.5s ease, scale 2s ease, translate 2s ease-in-out; }
 .is-final-fade .line-window,
 .is-final-fade .event-title,
 .is-final-fade .status-menu { opacity: 0; pointer-events: none; transition: opacity 2s ease; }

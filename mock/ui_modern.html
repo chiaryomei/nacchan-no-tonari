@@ -1,0 +1,89 @@
+<!DOCTYPE html><html lang="ja"><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Shippori+Mincho:wght@500;600;700&family=Cormorant+Garamond:ital,wght@1,500;0,600&family=Jost:ital,wght@0,500;0,600;1,700&display=block">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{background:#191a22;width:1242px}
+.set{display:none;padding:18px;gap:18px}
+.f{position:relative;width:390px;height:844px;overflow:hidden;border-radius:26px;flex:none;color:#fff}
+.f>*{position:absolute}.bgr{width:1500px;height:844px;left:-250px;top:0;max-width:none}.bgs{left:-42px;width:475px;height:844px}
+.ch{left:-145px;top:97px;width:659px;height:989px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.row{display:flex;align-items:center}
+/* ---------- A クリア ---------- */
+.a{font-family:"Zen Kaku Gothic New";--o:#ff8a2b;--ink:#25304f}
+.a .shade{inset:0;background:linear-gradient(rgba(255,255,255,.5),transparent 24%,transparent 52%,rgba(255,255,255,.72) 78%)}
+.a .date{left:20px;top:30px;color:var(--ink);line-height:1}.a .date b{font:600 46px Jost;letter-spacing:-.02em}.a .date small{font-size:15px;font-weight:700;margin-left:3px}
+.a .date span{display:inline-block;margin-left:8px;background:var(--ink);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;vertical-align:8px}
+.a .next{left:20px;top:84px;font-size:12px;font-weight:700;color:var(--ink)}.a .next i{font:700 11px Jost;color:var(--o);margin-right:6px}
+.gl{background:rgba(255,255,255,.82);backdrop-filter:blur(14px);box-shadow:0 4px 16px rgba(30,40,80,.14);color:var(--ink)}
+.a .mn{right:16px;top:28px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.a .bg2{right:68px;top:28px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.a .hud{left:16px;right:16px;top:112px;border-radius:16px;padding:10px 14px;gap:12px}
+.a .hud img{width:42px;height:42px;border-radius:50%;border:2.5px solid var(--o)}
+.a .hud .m{font:600 19px Jost}.a .hud .l{font-size:10.5px;font-weight:700;opacity:.65}
+.bar{height:6px;border-radius:6px;background:rgba(37,48,79,.13);overflow:hidden}.bar i{display:block;height:100%;border-radius:6px}
+.a .say{left:16px;right:16px;bottom:262px;border-radius:18px;padding:13px 18px;font-size:15px;font-weight:700}
+.a .live{left:16px;right:16px;bottom:130px;height:116px;border-radius:22px;background:linear-gradient(110deg,#ff9a3d,#ff6f91);box-shadow:0 8px 22px rgba(255,110,90,.4);padding:20px 22px;overflow:hidden}
+.a .live h3{font-size:27px;font-weight:900}.a .live p{font-size:12.5px;font-weight:700;margin-top:4px;opacity:.95}.a .live svg{position:absolute;right:4px;top:-4px;opacity:.28}
+.a .sub{left:16px;right:16px;bottom:28px;gap:10px;display:grid;grid-template-columns:repeat(3,1fr)}.a .sub div{height:90px;border-radius:20px;display:grid;place-items:center;align-content:center;gap:6px;font-weight:700;font-size:14px}.a .sub svg{color:var(--o)}
+.a .tb{left:0;right:0;bottom:0;height:270px;background:linear-gradient(transparent,rgba(255,255,255,.93) 32%)}
+.a .nm{left:28px;bottom:146px;color:#fff;background:var(--o);font-weight:900;font-size:16px;padding:5px 18px;border-radius:20px}
+.a .tx{left:30px;right:30px;bottom:56px;height:78px;color:var(--ink);font-size:18px;font-weight:700;line-height:1.75}
+.a .tag{left:0;top:30px;border-radius:0 20px 20px 0;padding:7px 20px;font-weight:700;font-size:14px}.a .tag i{font:700 11px Jost;color:var(--o);margin-right:8px}
+.a .ctl{right:16px;bottom:146px;gap:8px}.a .ctl span{height:32px;padding:0 14px;border-radius:16px;font-size:12.5px;font-weight:700;display:grid;place-items:center}
+.a .opts{left:24px;right:24px;top:290px;display:grid;gap:13px}.a .opts div{height:62px;border-radius:18px;padding:0 16px;gap:13px;font-weight:700;font-size:16px;border-left:6px solid #8d97b5}
+.a .opts div.o{border-color:var(--o)}.a .opts div.g{border-color:#e7b32c;background:linear-gradient(100deg,#fff6d4,#fff)}
+.chip{font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;background:#e8ebf4;margin-left:auto;white-space:nowrap}
+/* ---------- B プリンセス ---------- */
+.b{font-family:"Shippori Mincho";--g:#e9d9ad;--lv:#d8cdfb}
+.b .shade{inset:0;background:linear-gradient(rgba(26,18,58,.82),rgba(26,18,58,.22) 30%,rgba(26,18,58,.22) 50%,rgba(26,18,58,.9) 80%)}
+.b .shade2{inset:0;background:linear-gradient(rgba(26,18,58,.7),transparent 20%,transparent 60%,rgba(26,18,58,.88) 82%)}
+.b .top{left:22px;right:22px;top:28px;justify-content:space-between}
+.b .date{font-size:27px;font-weight:600;letter-spacing:.06em}.b .date small{font-size:14px;color:var(--g);margin-left:10px;letter-spacing:.2em}
+.b .line{left:22px;right:22px;top:76px;height:1px;background:linear-gradient(90deg,var(--g),rgba(233,217,173,.1))}
+.b .st{left:22px;right:22px;top:88px;justify-content:space-between;font-size:14px}.b .st b{font:600 20px "Cormorant Garamond"}
+.b .st2{left:22px;right:22px;top:124px;gap:22px;font-size:12px}.b .st2 div{flex:1}.b .thin{height:2px;background:rgba(255,255,255,.22);margin-top:6px}.b .thin i{display:block;height:100%;box-shadow:0 0 8px currentColor;background:currentColor}
+.b .say{left:30px;right:30px;bottom:258px;text-align:center;font-size:17px;letter-spacing:.06em;text-shadow:0 0 10px #1a123a}
+.b .acts{left:18px;right:18px;bottom:34px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.b .acts div{height:94px;border-radius:4px;border:1px solid rgba(233,217,173,.65);background:linear-gradient(140deg,rgba(120,96,200,.5),rgba(40,28,92,.6));backdrop-filter:blur(8px);padding:14px 18px;position:relative}
+.b .acts div:after,.b .opts div:after{content:"";position:absolute;inset:4px;border:1px solid rgba(233,217,173,.2)}
+.b .acts em{font:italic 500 15px "Cormorant Garamond";color:var(--g);letter-spacing:.1em}.b .acts b{display:block;font-size:22px;font-weight:600;letter-spacing:.1em}.b .acts svg{position:absolute;right:16px;bottom:18px;color:var(--g);opacity:.85;stroke-width:1.2}
+.b .nm{left:30px;bottom:170px;font-size:20px;font-weight:600;letter-spacing:.12em;color:#ffc48a}.b .nl{left:30px;right:30px;bottom:160px;height:1px;background:linear-gradient(90deg,#ffb46a,transparent)}
+.b .tx{left:30px;right:30px;bottom:62px;height:84px;font-size:19px;font-weight:500;line-height:1.8;letter-spacing:.03em;text-shadow:0 1px 8px #1a123a}
+.b .ctl{right:26px;bottom:26px;gap:20px;color:var(--lv);font:italic 500 16px "Cormorant Garamond"}
+.b .tag{left:22px;top:30px;font-size:17px;letter-spacing:.08em}.b .tag em{display:block;font:italic 500 13px "Cormorant Garamond";color:var(--g);letter-spacing:.16em}
+.b .opts{left:22px;right:22px;top:292px;display:grid;gap:14px}.b .opts div{position:relative;height:60px;border:1px solid rgba(233,217,173,.6);background:linear-gradient(90deg,rgba(32,22,76,.35),rgba(32,22,76,.88) 25%,rgba(32,22,76,.88) 75%,rgba(32,22,76,.35));justify-content:center;gap:12px;font-size:17px;font-weight:600;letter-spacing:.06em}
+.b .opts div.g{background:linear-gradient(90deg,rgba(150,110,30,.4),rgba(150,108,28,.92) 50%,rgba(150,110,30,.4));border-color:#ffe9a8}
+/* ---------- C ポップ ---------- */
+.c{font-family:"M PLUS Rounded 1c";--o:#ff8a2b;--o2:#ffb13d;--k:#2b2350}
+.c .wed{left:-20px;top:-20px;width:290px;height:146px;background:var(--o);clip-path:polygon(0 0,100% 0,82% 100%,0 100%)}.c .wed2{left:-20px;top:-20px;width:308px;height:152px;background:#fff;clip-path:polygon(0 0,100% 0,82% 100%,0 100%)}
+.c .date{left:20px;top:24px;line-height:1}.c .date b{font:italic 700 44px Jost}.c .date small{font-weight:800;font-size:16px;margin:0 4px 0 2px}.c .date span{background:#fff;color:var(--o);font-size:13px;font-weight:800;padding:3px 11px;transform:skewX(-12deg);display:inline-block;vertical-align:7px}
+.c .osh{left:20px;top:78px;font-weight:800;font-size:15px;gap:8px}.c .osh img{width:32px;height:32px;border-radius:50%;border:2px solid #fff}
+.c .mn,.c .bg2{top:26px;width:46px;height:46px;background:#fff;color:var(--k);border-radius:15px;display:grid;place-items:center;box-shadow:0 4px 0 rgba(43,35,80,.22)}.c .mn{right:16px}.c .bg2{right:70px}
+.c .pil{left:16px;right:16px;top:142px;gap:8px}.c .pil div{flex:1;background:#fff;color:var(--k);border-radius:22px;padding:6px 12px;font-weight:800;font-size:15px;gap:7px;box-shadow:0 3px 0 rgba(43,35,80,.16);white-space:nowrap}.c .pil b{font:600 18px Jost}
+.c .say{left:20px;right:20px;bottom:246px;background:#fff;color:var(--k);border-radius:22px;padding:14px 20px;font-weight:700;font-size:16px;box-shadow:0 4px 0 rgba(43,35,80,.16)}
+.c .acts{left:14px;right:14px;bottom:30px;height:196px}
+.c .acts div{position:absolute;border-radius:22px;padding:14px 18px;font-weight:800;overflow:hidden;box-shadow:0 5px 0 rgba(43,35,80,.25);border:3px solid #fff}
+.c .acts b{font-size:22px;display:block}.c .acts em{font:italic 700 12px Jost;opacity:.9;letter-spacing:.06em}.c .acts svg{position:absolute;right:8px;bottom:4px;opacity:.5}
+.c .tbx{left:12px;right:12px;bottom:28px;height:164px;background:#fff;border-radius:26px;box-shadow:0 5px 0 rgba(43,35,80,.2)}
+.c .nm{left:28px;bottom:174px;background:var(--o);font-weight:800;font-size:17px;padding:5px 24px;transform:skewX(-10deg);border-radius:8px;border:3px solid #fff}
+.c .tx{left:36px;right:36px;bottom:62px;height:92px;color:var(--k);font-weight:700;font-size:18px;line-height:1.75}
+.c .ctl{right:24px;bottom:178px;gap:7px}.c .ctl span{background:#fff;color:var(--k);font-size:12.5px;font-weight:800;height:32px;padding:0 13px;border-radius:16px;display:grid;place-items:center;box-shadow:0 3px 0 rgba(43,35,80,.18)}
+.c .tag{left:-8px;top:28px;background:var(--o);border:3px solid #fff;font-weight:800;font-size:15px;padding:6px 24px 6px 26px;transform:skewX(-12deg)}
+.c .opts{left:22px;right:22px;top:290px;display:grid;gap:15px}.c .opts div{height:62px;border-radius:20px;background:#fff;color:var(--k);font-weight:800;font-size:16px;padding:0 16px;gap:12px;box-shadow:0 5px 0 rgba(43,35,80,.25)}.c .opts div.o{background:var(--o);color:#fff}.c .opts div.g{background:linear-gradient(100deg,#ffd24a,#ffb02e)}
+.c .opts div:nth-child(odd){transform:translateX(-5px)}.c .opts div:nth-child(even){transform:translateX(5px)}
+</style><body><script>
+const I={bag:'<path d="M5 8h14l-1.2 12.500H6.200zM9 10V6.500a3 3 0 0 1 6 0V10"/>',menu:'<path d="M4 8h16M4 16h16"/>',work:'<path d="M3 8h18v12H3zM9 8V5h6v3M3 13h18"/>',live:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',star:'<path d="M12 3.500l2.600 5.500 6 .8-4.400 4.200 1.100 6L12 17.100 6.700 20l1.100-6L3.400 9.800l6-.8z"/>',moon:'<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>'};
+const i=(k,s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24">${I[k]}</svg>`,F='<img src="../assets/images/faces/natsu.webp">',R='<img class="bgr" src="../assets/images/room.jpg">',S='<img class="bgs" src="../assets/images/stage2.webp"><img class="ch" src="../assets/images/なっちゃんLIVE.webp">';
+const T='「ありがとー！<br>今日もきてくれてうれしい！」',Y='「今日はどうしようかな。」';
+const opt=x=>`<div class="opts">${x}</div>`;
+const A=`<div class="f a">${R}<div class="shade"></div><div class="date"><b>10</b><small>月</small><b>1</b><small>週</small><span>平日</span></div><div class="next"><i>NEXT</i>生誕祭開催決定</div><div class="gl bg2">${i('bag',21)}</div><div class="gl mn">${i('menu',22)}</div><div class="gl hud row">${F}<div style="flex:1.1"><div class="l">最推し なっちゃん</div><div class="m">¥79,000</div></div><div style="flex:1"><div class="l row" style="justify-content:space-between"><span>体力</span><span>65</span></div><div class="bar"><i style="width:65%;background:#35c08e"></i></div><div class="l row" style="justify-content:space-between;margin-top:5px"><span>ドキドキ</span><span>40</span></div><div class="bar"><i style="width:40%;background:#ff5f95"></i></div></div></div><div class="gl say">${Y}</div><div class="live"><h3>ライブ</h3><p>なっちゃんに会いに行く　¥1,200〜</p>${i('live',130)}</div><div class="sub"><div class="gl">${i('star')}推し活</div><div class="gl">${i('work')}バイト</div><div class="gl">${i('moon')}休む</div></div></div>
+<div class="f a">${S}<div class="tb"></div><div class="gl tag"><i>TALK</i>今日のライブの感想</div><div class="gl mn">${i('menu',22)}</div><div class="nm">なっちゃん</div><div class="ctl row"><span class="gl">SKIP</span><span class="gl">LOG</span></div><div class="tx">${T}</div></div>
+<div class="f a">${S}<div class="tb"></div><div class="gl mn">${i('menu',22)}</div>${opt('<div class="gl row o">くりまんじゅう愛<span class="chip">好感度</span></div><div class="gl row">最近がんばってること<span class="chip">モチベ</span></div><div class="gl row g">お姫様みたいに堂々と<span class="chip" style="background:#ffe08a">ピース</span></div>')}<div class="ctl row"><span class="gl">LOG</span></div><div class="tx">何話そうかな。</div></div>`;
+const B=`<div class="f b">${R}<div class="shade"></div><div class="top row"><div class="date">十月一週<small>平日</small></div><div class="row" style="gap:18px;color:var(--g)">${i('bag',23)}${i('menu',25)}</div></div><div class="line"></div><div class="st row"><span>最推し　<span style="color:#ffc48a">なっちゃん</span></span><b>¥ 79,000</b></div><div class="st2 row"><div style="color:#a9e8cf">体力　65<div class="thin"><i style="width:65%"></i></div></div><div style="color:#ffa9c8">ドキドキ　40<div class="thin"><i style="width:40%"></i></div></div></div><div class="say">${Y}</div><div class="acts"><div><em>Live</em><b>ライブ</b>${i('live',38)}</div><div><em>Fan Activity</em><b>推し活</b>${i('star',38)}</div><div><em>Work</em><b>バイト</b>${i('work',38)}</div><div><em>Rest</em><b>休む</b>${i('moon',38)}</div></div></div>
+<div class="f b">${S}<div class="shade2"></div><div class="tag"><em>Talk</em>今日のライブの感想</div><div style="right:22px;top:32px;color:var(--g)">${i('menu',25)}</div><div class="nm">なっちゃん</div><div class="nl"></div><div class="tx">${T}</div><div class="ctl row"><span>Skip</span><span>Log</span></div></div>
+<div class="f b">${S}<div class="shade2"></div><div style="right:22px;top:32px;color:var(--g)">${i('menu',25)}</div>${opt('<div class="row">くりまんじゅう愛</div><div class="row">最近がんばってること</div><div class="row g">お姫様みたいに堂々と</div>')}<div class="tx">何話そうかな。</div><div class="ctl row"><span>Log</span></div></div>`;
+const C=`<div class="f c">${R}<div class="wed2"></div><div class="wed"></div><div class="date"><b>10</b><small>月</small><b>1</b><small>週</small><span>平日</span></div><div class="osh row">${F}推し：なっちゃん</div><div class="bg2">${i('bag',22)}</div><div class="mn">${i('menu',24)}</div><div class="pil row"><div class="row" style="flex:1.35"><span style="color:#e6a400">¥</span><b>79,000</b></div><div class="row"><span style="color:#17b583">体力</span><b>65</b></div><div class="row"><span style="color:#ff4d8b">♥</span><b>40</b></div></div><div class="say">${Y}</div><div class="acts"><div style="left:0;top:0;width:212px;height:196px;background:linear-gradient(150deg,#ff9b3a,#ff5f86)"><em>LIVE</em><b style="font-size:34px">ライブ</b>${i('live',120)}</div><div style="left:220px;right:0;top:0;height:92px;background:#8f7bf0"><em>OSHI</em><b>推し活</b>${i('star',52)}</div><div style="left:220px;width:67px;top:102px;height:94px;background:#2fb6d8;padding:12px 4px;text-align:center"><b style="font-size:16px">バイト</b>${i('work',40)}</div><div style="left:295px;right:0;top:102px;height:94px;background:#4c5aa8;padding:12px 4px;text-align:center"><b style="font-size:16px">休む</b>${i('moon',40)}</div></div></div>
+<div class="f c">${S}<div class="tag">今日のライブの感想</div><div class="mn">${i('menu',24)}</div><div class="tbx"></div><div class="nm">なっちゃん</div><div class="ctl row"><span>▶▶</span><span>ログ</span></div><div class="tx">${T}</div></div>
+<div class="f c">${S}<div class="mn">${i('menu',24)}</div>${opt('<div class="row o">くりまんじゅう愛<span class="chip" style="background:#fff;color:#e8701a">好感度</span></div><div class="row">最近がんばってること<span class="chip">モチベ</span></div><div class="row g">お姫様みたいに堂々と<span class="chip" style="background:#fff">ピース！</span></div>')}<div class="tbx"></div><div class="ctl row"><span>ログ</span></div><div class="tx">何話そうかな。</div></div>`;
+document.body.innerHTML=`<div class="set" style="display:flex">${{a:A,b:B,c:C}[location.hash.slice(1)||'a']}</div>`;
+</script></body></html>

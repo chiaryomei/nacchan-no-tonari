@@ -353,6 +353,7 @@
         closeAllOverlays();
         setCharZoom(null, true);
         setCinderellaLook(false);
+        $(".screen--main").classList.remove("is-lift");
         appElement.classList.toggle("is-rampage", false); // 暴走中のピンクのフィルターを外す（メイン画面に戻ると renderMain で付け直す）
       },
     },
@@ -793,6 +794,8 @@
   function richSegments(text, who) {
     const speaker = speakerOf(who);
     const light = `rgb(${speaker.rgb.split(",").map((value) => Math.round(Number(value) * 0.5 + 127.5)).join(", ")})`;
+    // シンデレラの見た目（ラベンダー）の間は、なっちゃんの名前をオレンジにしない（2026-12-12）
+    const plainNatsu = cinderellaLook || who === CINDERELLA_SPEAKER || who === "？？？";
     const segments = [];
     let strong = false;
 
@@ -820,7 +823,11 @@
           break;
         }
         const member = MEMBER_BY_KEY[hit[1]];
-        segments.push({ text: hit[0], fill: `rgb(${member.rgb})`, deep: member.deep, strong });
+        if (plainNatsu && hit[1] === "なっちゃん") {
+          segments.push({ text: hit[0], fill: forced ? forced.fill : (strong ? light : "#ffffff"), deep: forced ? forced.deep : speaker.deep, strong });
+        } else {
+          segments.push({ text: hit[0], fill: `rgb(${member.rgb})`, deep: member.deep, strong });
+        }
         rest = rest.slice(at + hit[0].length);
       }
     };
@@ -1529,7 +1536,7 @@
     budokan: { src: "./assets/images/紫の魔法が輝くシンデレラステージ.webp", left: -42, width: 475 },
     "budokan-seats": { src: "./assets/images/紫の魔法が輝くシンデレラステージ.webp", left: -42, width: 475, dark: 0.55 },
     // NORMAL END の結末（東京ガーデンシアター公演。2026-12-06）：入場前の歩道橋・開演前の客席（暗く）・ステージ
-    // BEST END の卒業シナリオ（ガラスの靴を持って）：初めて会ったライブハウス（2026-12-07）
+    // TRUE END の卒業シナリオ（ガラスの靴を持って）：初めて会ったライブハウス（2026-12-07）
     // 卒業シナリオの頭のカフェ（ライバルオタクと再会。2026-12-10 喫茶店（夕方）.jpg に変更。手前のテーブルのあたり）
     cafe: { src: "./assets/images/喫茶店（夕方）.jpg", left: -380, width: 1500 },
     // 整体（休む。ベッドのあたり。2026-12-10）
@@ -2020,11 +2027,12 @@
   async function playScenario(id, initialVars = {}, options = {}) {
     const token = ++runToken;
     prefetchEndrollBgm();
-    if (id === "epilogue_budokan" && judgeEnding() === "BEST END") {
+    if (id === "epilogue_budokan" && judgeEnding() === "TRUE END") {
       loadScenario("epilogue_graduation").catch(() => {}); // このあとの卒業シナリオの曲も準備しておく
     }
     currentScenarioId = id;
     setCinderellaLook(false);
+    $(".screen--main").classList.remove("is-lift");
     skipToken = 0;
     skippedTransition = false;
     let scenario;
@@ -2096,8 +2104,8 @@
       return;
     }
     if (result?.go === "after-budokan") {
-      // 武道館達成シナリオのあと：BEST END は卒業シナリオ（epilogue_graduation）、それ以外はエンディング表示
-      if (judgeEnding() === "BEST END") {
+      // 武道館達成シナリオのあと：TRUE END は卒業シナリオ（epilogue_graduation）、それ以外はエンディング表示
+      if (judgeEnding() === "TRUE END") {
         goToGraduation();
         return;
       }
@@ -2633,6 +2641,11 @@
     if ("title" in step) {
       // 固定イベントのタイトル（ステータスウィンドウの左下）。null で消す
       setEventTitle(step.title, step.titleColor ?? null, true); // イベントの最後（タイトルを消してすぐ場面転換）で前のターンの予定が一瞬出ないように
+      return null;
+    }
+    if ("lift" in step) {
+      // 立ち絵を2秒かけて上へずらす（style.css の .is-lift）。メイン画面を離れるか次のシナリオで元に戻る
+      $(".screen--main").classList.toggle("is-lift", step.lift === true);
       return null;
     }
     if ("look" in step) {
@@ -5061,10 +5074,10 @@
     fadeSeconds: 1.6, // 監督が消えるまでの秒数（消え切ってから誕生日メッセージ）
     birthdayFadeMs: 1600, // 誕生日メッセージが出るまで（これが終わるまでタップを受け付けない）
     // BGM（BGM_FILES の名前か、assets/audio/bgm/ のファイル名から .mp3 を除いたもの。null＝無音）。2026-12-07
-    // BEST END だけ Winter_memoriesED、ほかは イロドリの世界ED。ループはせず、曲の終わりで誕生日メッセージへ
-    bgm: () => (judgeEnding() === "BEST END" ? "Winter_memoriesED" : "イロドリの世界ED"),
+    // TRUE END だけ Winter_memoriesED、ほかは イロドリの世界ED。ループはせず、曲の終わりで誕生日メッセージへ
+    bgm: () => (judgeEnding() === "TRUE END" ? "Winter_memoriesED" : "イロドリの世界ED"),
     // エピローグ（結末）のシナリオ。エンディングによって変わる（12章）。null の間は仮のセリフ
-    // BAD END＝epilogue_badend、NORMAL END＝epilogue_normal、BUDOKAN END・CINDERELLA END・BEST END＝epilogue_budokan
+    // BAD END＝epilogue_badend、NORMAL END＝epilogue_normal、BUDOKAN END・CINDERELLA END・TRUE END＝epilogue_budokan
     epilogue: () => {
       const kind = judgeEnding();
       if (kind === "BAD END") {
@@ -5074,7 +5087,7 @@
       if (kind === "NORMAL END") {
         return "epilogue_normal"; // 東京ガーデンシアター公演（2026-12-06）
       }
-      return ["BUDOKAN END", "CINDERELLA END", "BEST END"].includes(kind) ? "epilogue_budokan" : null;
+      return ["BUDOKAN END", "CINDERELLA END", "TRUE END"].includes(kind) ? "epilogue_budokan" : null;
     },
     credits: () => [
       // 出演：メンバーは本名（MEMBERS の表記。島田菜津美が先頭、ほかはゲーム内の並び）
@@ -5084,10 +5097,10 @@
       { head: "企画・原案", names: ["ちありょうめい"] },
       { head: "脚本", names: ["ちありょうめい"] },
       { head: "キャラクター設定", names: ["ちありょうめい"] },
-      // 劇中歌（楽曲情報は後日更新）。エンディングテーマはエンドロールで流している曲（BEST END は Winter memories。2026-12-07）
+      // 劇中歌（楽曲情報は後日更新）。エンディングテーマはエンドロールで流している曲（TRUE END は Winter memories。2026-12-07）
       // notes：曲名の下に小さく出す（歌っている人（「歌：」は付けない）・作詞・作曲など）
       { head: "劇中歌", names: ["島田菜津美 センター曲（仮）"], notes: ["Sweet Alley", "作詞：-", "作曲：-"] }, // 曲名・作詞・作曲は後日
-      judgeEnding() === "BEST END"
+      judgeEnding() === "TRUE END"
         ? { head: "エンディングテーマ", names: ["Winter memories"], notes: ["Sweet Alley", "作詞：DJ金魚", "作曲：tatsuo tanaka"] }
         : { head: "エンディングテーマ", names: ["イロドリの世界"], notes: ["Sweet Alley", "作詞：岡村元義", "作曲：鐘撞行孝"] },
       { head: "制作", names: ["ちありょうめい"] },
@@ -5320,7 +5333,7 @@
       return "NORMAL END";
     }
     if (state.flags.cinderellaYes && state.flags.firstNatsu !== false) {
-      return state.natsu.好感度 >= 100 ? "BEST END" : "CINDERELLA END";
+      return state.natsu.好感度 >= 100 ? "TRUE END" : "CINDERELLA END";
     }
     return "BUDOKAN END";
   }
@@ -5329,9 +5342,9 @@
   const ENDING_CARDS = {
     "BAD END": { title: "さよなら、Sweet Alley", bg: "stage3.webp", filter: "brightness(0.55) saturate(0.5)", fill: "linear-gradient(#f4f4f8, #a9acbb)", deep: "#14161f", light: "#9da1b4", sparks: 0 },
     "NORMAL END": { title: "東京ガーデンシアター公演", bg: "紫の輝きに包まれた夢幻の城ステージ.webp", filter: "brightness(0.85)", fill: "linear-gradient(#ffffff, #e7ddff)", deep: "#24194f", light: "#cbc2f0", sparks: 6 },
-    "BUDOKAN END": { title: "日本武道館公演", bg: "紫の魔法が輝くシンデレラステージ.webp", filter: "brightness(0.85)", fill: "linear-gradient(#ffffff, #d9d0ff 50%, #a596e6)", deep: "#2d2462", light: "#cbc2f0", sparks: 10 },
+    "BUDOKAN END": { title: "日本武道館公演", bg: "紫の魔法が輝くシンデレラステージ.webp", filter: "brightness(0.85)", fill: "linear-gradient(#fffbe2, #ffd95a 55%, #e8a21c)", deep: "#5a3800", light: "#ffd95a", sparks: 10 },
     "CINDERELLA END": { title: "シンデレラチケット", bg: "夢見るオレンジの魔法馬車.webp", filter: "brightness(0.85)", fill: "linear-gradient(#ffffff, #ffd0e6 50%, #ff8fc4)", deep: "#6b1f4a", light: "#ffc2de", sparks: 14 },
-    "BEST END": { title: "ガラスの靴を持って", bg: "紫の王冠とガラス靴の宮殿会場.webp", filter: "brightness(1.05)", fill: "linear-gradient(#fffbe2, #ffd95a 55%, #e8a21c)", deep: "#5a3800", light: "#ffd95a", sparks: 24 },
+    "TRUE END": { title: "ガラスの靴を持って", bg: "紫の王冠とガラス靴の宮殿会場.webp", filter: "brightness(1.05)", fill: "linear-gradient(#ffffff, #e4dcff 50%, #b3a8e3)", deep: "#3d3477", light: "#d6ccff", sparks: 24, fin: true },
   };
 
   function buildEndingCard(kind) {
@@ -5344,7 +5357,9 @@
     const bg = $("[data-ending-bg]");
     bg.src = `./assets/images/${card.bg}`;
     bg.style.filter = card.filter;
-    $("[data-ending-kind]").innerHTML = kind.split(" ").map((word) => `<span>${word}</span>`).join("");
+    $("[data-ending-kind]").innerHTML = `<span>${kind}</span>`;
+    $("[data-ending-kind]").style.fontSize = kind.length > 12 ? "36px" : kind.length > 10 ? "42px" : ""; // 1行に収める
+    $("[data-ending-fin]").hidden = !card.fin;
     $("[data-ending-title]").textContent = card.title;
     $("[data-ending-sparks]").innerHTML = Array.from({ length: card.sparks }, (_, i) =>
       `<i style="left:${(i * 137 + 41) % 380}px;top:${(i * 211 + 60) % 780}px;--z:${12 + ((i * 7) % 18)}px;--a:${((i * 0.37) % 2.4).toFixed(2)}s"></i>`).join("");
