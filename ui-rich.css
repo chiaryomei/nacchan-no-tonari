@@ -4,7 +4,7 @@
   --edge:linear-gradient(135deg,#ffffff 0%,#d9ccff 22%,#9d86e6 42%,#f6f0ff 56%,#b9a6f2 76%,#ffffff 100%);
   --star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 0c.8 7.800 3.200 11 12 12-8.800 1-11.200 4.200-12 12-.8-7.800-3.200-11-12-12C8.800 11 11.200 7.800 12 0z'/%3E%3C/svg%3E");
 }
-/* ---- ボタン：金の縁＋宝石のグラデーション＋光が走る＋きらきら ---- */
+/* ---- ボタン：ラベンダーの縁＋宝石のグラデーション＋光が走る＋きらきら ---- */
 :where(.btn3d){position:relative}
 .btn3d{
   --c1:#b9c4ff;--c2:#6a78d6;--c3:#3b3f97;
@@ -34,11 +34,11 @@
 .action-icon{border:2px solid transparent;background:radial-gradient(circle at 35% 25%,#fff 45%,#eee6ff) padding-box,var(--edge) border-box;color:var(--c3);box-shadow:0 0 10px rgba(255,255,255,.7)}
 /* 選択肢（色はメンバーカラーなどのまま。縁・つや・光を足す） */
 .choice-button{box-shadow:0 0 0 2px #cdbcff,0 0 0 3px #7a64c8,0 5px 14px rgba(30,16,80,.45),0 0 14px rgba(205,185,255,.45),inset 0 12px 14px -8px rgba(255,255,255,.75),inset 0 -10px 14px -8px rgba(30,10,70,.4)!important;border:0}
-/* ---- ウィンドウ：金の縁取り・つや・四隅のきらめき ---- */
+/* ---- ウィンドウ：ラベンダーの縁取り・つや・四隅のきらめき ---- */
 .win{border-color:#cdbcff}.action-area>.win{border-color:transparent}
 .action-area>.win,.status-window{box-shadow:0 6px 20px rgba(30,16,80,.4),0 0 14px rgba(205,185,255,.28),inset 0 0 22px rgba(255,255,255,.28)}
 .status-window{border-color:transparent;background:linear-gradient(165deg,rgba(255,255,255,.5),transparent 42%,rgba(0,0,0,.12)),var(--oshi-win)}
-.action-area>.win::before,.status-window::before{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2.5px;background:var(--edge);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.action-area>.win::before,.status-window::before,.dialog::before,.log-window::before,.menu-panel::before,.popup::before{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2.5px;background:var(--edge);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
 .action-area>.win::after,.status-window::after{content:"";position:absolute;inset:-9px;pointer-events:none;background:var(--star) 0 100%/20px no-repeat,var(--star) 100% 100%/15px no-repeat,var(--star) 12px calc(100% - 4px)/9px no-repeat,var(--star) calc(100% - 2px) 62%/10px no-repeat;filter:drop-shadow(0 0 4px #d9ccff);animation:richTw 3.2s ease-in-out infinite}
 .action-area>.line-window{background:linear-gradient(165deg,rgba(255,255,255,.3),transparent 40%,rgba(30,14,90,.28)),var(--line-win,var(--player-win))}
 .action-area>.action-window,.action-area>.detail-window{background:linear-gradient(165deg,rgba(206,190,255,.75),rgba(104,108,196,.85) 55%,rgba(58,48,140,.9))}
@@ -47,11 +47,28 @@
 .line-log{background:linear-gradient(rgba(255,255,255,.5),transparent 60%) padding-box,linear-gradient(var(--line-plate,rgb(var(--player-rgb))),var(--line-plate,rgb(var(--player-rgb)))) padding-box,var(--edge) border-box;position:absolute}
 .status-oshi{border:2px solid transparent;background:linear-gradient(100deg,#fff,#f6f1ff 45%,#fff 55%,#fff1f6) padding-box,var(--edge) border-box;box-shadow:0 2px 8px rgba(70,40,140,.2)}
 .status-icon{border:1.5px solid transparent;background:radial-gradient(circle at 35% 25%,#fff 50%,#ece4ff) padding-box,var(--edge) border-box}
-.status-window .gauge{box-shadow:0 0 0 1.5px #b09be8,inset 0 2px 4px rgba(50,30,110,.3)}
-.status-window .gauge-fill{position:relative;overflow:hidden;background-image:linear-gradient(rgba(255,255,255,.65),transparent 55%,rgba(0,0,0,.15))!important}
-.status-window .gauge-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%) 0 0/220% 100%;animation:richG 2.8s linear infinite}
+.gauge{box-shadow:0 0 0 1.5px #b09be8,inset 0 2px 4px rgba(50,30,110,.3)}
+.gauge-fill{position:relative;overflow:hidden}
+.gauge-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%) 0 0/220% 100%;animation:richG 2.8s linear infinite}
 @keyframes richG{from{background-position:160% 0}to{background-position:-80% 0}}
 .choice-window{border-color:#cdbcff!important;box-shadow:0 0 0 1px #7a64c8,0 0 18px rgba(205,185,255,.5),inset 0 0 22px rgba(255,255,255,.3)!important}
 /* ステータス画面のメンバーのボタンは「最推し」の札がはみ出すので切り取らない */
-.member-button{overflow:visible}.member-button::before,.member-button::after{display:none}
-@media (prefers-reduced-motion:reduce){.btn3d::before,.btn3d::after,.action-area>.win::after,.status-window::after,.gauge-fill::after{animation:none!important}.btn3d::after,.status-window .gauge-fill::after{display:none}}
+.member-button{overflow:visible;border:2px solid #d9ccff;box-shadow:0 0 0 1px #7a64c8,0 4px 10px rgba(30,16,80,.4),0 0 10px rgba(205,185,255,.45),inset 0 10px 12px -6px rgba(255,255,255,.65),inset 0 -8px 12px -6px rgba(30,10,70,.3)}
+.member-button::after{inset:0;width:auto;transform:none;border-radius:inherit;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.75) 50%,transparent 60%) 130% 0/300% 100% no-repeat;animation:richSlide 4.2s ease-in-out infinite}
+.member-button:nth-child(even)::after{animation-delay:.4s}.member-button:nth-child(even)::before{animation-delay:1.2s}
+@keyframes richSlide{0%,55%{background-position:130% 0}85%,100%{background-position:-30% 0}}
+/* ---- メニュー・ステータス・持ち物・オプション・ログ・確認ポップアップ（2026-12-12） ---- */
+.dialog,.log-window,.menu-panel{border-color:transparent;background:linear-gradient(165deg,rgba(196,182,250,.92),rgba(112,114,200,.94) 50%,rgba(66,56,150,.96));box-shadow:0 6px 24px rgba(30,16,80,.5),0 0 16px rgba(205,185,255,.35),inset 0 0 26px rgba(255,255,255,.25)}
+.popup{border-color:transparent;background:linear-gradient(165deg,#fff 40%,#efe8ff) padding-box;box-shadow:0 6px 24px rgba(30,16,80,.45),0 0 18px rgba(205,185,255,.6)}
+.dialog::after,.log-window::after,.menu-panel::after,.popup::after{content:"";position:absolute;inset:-9px;pointer-events:none;background:var(--star) 0 100%/22px no-repeat,var(--star) 100% 100%/16px no-repeat,var(--star) 14px calc(100% - 5px)/10px no-repeat,var(--star) 100% 60%/11px no-repeat;filter:drop-shadow(0 0 4px #b9a0ff);animation:richTw 3.2s ease-in-out infinite}
+.menu-panel::after{inset:0 0 0 -9px;background:var(--star) 0 70%/16px no-repeat,var(--star) 8px 73%/9px no-repeat,var(--star) 70% 82%/20px no-repeat,var(--star) 40% 90%/12px no-repeat,var(--star) 86% 94%/9px no-repeat}
+.win-head-icon,.menu-item-icon{border:1.5px solid transparent;background:radial-gradient(circle at 35% 25%,#fff 50%,#ece4ff) padding-box,var(--edge) border-box}
+.power-box,.option-box,.item-row{background:linear-gradient(160deg,rgba(255,255,255,.34),rgba(255,255,255,.08) 60%);box-shadow:inset 0 0 0 1.5px #d9ccff,inset 0 0 16px rgba(255,255,255,.22),0 2px 10px rgba(30,16,80,.25)}
+.member-panel{background-image:linear-gradient(160deg,rgba(255,255,255,.45),transparent 45%,rgba(30,10,70,.14))!important;box-shadow:inset 0 0 0 2px #d9ccff,inset 0 0 18px rgba(255,255,255,.35)}
+.member-plate,.member-badge,.log-plate{border-color:#e6dcff;background-image:linear-gradient(rgba(255,255,255,.5),transparent 60%)!important;box-shadow:0 0 0 1px #7a64c8}
+/* ---- イベントタイトル（EVENT・TALK）と予定（TODAY・NEXT）・溺沼中 ---- */
+.event-title,.turn-plan{border-color:#d9ccff;overflow:hidden;box-shadow:0 0 0 1px #7a64c8,0 3px 10px rgba(30,16,80,.4),0 0 12px rgba(205,185,255,.6),inset 0 10px 10px -6px rgba(255,255,255,.65)!important}
+.event-title::after,.turn-plan::before{content:"";position:absolute;top:0;bottom:0;left:0;width:26%;transform:translateX(-170%) skewX(-22deg);pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent);animation:richTag 4.2s ease-in-out infinite}
+@keyframes richTag{0%,15%{transform:translateX(-170%) skewX(-22deg)}45%,100%{transform:translateX(520%) skewX(-22deg)}}
+.rampage-badge{border-color:#e6dcff}
+@media (prefers-reduced-motion:reduce){.btn3d::before,.btn3d::after,.action-area>.win::after,.status-window::after,.gauge-fill::after{animation:none!important}.btn3d::after,.gauge-fill::after,.event-title::after,.turn-plan::before{display:none}}
