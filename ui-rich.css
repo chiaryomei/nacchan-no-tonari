@@ -49,8 +49,9 @@
 .line-log{background:linear-gradient(rgba(255,255,255,.5),transparent 60%) padding-box,linear-gradient(var(--line-plate,rgb(var(--player-rgb))),var(--line-plate,rgb(var(--player-rgb)))) padding-box,var(--edge) border-box;position:absolute}
 .status-oshi{border:2px solid transparent;background:linear-gradient(100deg,#fff,#f6f1ff 45%,#fff 55%,#fff1f6) padding-box,var(--edge) border-box;box-shadow:0 2px 8px rgba(70,40,140,.2)}
 .status-icon{border:1.5px solid transparent;background:radial-gradient(circle at 35% 25%,#fff 50%,#ece4ff) padding-box,var(--edge) border-box}
-.gauge{border-color:#c9b8ff;box-shadow:0 0 0 1px #7a64c8,0 0 6px rgba(205,185,255,.6),inset 0 2px 4px rgba(50,30,110,.3)}
-.ld-load-bar{box-shadow:0 0 0 1.5px #c9b8ff,0 0 0 2.5px #7a64c8,0 0 8px rgba(205,185,255,.7),inset 0 2px 3px rgba(0,0,0,.18)}
+/* ゲージは体力が赤く点滅していないときの見た目（ラベンダーの縁だけ）にそろえる（2026-12-13） */
+.gauge{border-color:#c9b8ff}
+.ld-load-bar{box-shadow:0 0 0 1.5px #c9b8ff,inset 0 2px 3px rgba(0,0,0,.18)}
 .ld-load-bar div{position:relative;overflow:hidden}
 .ld-load-bar div::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%) 0 0/220% 100%;animation:richG 2.8s linear infinite}
 .gauge-fill{position:relative;overflow:hidden}

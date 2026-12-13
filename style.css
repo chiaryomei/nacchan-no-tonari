@@ -3070,7 +3070,19 @@ img {
 .screen--main.is-skipping .scene-char,
 .screen--main.is-skipping [data-scene-image],
 .screen--main.is-skipping .emote-fx,
-.screen--main.is-skipping .line-window {
+.screen--main.is-skipping .line-window .line-plate,
+.screen--main.is-skipping .line-window [data-line-body],
+.screen--main.is-skipping .line-window .line-next {
+  visibility: hidden;
+}
+
+/* 選択肢を出している間も、ハンバーガーボタン・持ち物のボタンは押せる（暗い幕の上に出す）。
+   メニュー・持ち物を開いている間は、選択肢と幕を隠す（2026-12-13） */
+.screen--main:has(.choice-window:not([hidden])):not(.is-menu-open) :is(.status-menu, .status-bag) {
+  z-index: 37;
+}
+
+.screen--main.is-menu-open :is(.choice-window, .dim--choice, .choice-close) {
   visibility: hidden;
 }
 
@@ -3210,17 +3222,17 @@ img {
   color: #5e6ca8;
 }
 
-/* 続きものの話題：ミントグリーン（2026-12-13） */
+/* 続きものの話題：コーラル（なっちゃん専用のオレンジに近く、違いが分かる色。2026-12-13） */
 .event-title.event-title--talk-chain {
-  background: var(--btn-sheen), linear-gradient(180deg, #7fd8c9, #26a69a);
-  box-shadow: 0 3px 8px rgba(12, 74, 68, 0.3);
+  background: var(--btn-sheen), linear-gradient(180deg, #ffb3a1, #ff7f66);
+  box-shadow: 0 3px 8px rgba(120, 36, 20, 0.3);
   text-shadow:
-    1.5px 0 0 #0e4f49, -1.5px 0 0 #0e4f49, 0 1.5px 0 #0e4f49, 0 -1.5px 0 #0e4f49,
-    1px 1px 0 #0e4f49, -1px 1px 0 #0e4f49, 1px -1px 0 #0e4f49, -1px -1px 0 #0e4f49;
+    1.5px 0 0 #8a2a14, -1.5px 0 0 #8a2a14, 0 1.5px 0 #8a2a14, 0 -1.5px 0 #8a2a14,
+    1px 1px 0 #8a2a14, -1px 1px 0 #8a2a14, 1px -1px 0 #8a2a14, -1px -1px 0 #8a2a14;
 }
 
 .event-title.event-title--talk-chain::before {
-  color: #26a69a;
+  color: #ff7f66;
 }
 
 /* ハロウィンの話題：紫 */

@@ -1148,6 +1148,9 @@
   // item: { who: null（心の声）| メンバー名 | "プレイヤー" | "スタッフ", text, status, shutter }
   function say(item) {
     setSkipView(false); // 何かを表示するときは、スキップ中に隠していた立ち絵・セリフを戻す
+    if (item.status && isSkipping()) {
+      skippedLine = null; // ステータス変動を出したら、それより前のセリフは最後に出さない
+    }
     return new Promise((resolve) => {
       line.resolve = resolve;
       displayLine(item);
@@ -1673,6 +1676,21 @@
   }
 
   // 演出を出す。who（"あやな" など）を省くと、出ている立ち絵（2人並びなら手前のほう）に出す
+  // 喜怒哀楽の効果音（2026-12-13。ユーザーが mock/emote_se.html で選んだもの）
+  const EMOTE_SE = {
+    angry: "ビシッとツッコミ3", // 怒り
+    joy: "可愛い動作", // 喜び
+    surprise: "驚く", // 驚き
+    sad: "しょげる", // 悲しみ
+    shy: "ぷよん", // 照れ
+    panic: "間抜け3", // 焦り
+    question: "ニュッ3", // 疑問
+    sulk: "縮む", // すねる
+    doki: "心臓の鼓動2", // ドキッ
+    idea: "ひらめく2", // ひらめき
+    tired: "間抜け4", // あきれ（失敗の返し方の「えー、そこ！？」）
+  };
+
   function playEmote(kind, who) {
     const marks = EMOTE_MARKS[kind];
     const fx = $("[data-emote-fx]");
@@ -1709,6 +1727,9 @@
     void fx.offsetWidth; // アニメーションを最初から
     fx.classList.add(`e-${kind}`);
     target.classList.add(`emote-${kind}`);
+    if (EMOTE_SE[kind]) {
+      playSe(EMOTE_SE[kind]);
+    }
     emoteTimer = setTimeout(() => {
       fx.className = "emote-fx";
       fx.innerHTML = "";
@@ -1745,7 +1766,7 @@
 
   async function setPair(pair) {
     for (const [key, [name, box]] of Object.entries(pair)) {
-      await waitImage(spriteSrc(name));
+      await skipWaitImage(spriteSrc(name));
       const image = $(`[data-char="pair-${key}"]`);
       image.src = spriteSrc(name);
       ["left", "top", "width", "height"].forEach((prop, index) => {
@@ -1837,12 +1858,21 @@
     return `./assets/images/${name}.webp`;
   }
 
+  // スキップ中は待たない（立ち絵の出し入れ・画像の読み込みを待たずに、指定したところまで一気に進む。2026-12-13）
+  function skipWait(milliseconds) {
+    return isSkipping() ? Promise.resolve() : wait(milliseconds);
+  }
+
+  function skipWaitImage(src) {
+    return isSkipping() ? Promise.resolve() : waitImage(src);
+  }
+
   async function showSprite(name, show) {
     const image = $('[data-char="sprite"]');
     if (!show) {
       setCharZoom(null);
       image.classList.toggle("is-on", false);
-      await wait(500);
+      await skipWait(500);
       return;
     }
     if (!name) {
@@ -1854,16 +1884,16 @@
     }
     if (image.classList.contains("is-on")) {
       image.classList.toggle("is-on", false); // 別の立ち絵が出ているときは、消してから出す
-      await wait(500);
+      await skipWait(500);
     }
-    await waitImage(spriteSrc(name));
+    await skipWaitImage(spriteSrc(name));
     const [left, top, width, height] = SPRITES[name];
     image.src = spriteSrc(name);
     image.alt = name;
     image.dataset.sprite = name;
     Object.assign(image.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
     image.classList.toggle("is-on", true);
-    await wait(500);
+    await skipWait(500);
   }
 
   // 背景の上に重ねて中央に出す画像（シナリオの "image" で指定する名前）
@@ -2350,8 +2380,8 @@
   // そのターンの予定（ステータスウィンドウの下・右から出るタグ。イベントタイトルと同じ形）
   // color はタグの色（style.css の .turn-plan--〇〇）
   const TURN_PLANS = {
-    "10月5週平日": { label: "ハロウィン", color: "halloween" },
-    "10月5週週末": { label: "ハロウィン", color: "halloween" },
+    "10月5週平日": { label: "ハロウィンウィーク", color: "halloween" },
+    "10月5週週末": { label: "ハロウィンウィーク", color: "halloween" },
     "12月4週平日": { label: "クリスマス", color: "christmas" },
   };
 
@@ -2423,7 +2453,7 @@
     element.classList.toggle("event-title--talk-halloween", color === "talk-halloween");
     element.classList.toggle("event-title--talk-limited", color === "talk-limited");
     element.classList.toggle("event-title--talk-piece", color === "talk-piece");
-    element.classList.toggle("event-title--talk-chain", color === "talk-chain"); // 続きもの＝ミントグリーン（2026-12-13）
+    element.classList.toggle("event-title--talk-chain", color === "talk-chain"); // 続きもの＝コーラル（なっちゃん専用のオレンジに近く、違いが分かる色。2026-12-13）
     if (!(deferPlan && !title)) {
       renderTurnPlan();
     }
@@ -2606,7 +2636,7 @@
         char.style.transition = step.seconds ? `opacity ${seconds}s ease` : "";
         char.classList.toggle("is-on", "show" in step);
       });
-      await wait(seconds * 1000);
+      await skipWait(seconds * 1000);
       return null;
     }
     if ("zoom" in step) {
@@ -2821,12 +2851,18 @@
       }
       return result;
     }
-    if (("next" in step || "go" in step) && isSkipping() && skippedTransition && !transitionLeadsToEndroll([step])) {
-      const background = typeof skippedTransition === "string" ? skippedTransition : undefined;
-      skippedTransition = false;
-      await playTransition(context, background);
+    if (("next" in step || "go" in step) && isSkipping()) {
+      // スキップで最後まで来たとき：最後のステータス変動のあとにセリフがあれば、その最後のセリフを出してから終わる（2026-12-13）
+      const pendingTransition = skippedTransition;
+      await stopSkipAtChoice();
       if (context.token !== runToken) {
         return { stop: true };
+      }
+      if (pendingTransition && !transitionLeadsToEndroll([step])) {
+        await playTransition(context, typeof pendingTransition === "string" ? pendingTransition : undefined);
+        if (context.token !== runToken) {
+          return { stop: true };
+        }
       }
     }
     if ("next" in step) {
@@ -3353,7 +3389,7 @@
       return;
     }
     const seq = ++backgroundSeq;
-    await waitImage(background.src);
+    await skipWaitImage(background.src);
     if (seq !== backgroundSeq) {
       return;
     }
@@ -3777,6 +3813,10 @@
       if (talk.when && !evalCondition(talk.when, context)) {
         return false;
       }
+      // ハロウィンウィークは仮装しているので、ふだんの衣装の話は出さない（"notHalloween": true。2026-12-13）
+      if (talk.notHalloween && isHalloweenWeek()) {
+        return false;
+      }
       switch (talk.type) {
         case "common":
           return true;
@@ -4005,11 +4045,11 @@
   };
 
   // クラウドファンディング：支援額と、なっちゃんのステータスの上昇（最推しに関係なく）
-  const CF_AMOUNTS = [3000, 10000, 30000, 100000, 300000, 600000];
+  const CF_AMOUNTS = [3000, 10000, 50000, 100000, 300000, 600000];
   const CF_GAIN = {
     3000: { 好感度: 1 },
     10000: { 好感度: 1, 自信: 1, モチベーション: 1 },
-    30000: { 好感度: 2, 自信: 2, モチベーション: 2, 知名度: 1, パフォーマンス: 1 },
+    50000: { 好感度: 2, 自信: 2, モチベーション: 2, 知名度: 1, パフォーマンス: 1 },
     100000: { 好感度: 3, 自信: 3, モチベーション: 3, 知名度: 2, パフォーマンス: 2 },
     300000: { 好感度: 4, 自信: 4, モチベーション: 4, 知名度: 3, パフォーマンス: 3 },
     600000: { 好感度: 5, 自信: 5, モチベーション: 5, 知名度: 5, パフォーマンス: 5 },
@@ -4082,7 +4122,7 @@
   }
 
   // 話題のボタンのグラデーション（話題名のタグ TALK と同じ色。共通の話題はネイビーのまま。2026-12-11）
-  const TALK_TINTS = { natsu: "#ff7a2e", chain: "#26a69a", liveGood: "#ff7a2e", liveBad: "#ff7a2e", halloween: "#7f4fc0", limited: "#d07a8e" };
+  const TALK_TINTS = { natsu: "#ff7a2e", chain: "#ff7f66", liveGood: "#ff7a2e", liveBad: "#ff7a2e", halloween: "#7f4fc0", limited: "#d07a8e" };
   const TALK_GOLD = "#e0b13a"; // シンデレラピースの話題のボタンのグラデーション（2026-12-10）
 
   // ネイビーの選択肢（特典会の会話・この後どうするか など）。承認済みモック S12 の見た目
@@ -4447,6 +4487,7 @@
       Object.values(SE).forEach((key) => loadSe(key));
       // なっちゃんの声（タイトルのボタン・初めての特典会）も、遅れて鳴らないよう先に読み込む
       VOICE_SE.forEach((key) => loadSe(key));
+      Object.values(EMOTE_SE).forEach((key) => loadSe(key));
     }
   }
 

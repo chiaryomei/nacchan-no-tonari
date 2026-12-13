@@ -10,7 +10,17 @@
     { "text": "12月15日。" },
     { "text": "気がつけば、あの日からずいぶん時間が経っていた。" },
     { "text": "何度もライブに通って、何度も特典会に並んで。" },
-    { "text": "海外遠征も、生誕祭も、" },
+    { "if": { "all": [{ "is": { "flags.taiwan": "go" } }, { "done": "event_birthday_live" }] }, "then": [
+      { "text": "海外遠征も、生誕祭も、" }
+    ], "else": [
+      { "if": { "is": { "flags.taiwan": "go" } }, "then": [
+        { "text": "海外遠征も、" }
+      ], "else": [
+        { "if": { "done": "event_birthday_live" }, "then": [
+          { "text": "生誕祭も、" }
+        ] }
+      ] }
+    ] },
     { "text": "嬉しい日も、そうでない日もあった。" },
     { "text": "そして今日。" },
     { "text": "Sweet Alleyは、東京ガーデンシアターのステージに立つ。" },
