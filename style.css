@@ -2718,8 +2718,10 @@ img {
 /* エピローグでもハンバーガーメニューのボタンだけは出す（セーブ・タイトルに戻る。持ち物は隠したまま。2026-12-06） */
 .status-window.is-hidden .status-menu {
   visibility: visible;
-  /* 色はメニューの×（.menu-close）と同じ：ネイビーに白い線・濃いネイビーの縁取り（2026-12-06） */
-  background: var(--btn-sheen), rgb(var(--player-rgb));
+  /* 色はネイビーに白い線・濃いネイビーの縁取り（2026-12-06）。見た目はほかのボタンと同じ豪華なUI（ラベンダーの縁・光。ui-rich.css の .btn3d の色だけ変える。2026-12-14） */
+  --c1: #b9c4ff;
+  --c2: #6a78d6;
+  --c3: #3b3f97;
   color: #ffffff;
 }
 
@@ -3473,4 +3475,9 @@ img {
   background: rgba(255, 255, 255, 0.18);
   box-shadow: inset 0 0 0 1px #cdbcff;
   vertical-align: 2px;
+}
+
+/* 遠くからこっちを見ている立ち絵（シナリオの show の "far": true。ランダム写メ券の「……。」。2026-12-14） */
+.scene-char.is-far {
+  filter: brightness(0.5);
 }

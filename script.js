@@ -1872,7 +1872,8 @@
     return isSkipping() ? Promise.resolve() : waitImage(src);
   }
 
-  async function showSprite(name, show) {
+  // far：遠くからこっちを見ている（少し暗くする。ランダム写メ券の「……。」。2026-12-14）
+  async function showSprite(name, show, far = false) {
     const image = $('[data-char="sprite"]');
     if (!show) {
       setCharZoom(null);
@@ -1885,6 +1886,7 @@
       return;
     }
     if (image.classList.contains("is-on") && image.dataset.sprite === name) {
+      image.classList.toggle("is-far", far);
       return;
     }
     if (image.classList.contains("is-on")) {
@@ -1897,6 +1899,7 @@
     image.alt = name;
     image.dataset.sprite = name;
     Object.assign(image.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+    image.classList.toggle("is-far", far);
     image.classList.toggle("is-on", true);
     await skipWait(500);
   }
@@ -1966,6 +1969,11 @@
     if (item) {
       clearStack();
       showingSkippedLine = true;
+      if (item.final) {
+        // 卒業の最後の「誕生日おめでとう。」：いつもと同じく、セリフウィンドウなどを消してから真ん中に出す（2026-12-14）
+        $(".screen--main").classList.add("is-final-fade");
+        await wait(FINAL_FADE_MS);
+      }
       try {
         await say(item);
       } finally {
@@ -2599,7 +2607,7 @@
       // スキップ中はセリフ・効果音・待ち時間を飛ばす（増減メッセージは flushChanges で出る）
       setSkipView(true);
       if ("text" in step) {
-        skippedLine = { who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), center: Boolean(step.center) };
+        skippedLine = { who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), center: Boolean(step.center), final: Boolean(step.final), instant: Boolean(step.final) };
       }
       return null;
     }
@@ -2649,7 +2657,7 @@
     if ("show" in step || "hide" in step) {
       const sprite = spriteNameOf(step.show ?? step.hide, step.who, context, step.outfit);
       if (sprite !== undefined) {
-        await showSprite(sprite, "show" in step);
+        await showSprite(sprite, "show" in step, Boolean(step.far));
         return null;
       }
       // 2人並び："pair"＝オフイベの私服、"pair-budokan"＝武道館の衣装（同じ2枚の画像を差し替えて使う。2026-12-11）
@@ -2892,7 +2900,9 @@
       if (context.token !== runToken) {
         return { stop: true };
       }
-      if (pendingTransition && !transitionLeadsToEndroll([step])) {
+      // エピローグの最後（エンディング表示・卒業シナリオ・エンドロールへ）は、それぞれが画面を消すので場面転換はしない（2026-12-14）
+      const toEnding = ["ending", "after-budokan", "endroll"].includes(step.go);
+      if (pendingTransition && !toEnding && !transitionLeadsToEndroll([step])) {
         await playTransition(context, typeof pendingTransition === "string" ? pendingTransition : undefined);
         if (context.token !== runToken) {
           return { stop: true };

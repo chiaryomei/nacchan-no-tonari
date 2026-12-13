@@ -65,6 +65,7 @@
     "oshiShame": [
       { "show": "member", "who": "$oshi" },
       { "who": "スタッフ", "text": "「写メいきまーす！」" },
+      { "se": "カメラのシャッター1" },
       { "who": "スタッフ", "thought": true, "text": "パシャ！" },
       {
         "if": { "is": { "oshi": "なっちゃん" } },
@@ -91,6 +92,7 @@
       { "text": "せっかくだし、使ってみよう。" },
       { "show": "member", "who": "$ticket" },
       { "who": "スタッフ", "text": "「写メいきまーす！」" },
+      { "se": "カメラのシャッター1" },
       { "who": "スタッフ", "thought": true, "text": "パシャ！" },
       {
         "if": { "is": { "ticket": "なっちゃん" } },
@@ -105,7 +107,7 @@
       { "text": "ランダム券も、たまには悪くないな。" },
       { "change": "$ticketGain" },
       { "hide": "member" },
-      { "show": "member", "who": "$oshi" },
+      { "show": "member", "who": "$oshi", "far": true },
       { "emote": "tired" },
       { "text": "……。" },
       { "hide": "member" },
