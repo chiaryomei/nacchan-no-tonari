@@ -1415,6 +1415,7 @@
       state.rampage = 0;
       state.rampageNext = false;
       state.doki = 0;
+      syncMainBgm();
       renderMain();
     }
     // ターンの終わりの固定イベント（台湾どうする？・クラファンオフイベなど）。終わると、もう一度ここに来てターンが進む
@@ -1436,6 +1437,7 @@
     state.today = {}; // その日の特典会の訪問回数はリセット
     state.talks = { ...talkState(), today: [], chain: null, mood: null }; // その日の会話の記録もリセット（話し終えた1回きりの会話は残す）
     const rampageEnded = updateRampageOnTurn();
+    syncMainBgm(); // 溺沼中が始まった・終わったら、メインの曲を切り替える
     setSceneMode(false);
     renderMain();
     playDateChange(before, dateLabel(state.turn));
@@ -2278,6 +2280,7 @@
     // ターンを使わずにホームへ戻るシナリオ（ターンの始めの固定イベントなど）でドキドキがMAXになったら、
     // まだ行動していないこのターンから暴走する（生誕祭のファンサなど。2026-12-04）
     startRampageNow();
+    syncMainBgm();
     setSceneMode(false);
     $(".line-tap").hidden = true;
     renderMain();
@@ -2985,7 +2988,7 @@
 
   // "$pick" のように $ で始まる値は、シナリオ内の変数に置き換える
   function resolveValue(value, context) {
-    return typeof value === "string" && value.startsWith("$") ? context.vars[value.slice(1)] : value;
+    return typeof value === "string" && value.startsWith("$") ? varOf(value.slice(1), context.vars) : value;
   }
 
   function pathParts(path, context) {
@@ -3585,6 +3588,13 @@
     return `${LIVE_SONGS[Math.floor(Math.random() * LIVE_SONGS.length)]}LIVE`;
   }
 
+  // 最推しがなっちゃん以外のときは、なっちゃんの声が入っていない版を流す（〇〇LIVE声なし.mp3。2026-12-13）
+  const LIVE_NO_VOICE = ["らぶこれLIVE", "Z愛らびゅLIVE", "カオティックハートビートLIVE", "ぎみぎみらぶLIVE", "渚の恋砂紋LIVE"];
+
+  function liveSongBgm(song, natsu) {
+    return !natsu && LIVE_NO_VOICE.includes(song) ? `${song}声なし` : song;
+  }
+
   const CHRISTMAS_LIVE_TURN = "12月4週平日";
 
   function startLive(type) {
@@ -3611,6 +3621,7 @@
       oshi: state.oshi, // ライブ中の立ち絵（"$oshi"。2026-12-09）
       hpCost: -liveHpCost(),
     };
+    vars.songBgm = liveSongBgm(vars.song, natsu); // 流す曲のファイル（声なし版の切り替え）
     if (natsu) {
       const gain = LIVE_NATSU_GAIN[type][ticket.rank];
       const toPaths = (table) => Object.fromEntries(Object.entries(table).map(([key, amount]) => [`natsu.${key}`, amount]));
@@ -3666,7 +3677,7 @@
 
   /* ---------- プレゼント（推し活で買い、特典会で渡す） ---------- */
 
-  // 名前・値段・だれ向けか・渡したときの好感度（なっちゃん向けは物ごとに違う。ほかの7人は専用 +8／それ以外 +5）
+  // 名前・値段・だれ向けか・渡したときの好感度（なっちゃん向けは物ごとに違うステータス+10。ほかの7人は専用 +10。だれでも専用でない物は +5。2026-12-13）
   const PRESENTS = [
     { name: "劇場版 魔法少女まどか☆マギカ ウエハース", price: 176, for: "これい", icon: "madomagi" },
     { name: "イナズマイレブン クリアカードコレクションガム（1パック）", price: 220, for: "あやな", icon: "inazuma" },
@@ -3685,15 +3696,16 @@
   ];
   const PRESENT_NATSU_GAIN = 10; // なっちゃん向けの物をなっちゃんに渡したとき、その物のステータスが上がる量
   const PRESENT_BY_NAME = Object.fromEntries(PRESENTS.map((present) => [present.name, present]));
-  const PRESENT_LIKE = { dedicated: 8, normal: 5 };
+  const PRESENT_LIKE = { dedicated: 10, normal: 5 };
 
   const priceLabel = (present) => `${present.name}\n（￥${present.price.toLocaleString("ja-JP")}）`;
 
-  // 店に並ぶ3つ（なっちゃん向けを必ず1つ以上）。所持金が足りない物も表示し、押せなくする
+  // 店に並ぶ3つ（最推し向けを必ず1つ以上。2026-12-13 なっちゃん向けから変更）。所持金が足りない物も表示し、押せなくする
   function startPresentShopping() {
     const shuffled = (list) => list.map((item) => [Math.random(), item]).sort((a, b) => a[0] - b[0]).map(([, item]) => item);
-    const natsu = shuffled(PRESENTS.filter((present) => present.for === "なっちゃん"));
-    const picked = [natsu[0], ...shuffled(PRESENTS.filter((present) => present !== natsu[0])).slice(0, 2)];
+    const oshi = state.oshi ?? "なっちゃん";
+    const mine = shuffled(PRESENTS.filter((present) => present.for === oshi));
+    const picked = [mine[0], ...shuffled(PRESENTS.filter((present) => present !== mine[0])).slice(0, 2)];
     playScenario("present", shopVars(shuffled(picked)));
   }
 
@@ -3847,7 +3859,12 @@
     if (halloween) {
       pool = [halloween].concat(pool.filter((talk) => talk !== halloween));
     }
-    const topics = shuffled((item ? [item] : []).concat(pool).slice(0, TALK_TOPICS));
+    let topics = shuffled((item ? [item] : []).concat(pool).slice(0, TALK_TOPICS));
+    // 場面テスト（debug.html）で会話を1つ選んだときは、その話題だけを出す（ふつうに遊ぶときは testTalk がない）
+    const testTalk = vars.testTalk && allTalks().find((talk) => talk.id === vars.testTalk);
+    if (testTalk) {
+      topics = [testTalk];
+    }
     // なっちゃんのチェキでは、話題が何に特化しているかを左にピースのアイコンで出す（ほかのメンバーは上がる値がぜんぶ好感度になるので出さない）。
     // シンデレラピースの話題は、左のネイビーから右へ金色のグラデーション（2026-12-10 承認 mock/talk_choice.html 案C・全部金）
     const natsu = vars.pick === "なっちゃん";
@@ -3967,6 +3984,8 @@
 
   // シナリオの "$名前" で使う、その場で計算する値（変数はセーブできるように値だけにし、計算はここで行う）
   const COMPUTED = {
+    // 流す曲のファイル（古いセーブで songBgm がないとき用。2026-12-13）
+    songBgm: (vars) => liveSongBgm(vars.song, vars.natsu),
     endingKind: () => judgeEnding(), // 今のデータでのエンド名（武道館のあと、CINDERELLA END だけの帰り道など。2026-12-11）
     // ライバルオタクが呼ぶ最推しの名前（名字＋さん。瑚苓・六六は名前のまま＋さん。2026-12-08）
     oshiSan: () => `${MEMBER_BY_KEY[state.oshi]?.family ?? state.oshi ?? ""}さん`,
@@ -4223,6 +4242,11 @@
     main: "Z愛らびゅBGM.mp3", // メイン画面の基本BGM（シナリオで指定がなければこれ）
     // 生誕祭のなっちゃんセンターの新曲。センター曲（なっちゃんセンター曲.mp3）が届くまでは仮に初恋ユイダーBGM（2026-12-07）
     "natsu-center": "初恋ユイダーBGM.mp3",
+    rampage: "ぎみぎみらぶBGM.mp3", // 溺沼中のメイン画面（2026-12-13）
+    "random-event": "わからずやBGM.mp3", // ランダムイベント（まだない。2026-12-13）
+    // カオティックハートビート・渚の恋砂紋の声入りは、直した「声あり」版を使う（2026-12-13）
+    "カオティックハートビートLIVE": "カオティックハートビートLIVE声あり.mp3",
+    "渚の恋砂紋LIVE": "渚の恋砂紋LIVE声あり.mp3",
   };
 
   // BGM は Web Audio で再生する（曲をまるごと読み込んでループするので、つなぎ目で途切れない）
@@ -4396,7 +4420,20 @@
 
   // BGM をループで流す。同じ曲が流れていれば最初からにはしない。ファイルがなければ何もしない
   // loop: false（エンドロール）なら、1回だけ流して終わる
+  // 溺沼中は、メイン画面の曲（main）の代わりに ぎみぎみらぶBGM を流す（2026-12-13）
+  function bgmKeyFor(key) {
+    return key === "main" && isRampage() ? "rampage" : key;
+  }
+
+  // メイン画面の曲が流れているときに、溺沼中が始まった・終わったら切り替える
+  function syncMainBgm() {
+    if (bgm.key === "main" || bgm.key === "rampage") {
+      playBgm("main");
+    }
+  }
+
   async function playBgm(key, { loop = true } = {}) {
+    key = bgmKeyFor(key);
     unlockAudio();
     if (!bgm.context || bgm.key === key) {
       return;

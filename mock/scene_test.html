@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>モック：場面テスト</title>
+  <style>
+    body { margin: 0; padding: 16px; background: #120f26; color: #fff; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.6; max-width: 480px; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    .note { font-size: 12px; color: #cfc8f0; margin: 0 0 12px; }
+    .mock { font-size: 12px; background: #3a2f12; color: #ffe8a8; border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; }
+    .card { background: #241e48; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+    .card h2 { font-size: 15px; margin: 0 0 8px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tabs button { flex: 1; padding: 8px; border: 1px solid #8f7fe0; border-radius: 8px; background: transparent; color: #fff; font-size: 13px; }
+    .tabs button.on { background: #8f7fe0; font-weight: bold; }
+    label { display: block; font-size: 13px; margin: 6px 0 2px; color: #e4dff8; }
+    select, input[type=number] { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 8px; border: 0; font-size: 14px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .row5 label { font-size: 11px; text-align: center; }
+    .checks label { display: flex; align-items: center; gap: 6px; }
+    .desc { font-size: 12px; color: #cfc8f0; background: #1a1538; border-radius: 8px; padding: 8px; margin-top: 8px; }
+    .go { width: 100%; padding: 14px; border: 0; border-radius: 10px; background: #8f7fe0; color: #fff; font-size: 16px; font-weight: bold; }
+    .sub { font-size: 12px; color: #cfc8f0; text-align: center; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>場面テスト</h1>
+  <p class="note">好きな場面を選んで、その場面の頭から再生します。今のセーブデータは上書きされます。</p>
+  <div class="mock">これはモックです（ボタンを押しても動きません）。本番は debug.html をこの形に作り直す予定です。</div>
+
+  <div class="card">
+    <h2>① 再生する場面</h2>
+    <div class="tabs">
+      <button class="on">シナリオ</button>
+      <button>特典会の会話</button>
+    </div>
+    <label>シナリオ（固定イベント・行動・エピローグ）</label>
+    <select>
+      <optgroup label="はじまり">
+        <option>プロローグ（prologue）</option>
+        <option>初めての特典会（first_tokutenkai）</option>
+      </optgroup>
+      <optgroup label="9〜10月">
+        <option>ライバルオタク、登場！（event_rival_1）</option>
+        <option>クラファン開始（event_cf_start）</option>
+        <option>最高の生誕祭に向けて（crowdfunding）</option>
+        <option>ハロウィンウィーク（event_halloween）</option>
+        <option>……ほかの固定イベントも全部</option>
+      </optgroup>
+      <optgroup label="11〜12月">
+        <option>台湾遠征（event_taiwan）</option>
+        <option selected>誕生日当日の私服特典会（event_birthday）</option>
+        <option>島田菜津美生誕祭2026（event_birthday_live）</option>
+        <option>クリスマスライブ（event_christmas）</option>
+        <option>シンデレラのオフイベ（event_offevent）</option>
+        <option>……</option>
+      </optgroup>
+      <optgroup label="行動">
+        <option>ライブ（live）</option>
+        <option>特典会（tokutenkai）</option>
+        <option>バイト・推し活・休む・整体・プレゼント購入</option>
+      </optgroup>
+      <optgroup label="エピローグ">
+        <option>さよなら、Sweet Alley（epilogue_badend）</option>
+        <option>東京ガーデンシアター公演（epilogue_normal）</option>
+        <option>日本武道館公演（epilogue_budokan）</option>
+        <option>ガラスの靴を持って（epilogue_graduation）</option>
+        <option>エンドロール</option>
+      </optgroup>
+    </select>
+    <div class="desc">特典会の会話タブでは、ここが会話の一覧になります（共通・なっちゃん専用・条件付き・ピース・続きもの①②③・ハロウィン・ライブの調子）。チェキの相手は下の「チェキの相手」で選び、スタッフの掛け声のあと、その会話がすぐ始まります。</div>
+  </div>
+
+  <div class="card">
+    <h2>② 状態</h2>
+    <div class="row">
+      <div><label>最推し</label><select><option>なっちゃん</option><option>りおな</option><option>さおち</option><option>ありたん</option><option>えむる</option><option>あやな</option><option>これい</option><option>ろくちゃん</option></select></div>
+      <div><label>チェキの相手（会話のとき）</label><select><option>なっちゃん</option><option>りおな</option><option>……</option></select></div>
+      <div><label>ターン</label><select><option>9月3週平日</option><option>……</option><option>10月5週平日（ハロウィン）</option><option>12月3週平日</option><option>12月4週週末（最後）</option></select></div>
+      <div><label>プレイヤーの名前</label><select><option>テスト</option><option>ぽん（これいの名前イベント）</option><option>塊</option><option>10文字の長い名前（折り返しの確認）</option></select></div>
+      <div><label>所持金</label><input type="number" value="100000"></div>
+      <div><label>体力</label><input type="number" value="100"></div>
+    </div>
+    <label>なっちゃんの5ステータス</label>
+    <div class="row5">
+      <div><label>好感度</label><input type="number" value="60"></div>
+      <div><label>知名度</label><input type="number" value="60"></div>
+      <div><label>パフォ</label><input type="number" value="60"></div>
+      <div><label>自信</label><input type="number" value="60"></div>
+      <div><label>モチベ</label><input type="number" value="60"></div>
+    </div>
+    <div class="row">
+      <div><label>ドキドキ</label><input type="number" value="0"></div>
+      <div><label>クラファンの支援額</label><select><option>0円</option><option>3,000円</option><option selected>100,000円</option><option>600,000円</option></select></div>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" checked> 初めての特典会でなっちゃんを選んだ</label>
+      <label><input type="checkbox" checked> 台湾遠征に行った</label>
+      <label><input type="checkbox" checked> 生誕祭2026を見た</label>
+      <label><input type="checkbox"> シンデレラピース5つ（ステータスが60以上なら自動でそろう）</label>
+      <label><input type="checkbox"> 溺沼中</label>
+      <label><input type="checkbox"> プレゼントを持っている（なっちゃん向け5つ）</label>
+    </div>
+    <div class="desc">よく使う組み合わせはボタン1つで入れられるようにします（例：「TRUE END の条件」「最推しりおな・ステータス低め」）。</div>
+  </div>
+
+  <button class="go">この場面から再生</button>
+  <p class="sub">ゲームが開き、タイトルで「つづきから」を押すとすぐ始まります。<br>（今の debug.html の①〜⑥は、上の「よく使う組み合わせ」に入れます）</p>
+</body>
+</html>

@@ -12,9 +12,9 @@
       ]
     },
     { "change": { "money": "$price" } },
-    { "loading": "$song", "do": [
+    { "loading": "$songBgm", "do": [
       { "bg": "stage" },
-      { "bgm": "$song" }
+      { "bgm": "$songBgm" }
     ] },
     {
       "select": [

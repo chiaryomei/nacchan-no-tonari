@@ -3424,3 +3424,40 @@ img {
 .zoom-slow .main-bg--stage { scale: 1.05; transition: scale 2s cubic-bezier(0.25, 0.6, 0.3, 1); }
 .zoom-quick .scene-char.is-on:not(.scene-char--phone), .zoom-quick .emote-fx { scale: 1.32; transition: opacity 0.5s ease, scale 0.28s cubic-bezier(0.2, 1.5, 0.4, 1); }
 .zoom-quick .main-bg--stage { scale: 1.06; transition: scale 0.28s ease-out; }
+
+/* プレゼントの選択肢：名前が長くても（ピースのアイコンつき）ボタンからはみ出さないように、少し小さい文字で高さを合わせる。
+   5つ以上で詰めて並べるとき（compact）も高さは文字に合わせ、入りきらなければウィンドウの中でスクロール（2026-12-13） */
+.choice-button--talk.has-present {
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+/* 名前の横のピースは、ボタンの右の端に置く（文字の行に混ぜると、アイコンだけ別の行になるため） */
+.choice-button--talk.has-present:has(.choice-name-piece) {
+  padding-right: 36px;
+}
+
+.choice-button--talk.has-present .choice-name-piece {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+}
+
+.choice-window--compact .choice-button--talk.has-present {
+  height: auto;
+  min-height: 60px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.choice-window--compact:has(.has-present) {
+  max-height: 455px;
+  overflow-y: auto;
+  scrollbar-width: none; /* 白いスクロールバーを出さない（下のボタンが切れて見えるので、続きがあると分かる） */
+}
+
+.choice-window--compact:has(.has-present)::-webkit-scrollbar {
+  display: none;
+}

@@ -222,13 +222,7 @@
           { "change": { "items.$gift": -1 } },
           { "emote": "surprise" },
           { "who": "$pick", "text": "「えっ！プレゼント！？」" },
-          {
-            "if": { "is": { "presentFor.$gift": "$pick" } },
-            "then": [
-              { "emote": "joy" },
-              { "who": "$pick", "text": "「これ欲しかったやつだ！！」" }
-            ]
-          },
+          { "play": "present_reactions" },
           {
             "if": { "is": { "pick": "なっちゃん" } },
             "then": [
