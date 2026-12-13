@@ -2885,6 +2885,9 @@
     if (("next" in step || "go" in step) && isSkipping()) {
       // スキップで最後まで来たとき：最後のステータス変動のあとにセリフがあれば、その最後のセリフを出してから終わる（2026-12-13）
       const pendingTransition = skippedTransition;
+      if (context.scenario.id === "prologue") {
+        skippedLine = null; // プロローグは最後のセリフを出さずにそのまま次へ（2026-12-14）
+      }
       await stopSkipAtChoice();
       if (context.token !== runToken) {
         return { stop: true };
