@@ -1187,12 +1187,12 @@ img {
 }
 
 
-/* なっちゃんの私服（nacchan-3.webp）を1人で出すとき：いつもの立ち絵（nacchan-1.webp）と顔の大きさをそろえ、目の高さは1人のあやなにそろえる（2026-12-04） */
+/* なっちゃんの私服を1人で出すとき（オフイベ。2026-12-14 nacchan-3.webp から nacchan-4.webp（黒いワンピース）に。位置はユーザーが調整ページで決めた） */
 .scene-char.scene-char--nacchan-casual {
-  left: -74px;
-  top: 65px;
-  width: 611px;
-  height: 815px;
+  left: -204px;
+  top: -87px;
+  width: 801px;
+  height: 1068px;
 }
 
 /* あやなの私服（ayana-2.webp）を1人で出すとき：なっちゃんの1人のときと顔の大きさをそろえ、写真の下の端が画面の下にぴったり来る位置に（2026-12-04） */

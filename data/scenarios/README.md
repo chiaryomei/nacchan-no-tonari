@@ -258,7 +258,7 @@ script.js の FIXED_EVENTS に「ターンの表示名: シナリオ名」で書
 - `member` に `"outfit"` を足すと、そのメンバーのその衣装（〇〇生誕・〇〇私服 など。SPRITES にないときはいつもの立ち絵）。例：`{ "show": "member", "who": "$oshi", "outfit": "生誕" }`（2026-12-09）
 - assets/images の立ち絵の名前そのまま（例：`なっちゃん生誕`・`なっちゃん夏私服１`・`なっちゃんクリスマスLIVE`・`りおな私服`）。位置と大きさは script.js の SPRITES（2026-12-09 承認 mock/sprites_compare3.png）
 - `nacchan-cinderella`：シンデレラ衣装のなっちゃん（nacchan-1.webp。シンデレラモードの変身）
-- `nacchan-casual`・`ayana-casual`・`pair`：オフイベの私服（nacchan-3.webp・ayana-2.webp）
+- `nacchan-casual`・`ayana-casual`・`pair`：オフイベの私服（1人のなっちゃん＝nacchan-4.webp（2026-12-14）・あやな＝ayana-2.webp・2人並びのなっちゃん＝nacchan-3.webp）。台湾遠征のお食事会のなっちゃんは SPRITES の `nacchan-5`
 - `sns-phone`：SNSを見ている場面のスマホ（ぼかしたSNS画面の斜めスマホモックアップ.webp。2026-12-03）
 - `ライバルオタク`：ライバルオタクの立ち絵（SPRITES。`{ "show": "ライバルオタク" }`／`{ "hide": "ライバルオタク" }`。2026-12-09）
 - `sns-phone-night`：ライバルオタクのSNSの投稿（紫に輝く夜景のスマートフォン.webp。卒業シナリオ。sns-phone と同じ位置。2026-12-09）
