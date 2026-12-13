@@ -2974,13 +2974,14 @@ img {
 @keyframes emote-tear { 0% { opacity: 0; transform: translateY(-6px); } 20% { opacity: 1; } 80% { opacity: 1; transform: translateY(46px); } 100% { opacity: 0; transform: translateY(60px); } }
 @keyframes emote-dim { 0%,100% { opacity: 0; } 25%,70% { opacity: 1; } }
 @keyframes emote-sink { 0%,100% { transform: translateY(0); } 30%,70% { transform: translateY(14px); } }
-@keyframes emote-hop { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-22px); } }
+/* 喜び・疑問は、立ち絵の下の端が上がって切れ目が見えないように、上へずらさず大きさ・ななめの変形で表す（2026-12-13） */
+@keyframes emote-hop { 0%,100% { transform: scale(1); } 40% { transform: translateY(-6px) scale(1.06); } }
 @keyframes emote-fade { 0% { opacity: 0; } 20%,70% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes emote-float { 0% { opacity: 0; transform: translateY(20px); } 25% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-40px); } }
 @keyframes emote-bump { 0%,100% { transform: scale(1); } 35% { transform: scale(1.07); } }
 @keyframes emote-jitter { 0%,100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
 @keyframes emote-sweat { 0% { opacity: 0; transform: translateY(-8px); } 20%,75% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(14px); } }
-@keyframes emote-tilt { 0%,100% { transform: rotate(0); } 20%,65% { transform: rotate(4deg); } }
+@keyframes emote-tilt { 0%,100% { transform: skewX(0); } 20%,65% { transform: skewX(-4deg); } }
 @keyframes emote-puiq { 0%,100% { transform: translateX(0); } 10%,65% { transform: translateX(-16px); } }
 @keyframes emote-draw { to { stroke-dashoffset: 0; } }
 @keyframes emote-dokun { 0% { opacity: 0; transform: scale(0.5); } 15% { opacity: 1; transform: scale(1.35); } 30% { transform: scale(1); } 45% { transform: scale(1.2); } 60%,80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
@@ -3065,6 +3066,31 @@ img {
   to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1) rotate(90deg); }
 }
 
+/* スキップで飛ばしている間は、背景だけを出す（2026-12-13） */
+.screen--main.is-skipping .scene-char,
+.screen--main.is-skipping [data-scene-image],
+.screen--main.is-skipping .emote-fx,
+.screen--main.is-skipping .line-window {
+  visibility: hidden;
+}
+
+/* ピースを手に入れたとき、なっちゃんのまわりにもきらきら（2026-12-13） */
+.piece-get-fx b {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: #fffbe6;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  filter: drop-shadow(0 0 5px #ffd95a);
+  opacity: 0;
+}
+
+.piece-get-fx.is-on b { animation: pieceGetAura 1.2s ease-in-out 2 both; }
+
+@keyframes pieceGetAura {
+  0%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.4) rotate(0deg); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(45deg); }
+}
+
 /* ピースが着いたら、ハンバーガーボタンが一瞬金色に光る */
 .status-menu {
   transition: transform 0.3s ease, filter 0.12s ease, box-shadow 0.3s ease;
@@ -3112,6 +3138,34 @@ img {
   opacity: 0.45;
 }
 
+/* プレゼントの名前の横のピース（なっちゃん向け。上がるステータス。非活性の見た目。2026-12-13） */
+.choice-name-piece {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0 4px 0 0;
+  vertical-align: -4px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.22);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+}
+
+.choice-name-piece svg {
+  width: 17px;
+  height: 17px;
+  filter: grayscale(1) brightness(1.6);
+  opacity: 0.6;
+}
+
+.choice-present-icon > svg {
+  position: absolute;
+  inset: 9px;
+  width: 30px;
+  height: 30px;
+  color: rgb(var(--player-rgb));
+}
+
 /* 特典会の話題名（ラベル TALK。ふつうはイベントと同じオレンジ。2026-12-10 承認 mock/talk_title.html） */
 .event-title.event-title--talk::before {
   content: "TALK";
@@ -3154,6 +3208,19 @@ img {
 
 .event-title.event-title--talk-common::before {
   color: #5e6ca8;
+}
+
+/* 続きものの話題：ミントグリーン（2026-12-13） */
+.event-title.event-title--talk-chain {
+  background: var(--btn-sheen), linear-gradient(180deg, #7fd8c9, #26a69a);
+  box-shadow: 0 3px 8px rgba(12, 74, 68, 0.3);
+  text-shadow:
+    1.5px 0 0 #0e4f49, -1.5px 0 0 #0e4f49, 0 1.5px 0 #0e4f49, 0 -1.5px 0 #0e4f49,
+    1px 1px 0 #0e4f49, -1px 1px 0 #0e4f49, 1px -1px 0 #0e4f49, -1px -1px 0 #0e4f49;
+}
+
+.event-title.event-title--talk-chain::before {
+  color: #26a69a;
 }
 
 /* ハロウィンの話題：紫 */

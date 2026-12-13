@@ -593,7 +593,7 @@
     setGauge("hp", state.hp);
     setGauge("doki", state.doki);
 
-    // 所持金がマイナスのときはバイトしか選べない
+    // 所持金がマイナスのときはバイトと休む（睡眠だけ。整体はお金が足りないので押せない。2026-12-13）しか選べない
     const inDebt = state.money < 0;
     const rampage = isRampage();
     $$(".action-button").forEach((button) => {
@@ -601,7 +601,7 @@
         // 暴走中はライブだけ（所持金がマイナスでも行ける）
         button.disabled = button.dataset.detail !== "live";
       } else {
-        button.disabled = (inDebt && button.dataset.detail !== "baito")
+        button.disabled = (inDebt && button.dataset.detail !== "baito" && button.dataset.detail !== "rest")
           || (button.dataset.detail === "live" && isLiveClosedByTaiwan());
       }
     });
@@ -1147,6 +1147,7 @@
   // セリフを1つ表示し、プレイヤーが次へ進めたら終わる
   // item: { who: null（心の声）| メンバー名 | "プレイヤー" | "スタッフ", text, status, shutter }
   function say(item) {
+    setSkipView(false); // 何かを表示するときは、スキップ中に隠していた立ち絵・セリフを戻す
     return new Promise((resolve) => {
       line.resolve = resolve;
       displayLine(item);
@@ -1438,7 +1439,19 @@
     if (rampageEnded) {
       // 溺沼中が終わった知らせ（黄色。2026-12-11）。気絶で終わったときは live.json・tokutenkai.json で出す
       playSe(SE.item);
-      showLines([{ who: null, text: "{=なっちゃんへのドキドキが落ち着いた……。}", status: true }], () => playHome());
+      showLines([{ who: null, text: "{=なっちゃんへのドキドキが落ち着いた……。}", status: true }], async () => {
+        // このあとターンの始めの固定イベント（台湾遠征など）が始まるときは、間に場面転換を入れる（2026-12-13）
+        const event = pendingFixedEvent("start");
+        if (event) {
+          const context = { scenario: { steps: [] }, vars: {}, token: runToken, pending: [] };
+          context.nextScene = loadScenario(event.scenario).then(firstBackgroundOf).catch(() => null);
+          await playTransition(context);
+          if (context.token !== runToken) {
+            return;
+          }
+        }
+        playHome();
+      });
       return;
     }
     playHome();
@@ -1889,6 +1902,12 @@
     return skipToken !== 0 && skipToken === runToken;
   }
 
+  // スキップで飛ばしている間は、立ち絵・画像・セリフウィンドウを隠す（背景だけ。2026-12-13）。
+  // 選択肢の1つ前のセリフ・増減メッセージを出すところで戻す
+  function setSkipView(on) {
+    $(".screen--main").classList.toggle("is-skipping", on);
+  }
+
   // 固定イベントの再生中で、選択肢が出ておらず、スキップ中でなければ押せる
   function updateSkipButton() {
     const choiceOpen = !$("[data-choice-window]").hidden || !$("[data-name-popup]").hidden;
@@ -1904,6 +1923,7 @@
     if (!isSkipping()) {
       return;
     }
+    setSkipView(false);
     skipToken = 0;
     skippedTransition = false;
     const item = skippedLine;
@@ -1933,6 +1953,7 @@
     skipToken = runToken;
     skippedTransition = false;
     skippedLine = line.current && !line.current.status ? line.current : null;
+    setSkipView(true);
     updateSkipButton();
     // 表示中のセリフ（文字送りの途中でも）を打ち切って次へ
     if (line.skipWait) {
@@ -2035,6 +2056,7 @@
     $(".screen--main").classList.remove("is-lift");
     skipToken = 0;
     skippedTransition = false;
+    setSkipView(false);
     let scenario;
     try {
       scenario = await loadScenario(id);
@@ -2401,6 +2423,7 @@
     element.classList.toggle("event-title--talk-halloween", color === "talk-halloween");
     element.classList.toggle("event-title--talk-limited", color === "talk-limited");
     element.classList.toggle("event-title--talk-piece", color === "talk-piece");
+    element.classList.toggle("event-title--talk-chain", color === "talk-chain"); // 続きもの＝ミントグリーン（2026-12-13）
     if (!(deferPlan && !title)) {
       renderTurnPlan();
     }
@@ -2426,6 +2449,7 @@
     clearCinderellaFx();
     $(".screen--main").classList.toggle("is-scene", on);
     if (!on) {
+      setSkipView(false);
       Object.values(CHARACTERS).forEach((selector) => $$(selector).forEach((char) => char.classList.remove("is-on")));
       $("[data-scene-image]").classList.remove("is-on");
       $("[data-scene-clock]").classList.remove("is-on", "is-midnight");
@@ -2512,6 +2536,7 @@
     }
     if (isSkipping() && (("text" in step && !step.status) || "shutter" in step || "se" in step || ("wait" in step && !step.transition))) {
       // スキップ中はセリフ・効果音・待ち時間を飛ばす（増減メッセージは flushChanges で出る）
+      setSkipView(true);
       if ("text" in step) {
         skippedLine = { who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), center: Boolean(step.center) };
       }
@@ -3615,10 +3640,14 @@
     { name: "ふわふわパンダのぬいぐるみ", price: 1980, for: "ろくちゃん", icon: "panda" },
     { name: "海底撈 MagicCook 麻辣湯（332g）", price: 999, for: "ありたん", icon: "malatang" },
     // くじは1回1,100円。A賞が出るまで1〜50回引く（店に並んだときに回数を決める）
-    { name: "くりまんじゅうだらけくじ A賞 超BIGぬいぐるみ", price: 1100, draws: [1, 50], for: "なっちゃん", like: 8, icon: "kurimanju" },
-    { name: "ブタメン焼そば とんこつ味", price: 227, for: "なっちゃん", like: 5, icon: "butamen" },
-    { name: "アンテプリマ スタンダード ミニアトゥーラ", price: 39600, for: "なっちゃん", like: 10, icon: "anteprima" },
+    // なっちゃん向けは5つ。渡すと、それぞれ決まったステータスが+10（stat。2026-12-13）
+    { name: "くりまんじゅうだらけくじ A賞 超BIGぬいぐるみ", price: 1100, draws: [1, 50], for: "なっちゃん", stat: "好感度", icon: "kurimanju" },
+    { name: "アンテプリマ スタンダード ミニアトゥーラ", price: 39600, for: "なっちゃん", stat: "自信", icon: "anteprima" },
+    { name: "ジェラート ピケ リカバリー フォンダンサテンシャツ＆ロングパンツセット", price: 18920, for: "なっちゃん", stat: "モチベーション" },
+    { name: "レイズ 極品・ホタテの香ばし焼き味", price: 230, for: "なっちゃん", stat: "知名度" },
+    { name: "ブタメン焼そば とんこつ味", price: 227, for: "なっちゃん", stat: "パフォーマンス", icon: "butamen" },
   ];
+  const PRESENT_NATSU_GAIN = 10; // なっちゃん向けの物をなっちゃんに渡したとき、その物のステータスが上がる量
   const PRESENT_BY_NAME = Object.fromEntries(PRESENTS.map((present) => [present.name, present]));
   const PRESENT_LIKE = { dedicated: 8, normal: 5 };
 
@@ -3648,7 +3677,8 @@
       label: priceLabel(present),
       value: present.name,
       member: present.for, // ボタンをこのメンバーの色に
-      image: present.icon, // ボタンの左にプレゼントの画像（2026-12-10 承認 B案 mock/present_icon.png）
+      image: present.icon ?? "gift", // ボタンの左にプレゼントの画像（2026-12-10 承認 B案 mock/present_icon.png。画像がない物はプレゼントの絵）
+      pieceStat: present.stat, // なっちゃん向けは、名前の横に上がるステータスのピース（非活性の見た目。2026-12-13）
       if: { atLeast: { money: present.price } },
     }));
     return {
@@ -3662,7 +3692,9 @@
   function drawBirthdayShop() {
     const natsu = PRESENTS.filter((present) => present.for === "なっちゃん")
       .map((item) => [Math.random(), item]).sort((a, b) => a[0] - b[0]).map(([, item]) => item);
-    return shopVars(natsu.slice(0, 3));
+    const vars = shopVars(natsu.slice(0, 3));
+    vars.shopOptions.push({ label: "今回は買わない", value: "none" }); // 2026-12-13
+    return vars;
   }
 
   /* ---------- 特典会の会話（2026-12-08。data/scenarios/tokuten_talks_*.json。種類ごとに1ファイル） ----------
@@ -3810,7 +3842,7 @@
     const title = talk.label ?? chainFirst?.label;
     if (title) {
       // 色：なっちゃん専用（natsu・続きもの・ライブの調子）＝オレンジ／共通＝ネイビー／ハロウィン＝紫／条件付き＝ローズ／ピース＝ラベンダー
-      const color = { common: "talk-common", halloween: "talk-halloween", limited: "talk-limited", item: "talk-piece" }[talk.type] ?? "talk";
+      const color = { common: "talk-common", halloween: "talk-halloween", limited: "talk-limited", item: "talk-piece", chain: "talk-chain" }[talk.type] ?? "talk";
       setEventTitle(fillText(title, context.vars), color);
     }
     const endTitle = () => {
@@ -3840,6 +3872,20 @@
     }
     finishTalk(talk, context.vars.pick);
     talkChanges(talk, reply, context.vars).forEach(([path, amount]) => context.pending.push({ path, amount }));
+    if (talk.type === "chain" && talk.stage === 1 && !state.flags?.chainHint) {
+      // 初めて続きものの①を話し終えたときのヒント（増減のあと・1回だけ。2026-12-13）
+      result = await flushChanges(context);
+      if (result) {
+        return result;
+      }
+      state.flags ??= {};
+      state.flags.chainHint = true;
+      playSe(SE.same);
+      await say({ who: null, text: "{~※続きものの話題は、同じ日になっちゃんのチェキを続けて買うと、続きを話せます。}" });
+      if (context.token !== runToken) {
+        return { stop: true };
+      }
+    }
     return null;
   }
 
@@ -3903,7 +3949,8 @@
       label: item.count > 1 ? `${item.name}\n（×${item.count}）` : item.name,
       value: item.name,
       member: PRESENT_BY_NAME[item.name]?.for,
-      image: PRESENT_BY_NAME[item.name]?.icon,
+      image: PRESENT_BY_NAME[item.name]?.icon ?? "gift",
+      pieceStat: PRESENT_BY_NAME[item.name]?.stat,
     })),
     presentFor: () => Object.fromEntries(PRESENTS.map((present) => [present.name, present.for])),
     giftGain: (vars) => {
@@ -3911,7 +3958,7 @@
       const dedicated = present?.for === vars.pick;
       // ドキドキは会話のときと同じ（なっちゃん+5、ほかのメンバー-5）
       if (vars.pick === "なっちゃん") {
-        return { "natsu.好感度": dedicated ? present.like : PRESENT_LIKE.normal, doki: 5 };
+        return dedicated ? { [`natsu.${present.stat}`]: PRESENT_NATSU_GAIN, doki: 5 } : { "natsu.好感度": PRESENT_LIKE.normal, doki: 5 };
       }
       return { [`likes.${vars.pick}`]: dedicated ? PRESENT_LIKE.dedicated : PRESENT_LIKE.normal, doki: -5 };
     },
@@ -4035,7 +4082,7 @@
   }
 
   // 話題のボタンのグラデーション（話題名のタグ TALK と同じ色。共通の話題はネイビーのまま。2026-12-11）
-  const TALK_TINTS = { natsu: "#ff7a2e", chain: "#ff7a2e", liveGood: "#ff7a2e", liveBad: "#ff7a2e", halloween: "#7f4fc0", limited: "#d07a8e" };
+  const TALK_TINTS = { natsu: "#ff7a2e", chain: "#26a69a", liveGood: "#ff7a2e", liveBad: "#ff7a2e", halloween: "#7f4fc0", limited: "#d07a8e" };
   const TALK_GOLD = "#e0b13a"; // シンデレラピースの話題のボタンのグラデーション（2026-12-10）
 
   // ネイビーの選択肢（特典会の会話・この後どうするか など）。承認済みモック S12 の見た目
@@ -4057,9 +4104,12 @@
         // ピースが手に入る話題（gold）だけ色つき。ほかはグレーの非活性の見た目（2026-12-10）
         const icon = piece ? `<span class="choice-stat-icon${option.gold ? "" : " is-dim"}" aria-hidden="true">${piece.svg}</span>`
           // プレゼント：持ち物と同じ角の丸い四角に画像（image。2026-12-10 A案に変更 mock/present_icon.png）
-          : option.image ? `<span class="choice-present-icon" aria-hidden="true"><img src="./assets/images/presents/${option.image}.webp" alt=""></span>` : "";
+          : option.image ? `<span class="choice-present-icon" aria-hidden="true">${option.image === "gift" ? GIFT_SVG : `<img src="./assets/images/presents/${option.image}.webp" alt="">`}</span>` : "";
+        // プレゼント（なっちゃん向け）：名前の横に、上がるステータスのピース（非活性の見た目。2026-12-13）
+        const namePiece = option.pieceStat ? CINDERELLA_PIECES.find((entry) => entry.stat === option.pieceStat) : null;
+        const nameIcon = namePiece ? `<span class="choice-name-piece" aria-hidden="true">${namePiece.svg}</span>` : "";
         return `<button class="btn3d btn3d--navy choice-button choice-button--talk${piece ? " has-stat" : option.image ? " has-present" : ""}" type="button" data-action="choice-pick" ` +
-          `data-value="${escapeHtml(option.value)}"${tint}${enabled ? "" : " disabled"}>${icon}<span>${phraseHtml(fillText(option.label, context.vars))}</span></button>`;
+          `data-value="${escapeHtml(option.value)}"${tint}${enabled ? "" : " disabled"}>${icon}<span>${nameIcon}${phraseHtml(fillText(option.label, context.vars))}</span></button>`;
       }).join("");
       box.hidden = false;
       toggle(".dim--choice", true);
@@ -4229,6 +4279,10 @@
         for (const [key, child] of Object.entries(value)) {
           if (key === "bgm" && typeof child === "string" && !child.startsWith("$")) {
             keys.add(child);
+          }
+          // シナリオの中の効果音も先に読み込む（初めて鳴らすときに遅れないように。2026-12-13）
+          if (key === "se" && typeof child === "string" && !child.startsWith("$") && bgm.context) {
+            loadSe(child);
           }
           walk(child);
         }
@@ -4694,7 +4748,14 @@
       const angle = (i / 10) * Math.PI * 2;
       return `<i style="--dx:${Math.round(Math.cos(angle) * 90)}px;--dy:${Math.round(Math.sin(angle) * 90)}px;animation-delay:${(0.15 + Math.random() * 0.2).toFixed(2)}s"></i>`;
     }).join("");
-    fx.innerHTML = `<div class="piece-get-ring"></div>${sparks}<div class="piece-get">${piece.svg}</div>`;
+    // なっちゃんのまわりにも、きらきらをばらばらに出す（2026-12-13）
+    const aura = Array.from({ length: 18 }, () => {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 0.5 + Math.random() * 0.5;
+      const size = 12 + Math.round(Math.random() * 12);
+      return `<b style="left:${Math.round(195 + Math.cos(angle) * 150 * radius)}px;top:${Math.round(500 + Math.sin(angle) * 230 * radius)}px;width:${size}px;height:${size}px;animation-delay:${(Math.random() * 1.6).toFixed(2)}s"></b>`;
+    }).join("");
+    fx.innerHTML = `${aura}<div class="piece-get-ring"></div>${sparks}<div class="piece-get">${piece.svg}</div>`;
     fx.classList.remove("is-on");
     void fx.offsetWidth;
     fx.classList.add("is-on");
