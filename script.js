@@ -18,6 +18,9 @@
   // お知らせ（セーブしました 等）を出しておく時間（ミリ秒）
   const TOAST_MS = 1600;
 
+  // ゲームの版数（オプション画面の見出しの横に出す。公開のたびに書き換え、Git に同じ名前のタグ v〇.〇.〇 を付ける。2026-12-13 承認 mock/version_option.png C案）
+  const GAME_VERSION = "1.0.0";
+
   // localStorage のキー
   const SAVE_KEY = "nacchan-tonari-save";
   const SETTINGS_KEY = "nacchan-tonari-settings";
@@ -2352,6 +2355,7 @@
     "prologue",
     "first_tokutenkai",
     "event_christmas", // クリスマスライブ（ライブを選んだときに始まる。startLive）
+    "event_random_shame", // ランダムイベント（2026-12-14）
     "epilogue_badend", // エピローグ（エンドロールのあと。2026-12-06）
     "epilogue_budokan",
     "epilogue_normal",
@@ -2377,6 +2381,21 @@
         && (!entry.when || entry.when())
         && (!entry.unless || !state.eventsSeen.includes(entry.unless)) // unless＝このイベントを見ていたら起きない
         && !state.eventsSeen.includes(entry.scenario)) ?? null;
+  }
+
+  // ランダムイベント「ランダム写メ券」（2026-12-14 承認 mock/event_random_shame_draft.json）
+  //   ターンの始めに、そのターンの始めの固定イベントがないとき10%。溺沼中・最推しが決まる前は起きない。ターン・日付は使わない
+  const RANDOM_EVENT_RATE = 0.1;
+  function canRandomEvent() {
+    if (isRampage() || !state.oshi) {
+      return false;
+    }
+    // そのターンの始めの固定イベント（見たかどうかは問わない。条件に合うもの）があるターンは起きない
+    const entries = [].concat(FIXED_EVENTS[dateLabel(state.turn)] ?? [])
+      .map((entry) => (typeof entry === "string" ? { scenario: entry } : entry));
+    const flagOk = (flag) => !flag || Object.entries(flag).every(([key, value]) => state.flags?.[key] === value);
+    return !entries.some((entry) => (entry.at ?? "start") === "start"
+      && (!entry.oshi || entry.oshi === state.oshi) && flagOk(entry.flag) && (!entry.when || entry.when()));
   }
 
   // color：タグの色（"rival"＝ライバルオタクのゴールド。省略でオレンジ）
@@ -2468,6 +2487,15 @@
       state.eventsSeen.push(event.scenario);
       playScenario(event.scenario, event.vars?.() ?? {});
       return;
+    }
+    // ランダムイベント（ターンの始めに1回だけ抽選。2026-12-14）
+    if (state.randomTurn !== state.turn) {
+      state.randomTurn = state.turn;
+      if (canRandomEvent() && Math.random() < RANDOM_EVENT_RATE) {
+        const ticket = MEMBERS[Math.floor(Math.random() * MEMBERS.length)].key;
+        playScenario("event_random_shame", { oshi: state.oshi, ticket });
+        return;
+      }
     }
     if (state.homeSeen === state.turn) {
       $(".line-tap").hidden = true;
@@ -4034,6 +4062,10 @@
       };
     },
     // 同じメンバーに同じプレゼントをもう一度渡したとき
+    // ランダム写メ券：撮ったメンバーの好感度+3／次の特典会で推しの好感度-5（2026-12-14）
+    ticketGain: (vars) => (vars.ticket === "なっちゃん" ? { "natsu.好感度": 3 } : { [`likes.${vars.ticket}`]: 3 }),
+    shameLoss: (vars) => (vars.pick === "なっちゃん" ? { "natsu.好感度": -5 } : { [`likes.${vars.pick}`]: -5 }),
+    shameTicket: () => state.flags?.shameTicket ?? "",
     giftLoss: (vars) => (vars.pick === "なっちゃん" ? { "natsu.好感度": -2 } : { [`likes.${vars.pick}`]: -2 }),
     // プレゼントを買う（vars.prices＝この店の値段）
     buyChange: (vars) => ({ money: -vars.prices[vars.item], [`items.${vars.item}`]: 1 }),
@@ -5570,6 +5602,7 @@
   function init() {
     document.documentElement.style.setProperty("--fade-duration", `${FADE_DURATION_MS}ms`);
     fitStage();
+    $("[data-version]").textContent = `v${GAME_VERSION}`;
     // 背景をすべて、順に先読みしておく（タイトルが出てから。2026-12-06）
     setTimeout(preloadAllBackgrounds, 1500);
     // タイトル・メイン画面・プロローグの BGM のファイルも先に取ってくる（2026-12-09）

@@ -3461,3 +3461,16 @@ img {
 .choice-window--compact:has(.has-present)::-webkit-scrollbar {
   display: none;
 }
+
+/* オプションの見出しの横の版数（2026-12-13 承認 mock/version_option.png C案。番号は script.js の GAME_VERSION） */
+.version-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 1px #cdbcff;
+  vertical-align: 2px;
+}

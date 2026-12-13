@@ -33,22 +33,12 @@
       ]
     },
     {
-      "if": { "is": { "chainNext": true } },
+      "if": { "is": { "flags.shameOshi": "$pick" } },
       "then": [
-        { "talk": "$chainTalk" }
+        { "call": "shame" }
       ],
       "else": [
-        { "text": "何話そうかな。" },
-        { "choose": "$talkOptions", "into": "talk" },
-        {
-          "if": { "is": { "talk": "present" } },
-          "then": [
-            { "call": "gift" }
-          ],
-          "else": [
-            { "talk": "$talk" }
-          ]
-        }
+        { "call": "talkStart" }
       ]
     },
     { "add": { "tokuten.$pick": 1, "today.$pick": 1 } },
@@ -97,6 +87,57 @@
       { "se": "決定ボタンを押す26" },
       { "text": "{=なっちゃんへのドキドキが落ち着いた……。}", "status": true },
       { "go": "next-turn" }
+    ],
+    "talkStart": [
+      {
+        "if": { "is": { "chainNext": true } },
+        "then": [
+          { "talk": "$chainTalk" }
+        ],
+        "else": [
+          { "text": "何話そうかな。" },
+          { "choose": "$talkOptions", "into": "talk" },
+          {
+            "if": { "is": { "talk": "present" } },
+            "then": [
+              { "call": "gift" }
+            ],
+            "else": [
+              { "talk": "$talk" }
+            ]
+          }
+        ]
+      }
+    ],
+    "shame": [
+      { "emote": "sulk" },
+      {
+        "if": { "is": { "pick": "なっちゃん" } },
+        "then": [
+          { "who": "なっちゃん", "text": "「……ねえ。こないだ、{shameTicket}と撮ってたよね？」" },
+          { "who": "プレイヤー", "text": "「えっ、見てたの！？」" },
+          { "who": "なっちゃん", "text": "「うん。」" },
+          { "who": "プレイヤー", "text": "「あれは、ランダムの写メ券で……。」" },
+          { "who": "なっちゃん", "text": "「ふーん。」" },
+          { "who": "なっちゃん", "text": "「そのわりには、うれしそうな顔してたよねー？」" },
+          { "who": "プレイヤー", "text": "「……してたかもしれない。」" },
+          { "emote": "angry" },
+          { "who": "なっちゃん", "text": "「正直でよろしい。……でも、ちょっとだけ怒ってるから！」" }
+        ],
+        "else": [
+          { "who": "$pick", "text": "「……ねえ。こないだ、{shameTicket}と撮ってたよね？」" },
+          { "who": "プレイヤー", "text": "「えっ、見てたの！？」" },
+          { "who": "$pick", "text": "「見えちゃった。すっごく楽しそうだったね。」" },
+          { "who": "プレイヤー", "text": "「あれは、ランダムの写メ券で……。」" },
+          { "emote": "angry" },
+          { "who": "$pick", "text": "「ふーん。ちょっとだけ、すねてるからね。」" }
+        ]
+      },
+      { "who": "スタッフ", "text": "「お時間でーす！」" },
+      { "text": "今日は、あまり話を聞いてもらえなかった……。" },
+      { "set": { "flags.shameOshi": null, "flags.shameTicket": null } },
+      { "change": "$shameLoss" },
+      { "change": { "hp": "$chekiHp", "cuteHeal": 1 } }
     ],
     "talkEnd": [
       {
