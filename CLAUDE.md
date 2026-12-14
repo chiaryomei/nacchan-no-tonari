@@ -885,7 +885,7 @@
     - 増減の効果音は、シナリオの change で増減メッセージを出すときに鳴らす（体力満タンで「体力はもう満タンだ。」を出すときは警告音1）
   - プロローグの背景は既存画像を暗くして使用（前半＝部屋 room.jpg、後半＝紫の王冠とガラス靴の宮殿会場.webp。2026-12-08 stage.webp から変更）
 - SNS に URL を貼ったときのカード（OGP。2026-12-13 承認 mock/ogp_card.jpg）：画像は assets/images/ogp.jpg（1200×630。タイトルの背景をぼかし、左の真ん中にロゴ・右に大きくシンデレラ衣装のなっちゃん nacchan-1）。説明文「【島田菜津美生誕記念】推し活×恋愛シミュレーション。なっちゃんのとなりで、夢を叶える瞬間を見届けよう。」。index.html の head。画像の URL は公開の URL（https://chiaryomei.github.io/nacchan-no-tonari/）で書いている
-- 版数（2026-12-13）：v〇.〇.〇（1つ目＝大きな節目、2つ目＝中身の追加、3つ目＝不具合・セリフの直し）。2026-12-14 夜の公開が v1.0.0。公開のたびに Git に同じ名前のタグを付ける。オプション画面の見出し「オプション」の右に、ラベンダーの縁の小さな札で「v1.0.0」（2026-12-13 承認 mock/version_option.png C案。番号は script.js の GAME_VERSION を書き換える。index.html の data-version・style.css の .version-tag）。公開前に debug.html と mock フォルダを公開版から外す（14日の夜にユーザーが消す）
+- 版数（2026-12-13）：v〇.〇.〇（1つ目＝大きな節目、2つ目＝中身の追加、3つ目＝不具合・セリフの直し）。2026-12-14 夜の公開が v1.0.0、2026-12-15 の直し（ランダム写メ券・会話の1行ごとのセーブなど）が v1.0.1。公開のたびに Git に同じ名前のタグを付ける。オプション画面の見出し「オプション」の右に、ラベンダーの縁の小さな札で「v1.0.0」（2026-12-13 承認 mock/version_option.png C案。番号は script.js の GAME_VERSION を書き換える。index.html の data-version・style.css の .version-tag）。公開前に debug.html と mock フォルダを公開版から外す（14日の夜にユーザーが消す）
 - ホーム画面に追加して開いたときの全画面表示（manifest.json と index.html の設定）：実装済み（2026-11-29）
   - アイコンは assets/icons/（icon-192・icon-512・apple-touch-icon 180）。既存画像から作ったもの（2026-12-13 ユーザーがこれで決定）。2026-12-10 顔を1.2倍に拡大して上にずらし、顔が真ん中に来るように作り直した（title-bg.webp の上と nacchan-1.webp を重ねたもの。mock/app_icon.png。前のアイコンは originals/icons/）
   - オフライン対応（Service Worker）は含まない（12月15日以降）
