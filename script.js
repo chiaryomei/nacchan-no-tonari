@@ -1150,6 +1150,11 @@
   // セリフを1つ表示し、プレイヤーが次へ進めたら終わる
   // item: { who: null（心の声）| メンバー名 | "プレイヤー" | "スタッフ", text, status, shutter }
   function say(item) {
+    // セリフの数を数える（会話の1行ごとのセーブ）。ロード直後に一気に進めている間は、ログに残すだけで表示しない
+    if (!item.noCount && countLine()) {
+      addToLog(item);
+      return Promise.resolve();
+    }
     setSkipView(false); // 何かを表示するときは、スキップ中に隠していた立ち絵・セリフを戻す
     if (item.status && isSkipping()) {
       skippedLine = null; // ステータス変動を出したら、それより前のセリフは最後に出さない
@@ -1869,11 +1874,11 @@
 
   // スキップ中は待たない（立ち絵の出し入れ・画像の読み込みを待たずに、指定したところまで一気に進む。2026-12-13）
   function skipWait(milliseconds) {
-    return isSkipping() ? Promise.resolve() : wait(milliseconds);
+    return isSkipping() || isReplaying() ? Promise.resolve() : wait(milliseconds);
   }
 
   function skipWaitImage(src) {
-    return isSkipping() ? Promise.resolve() : waitImage(src);
+    return isSkipping() || isReplaying() ? Promise.resolve() : waitImage(src);
   }
 
   // far：遠くからこっちを見ている（少し暗くする。ランダム写メ券の「……。」。2026-12-14）
@@ -1979,7 +1984,7 @@
         await wait(FINAL_FADE_MS);
       }
       try {
-        await say(item);
+        await say({ ...item, noCount: true }); // 飛ばしたときに数えてあるので、もう一度は数えない
       } finally {
         showingSkippedLine = false;
       }
@@ -2080,6 +2085,7 @@
   const clone = (value) => JSON.parse(JSON.stringify(value));
 
   function setCheckpoint(id, vars, options = {}) {
+    const seed = options.seed ?? Math.floor(Math.random() * 4294967296);
     checkpoint = {
       id,
       vars: clone(vars),
@@ -2087,7 +2093,82 @@
       bg: sceneBackgroundKey,
       entry: options.entry ?? null,
       then: options.then ?? null,
+      seed, // シナリオの中の抽選のもと（ロードしても同じ結果になるように）
+      lines: 0, // チェックポイントから出したセリフの数（セーブした行で再開する。2026-12-15）
+      choices: [], // チェックポイントから選んだもの（選択肢・メンバー・名前）
     };
+    storyRng = seededRandom(seed);
+  }
+
+  /* ---------- 会話の1行ごとのセーブ（2026-12-15） ----------
+     セーブにはチェックポイント（シナリオの始まり）からのセリフの数・選んだもの・抽選の種を残す。
+     ロードしたら、チェックポイントから画面に出さずに一気に進め（replay）、セーブした行をいつもどおり表示する。
+     一気に進める間：選択肢は記録したものを自動で選ぶ・抽選は同じ種なので同じ結果・効果音・待ち時間・演出は出さない */
+  let replay = null; // { token, target, choices, index, bgm, done }
+  let storyRng = Math.random;
+
+  function seededRandom(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // シナリオの流れに関わる抽選（ライブの結果・話題の並びなど）はこれを使う
+  function storyRandom() {
+    return storyRng();
+  }
+
+  function isReplaying() {
+    return replay !== null && replay.token === runToken;
+  }
+
+  // セリフを1つ出すたびに数える。一気に進めている間は、セーブした行より前なら true（表示しない）
+  function countLine() {
+    if (checkpoint) {
+      checkpoint.lines += 1;
+    }
+    if (!isReplaying()) {
+      return false;
+    }
+    if ((checkpoint?.lines ?? replay.target) < replay.target) {
+      return true;
+    }
+    finishReplay();
+    return false;
+  }
+
+  function recordChoice(value) {
+    checkpoint?.choices.push(value);
+    return value;
+  }
+
+  // 一気に進めている間は、記録した選択を返す（記録がもうなければ、そこで止めていつもどおり選ばせる）
+  function replayChoice() {
+    if (!isReplaying()) {
+      return null;
+    }
+    if (replay.index < replay.choices.length) {
+      return { value: replay.choices[replay.index++] };
+    }
+    finishReplay();
+    return null;
+  }
+
+  function finishReplay() {
+    const done = replay;
+    replay = null;
+    if (!done) {
+      return;
+    }
+    if (done.bgm) {
+      playBgm(...done.bgm); // 一気に進めた間に最後に指定された曲
+    }
+    done.done?.();
   }
 
   // options.entry：最初からではなく、このブロックから始める（セーブからの再開）
@@ -2141,15 +2222,26 @@
     // イベントタイトル（JSON の "title"）。最初から出し、シナリオの {"title": null} かシナリオの終わりで消す
     setEventTitle(scenario.title ?? null, scenario.titleColor ?? null);
     if (scenario.screen !== "home") {
-      setCheckpoint(id, context.vars, { entry: options.entry, then: options.then });
+      setCheckpoint(id, context.vars, { entry: options.entry, then: options.then, seed: options.replay?.seed });
+    }
+    if (options.replay) {
+      // セーブした行まで、画面に出さずに一気に進める（会話の1行ごとのセーブ。2026-12-15）
+      if (options.replay.lines > 0 && scenario.screen !== "home") {
+        replay = { token, target: options.replay.lines, choices: options.replay.choices ?? [], index: 0, bgm: null, done: options.replay.done };
+      } else {
+        options.replay.done?.();
+      }
     }
     const steps = options.entry ? options.entry.map((name) => ({ call: name })) : scenario.steps;
     let result = await runSteps(steps, context);
+    if (isReplaying()) {
+      finishReplay(); // セーブした行まで行かずに終わった（シナリオが変わったときなど）
+    }
     if (!result && options.then && token === runToken) {
       // 子シナリオから再開したときは、終わったら親シナリオの続きへ
       const parent = await loadScenario(options.then.id);
       const parentContext = { ...context, scenario: parent };
-      setCheckpoint(parent.id, context.vars, { entry: options.then.blocks });
+      setCheckpoint(parent.id, context.vars, { entry: options.then.blocks, seed: Math.floor(storyRandom() * 4294967296) });
       result = await runSteps(options.then.blocks.map((name) => ({ call: name })), parentContext);
     }
     if (!result && token === runToken && context.pending.length > 0) {
@@ -2598,6 +2690,9 @@
       }
     }
     if (step.text === "（場面転換）") {
+      if (isReplaying()) {
+        return null; // ロード直後に一気に進めている間は場面転換をしない
+      }
       if (isSkipping()) {
         // スキップ中は飛ばし、最後（go / next）で1回だけ場面転換をする
         skippedTransition = step.transitionBg ?? true; // 背景の指定があれば覚えておく
@@ -2610,6 +2705,9 @@
     if (isSkipping() && (("text" in step && !step.status) || "shutter" in step || "se" in step || ("wait" in step && !step.transition))) {
       // スキップ中はセリフ・効果音・待ち時間を飛ばす（増減メッセージは flushChanges で出る）
       setSkipView(true);
+      if ("text" in step || "shutter" in step) {
+        countLine(); // 飛ばしたセリフも数える（ロードしたとき、一気に進める数がずれないように）
+      }
       if ("text" in step) {
         skippedLine = { who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), center: Boolean(step.center), thought: Boolean(step.thought), plate: step.plate ?? null, final: Boolean(step.final), instant: Boolean(step.final) };
       }
@@ -2622,7 +2720,7 @@
       if (step.final) {
         // セリフウィンドウ・イベントタイトル・メニューのボタンをゆっくり消し、消えきってから文字を出す（2026-12-12）
         $(".screen--main").classList.add("is-final-fade");
-        await wait(FINAL_FADE_MS);
+        await skipWait(FINAL_FADE_MS);
         if (context.token !== runToken) {
           return { stop: true };
         }
@@ -2651,6 +2749,9 @@
     }
     if ("loading" in step) {
       // ロード画面：その曲の準備ができるまで出す。"do" はロード画面が消える前（暗い間）に実行する
+      if (isReplaying()) {
+        return runSteps(step.do, context); // ロード直後に一気に進めている間は出さない
+      }
       const result = await withLoading(resolveValue(step.loading, context), () =>
         context.token !== runToken ? { stop: true } : runSteps(step.do, context));
       return context.token !== runToken ? { stop: true } : result;
@@ -2694,7 +2795,7 @@
     }
     if ("emote" in step) {
       // 喜怒哀楽の演出（次のセリフと同時に出る。スキップ中は出さない）
-      if (!isSkipping()) {
+      if (!isSkipping() && !isReplaying()) {
         playEmote(step.emote, step.who);
       }
       return null;
@@ -2752,6 +2853,9 @@
       return null;
     }
     if ("wait" in step) {
+      if (isReplaying()) {
+        return null;
+      }
       // セリフウィンドウを心の声の見た目で空にして、指定した秒数だけ待つ
       clearStack();
       setLineSpeaker(lineElements(), null);
@@ -2805,7 +2909,7 @@
       // weight は数値、または "$変数名"（ライブの成功率など、渡された値）
       const weightOf = (option) => Math.max(0, resolveAmount(option.weight ?? 0, context));
       const total = step.random.reduce((sum, option) => sum + weightOf(option), 0);
-      let roll = Math.random() * total;
+      let roll = storyRandom() * total;
       const picked = step.random.find((option) => weightOf(option) > 0 && (roll -= weightOf(option)) < 0) ??
         [...step.random].reverse().find((option) => weightOf(option) > 0);
       return picked ? runSteps(picked.do, context) : null;
@@ -2887,13 +2991,17 @@
       }
       // "resume": [ブロック名…] があれば、ここをセーブの再開位置にする（子シナリオの頭から。終わったら親のそのブロックの続き）
       if (step.resume) {
-        setCheckpoint(sub.id, context.vars, { then: { id: context.scenario.id, blocks: step.resume } });
+        // 抽選の種は今の流れから作る（ロードして一気に進めたときも同じ種になるように）
+        setCheckpoint(sub.id, context.vars, { then: { id: context.scenario.id, blocks: step.resume }, seed: Math.floor(storyRandom() * 4294967296) });
       }
       const result = await runSteps(sub.steps, { ...context, scenario: { ...sub, screen: context.scenario.screen } });
       if (step.resume && !result && context.token === runToken) {
-        setCheckpoint(context.scenario.id, context.vars, { entry: step.resume });
+        setCheckpoint(context.scenario.id, context.vars, { entry: step.resume, seed: Math.floor(storyRandom() * 4294967296) });
       }
       return result;
+    }
+    if (("next" in step || "go" in step) && isReplaying()) {
+      finishReplay(); // セーブした行まで行かずに終わりまで来た
     }
     if (("next" in step || "go" in step) && isSkipping()) {
       // スキップで最後まで来たとき：最後のステータス変動のあとにセリフがあれば、その最後のセリフを出してから終わる（2026-12-13）
@@ -3254,7 +3362,7 @@
     }
     const table = Object.entries(value?.random ?? {}).map(([amount, weight]) => [Number(amount), Number(weight)]);
     const total = table.reduce((sum, [, weight]) => sum + weight, 0);
-    let roll = Math.random() * total;
+    let roll = storyRandom() * total;
     for (const [amount, weight] of table) {
       roll -= weight;
       if (roll < 0) {
@@ -3765,7 +3873,7 @@
         return present;
       }
       const [min, max] = present.draws;
-      const draws = min + Math.floor(Math.random() * (max - min + 1));
+      const draws = min + Math.floor(storyRandom() * (max - min + 1));
       return { ...present, price: present.price * draws };
     });
     const priceOf = Object.fromEntries(shop.map((present) => [present.name, present.price]));
@@ -3832,7 +3940,7 @@
   function shuffled(list) {
     const copy = [...list];
     for (let index = copy.length - 1; index > 0; index -= 1) {
-      const other = Math.floor(Math.random() * (index + 1));
+      const other = Math.floor(storyRandom() * (index + 1));
       [copy[index], copy[other]] = [copy[other], copy[index]];
     }
     return copy;
@@ -4174,6 +4282,10 @@
 
   // closable：右上に × を出す（SNS・動画・ファンレター）。× で閉じたら null
   function chooseMember(closable = false) {
+    const replayed = replayChoice();
+    if (replayed) {
+      return Promise.resolve(recordChoice(replayed.value));
+    }
     return new Promise((resolve) => {
       choiceResolve = resolve;
       $("[data-choice-close]").hidden = !closable;
@@ -4198,6 +4310,10 @@
 
   // ネイビーの選択肢（特典会の会話・この後どうするか など）。承認済みモック S12 の見た目
   function chooseOption(options, context) {
+    const replayed = replayChoice();
+    if (replayed) {
+      return Promise.resolve(recordChoice(replayed.value));
+    }
     return new Promise((resolve) => {
       choiceResolve = resolve;
       const box = $("[data-choice-window]");
@@ -4238,7 +4354,9 @@
     $("[data-choice-close]").hidden = true;
     toggle(".dim--choice", false);
     updateSkipButton(); // 選択肢・名前入力が出ている間はスキップボタンを押せない
-    resolve?.(button ? (button.dataset.member ?? button.dataset.value) : null);
+    if (resolve) {
+      resolve(recordChoice(button ? (button.dataset.member ?? button.dataset.value) : null));
+    }
   }
 
   /* ---------- 名前入力 ---------- */
@@ -4246,6 +4364,11 @@
   let nameRequest = null;
 
   function askName(step) {
+    const replayed = replayChoice();
+    if (replayed) {
+      state.playerName = recordChoice(replayed.value);
+      return Promise.resolve();
+    }
     return new Promise((resolve) => {
       nameRequest = { step, resolve };
       const input = $("[data-name-input]");
@@ -4276,7 +4399,7 @@
       const candidates = step.random ?? [];
       name = candidates[Math.floor(Math.random() * candidates.length)] ?? "";
     }
-    state.playerName = name;
+    state.playerName = recordChoice(name);
     $("[data-name-input]").blur();
     $("[data-name-popup]").hidden = true;
     toggle(".dim--choice", false);
@@ -4486,6 +4609,10 @@
 
   // literal：溺沼中でも曲を置き換えない（固定イベントの中で BGM を指定したとき。2026-12-14）
   async function playBgm(key, { loop = true, literal = false } = {}) {
+    if (isReplaying()) {
+      replay.bgm = [key, { loop, literal }]; // ロード直後に一気に進めている間は、最後の曲だけ覚えておいて止まったところで流す
+      return;
+    }
     key = literal ? key : bgmKeyFor(key);
     unlockAudio();
     if (!bgm.context || bgm.key === key) {
@@ -4582,7 +4709,7 @@
   }
 
   async function playSe(key, { typing = false } = {}) {
-    if (!bgm.context || settings.se <= 0) {
+    if (!bgm.context || settings.se <= 0 || isReplaying()) {
       return;
     }
     const buffer = await loadSe(key);
@@ -4731,7 +4858,7 @@
     closePopup();
     // シナリオの途中なら、そのシナリオが始まった時点のデータと再開位置をセーブする
     const data = checkpoint
-      ? { state: checkpoint.state, savedAt: timestamp(), resume: { ...checkpoint, state: undefined } }
+      ? { state: checkpoint.state, savedAt: timestamp(), resume: { ...checkpoint, state: undefined } } // セーブした行（lines・choices・seed）も残す
       : { state, savedAt: timestamp() };
     const ok = writeJson(SAVE_KEY, data);
     showToast(ok ? "セーブしました" : "セーブできませんでした");
@@ -4758,18 +4885,27 @@
     return loaded;
   }
 
-  // セーブした場所から再開する（シナリオの途中なら、そのシナリオの頭から）
+  // セーブした場所から再開する。シナリオの途中なら、セーブした行まで一気に進めてから続ける（2026-12-15）。
+  // 行の記録がない古いセーブは、そのシナリオの頭から。一気に進め終わったら終わる Promise を返す
   function resumeFromSave(save) {
     const resume = save.resume;
     if (!resume) {
       playHome();
-      return;
+      return Promise.resolve();
     }
     const vars = resume.vars ?? {};
     if (resume.id === "live" && !vars.song) {
       vars.song = pickLiveSong(); // 曲を先に決めるようにする前のセーブ（2026-12-10）
     }
-    playScenario(resume.id, vars, { entry: resume.entry, then: resume.then, bg: resume.bg });
+    return new Promise((done) => {
+      const replayOptions = typeof resume.seed === "number"
+        ? { seed: resume.seed, lines: resume.lines ?? 0, choices: resume.choices ?? [], done }
+        : null;
+      playScenario(resume.id, vars, { entry: resume.entry, then: resume.then, bg: resume.bg, replay: replayOptions });
+      if (!replayOptions) {
+        done();
+      }
+    });
   }
 
   async function doLoad() {
@@ -4793,7 +4929,8 @@
       closeMenu();
       renderMain();
       playBgm(key);
-      resumeFromSave(save);
+      // セーブした行まで進め終わるのを待つ（最大5秒）
+      await Promise.race([resumeFromSave(save), wait(5000)]);
       await wait(600); // 再開する場面の用意ができてから見せる
     });
     showToast("ロードしました");
@@ -4868,6 +5005,9 @@
   const PIECE_GET_FLY_MS = 2100; // 飛び始め（効果音 回想）
   const PIECE_GET_END_MS = 2900; // ボタンに着く
   function playPieceGet(key) {
+    if (isReplaying()) {
+      return;
+    }
     const piece = CINDERELLA_PIECES.find((entry) => entry.key === key);
     const fx = $("[data-piece-get]");
     const menu = $(".status-menu");
@@ -4933,6 +5073,9 @@
   }
 
   async function playCinderellaFx(mode) {
+    if (isReplaying()) {
+      return;
+    }
     buildCinderellaFx();
     const glow = $("[data-cin-glow]");
     const fx = $("[data-cin-fx]");
