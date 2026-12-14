@@ -2399,7 +2399,7 @@
   //   ターンの始めに、そのターンの始めの固定イベントがないとき10%。溺沼中・最推しが決まる前は起きない。ターン・日付は使わない
   const RANDOM_EVENT_RATE = 0.1;
   function canRandomEvent() {
-    if (isRampage() || !state.oshi) {
+    if (isRampage() || !state.oshi || state.turn === 0) { // 9月3週平日（初めての特典会のすぐあと）は起きない（2026-12-15）
       return false;
     }
     // そのターンの始めの固定イベント（見たかどうかは問わない。条件に合うもの）があるターンは起きない

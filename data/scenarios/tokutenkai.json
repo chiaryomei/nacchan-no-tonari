@@ -86,6 +86,7 @@
       { "set": { "rampage": 0, "rampageNext": false, "doki": 0 } },
       { "se": "決定ボタンを押す26" },
       { "text": "{=なっちゃんへのドキドキが落ち着いた……。}", "status": true },
+      { "text": "（場面転換）" },
       { "go": "next-turn" }
     ],
     "talkStart": [
