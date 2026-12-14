@@ -434,6 +434,18 @@
     { cat: "GAME TIPS", art: "calendar", title: "平日・週末", text: "平日と週末で獲得ポイントや消費体力が変わる！？" },
     { cat: "GAME TIPS", art: "budokan", title: "日本武道館", text: "すいあれぱわーを集めて、日本武道館を目指そう！" },
     { cat: "CHARACTER", art: "face:natsu", title: "島田菜津美", text: "世界一可愛い。" },
+    // TRUE END のヒント（2026-12-15）
+    { cat: "GAME TIPS", art: "face:natsu-cinderella", title: "TRUE END", text: "すべての条件を満たすと、物語の本当の結末が見られる……！？" },
+    { cat: "GAME TIPS", art: "talk", title: "最初の出会い", text: "初めての特典会で、誰を選ぶかが運命を分ける……！？" },
+    { cat: "GAME TIPS", art: "phone", title: "クラウドファンディング", text: "支援額によって、特別なイベントに参加できるかも？" },
+    { cat: "GAME TIPS", art: "heart", title: "一途な想い", text: "最後まで、なっちゃんを推し続けよう。" },
+    { cat: "GAME TIPS", art: "face:natsu", title: "好感度MAX", text: "なっちゃんの好感度が最大になると、何かが起きる……！？" },
+    // 話題のマーク（シンデレラピース）と上がるステータス（2026-12-15）
+    { cat: "GAME TIPS", art: "piece:glassSlipper", title: "ガラスの靴のマーク", text: "なっちゃんの特典会で、このマークの話題を選ぶと好感度が上がりやすい！" },
+    { cat: "GAME TIPS", art: "piece:tiara", title: "ティアラのマーク", text: "なっちゃんの特典会で、このマークの話題を選ぶと自信が上がりやすい！" },
+    { cat: "GAME TIPS", art: "piece:dress", title: "ドレスのマーク", text: "なっちゃんの特典会で、このマークの話題を選ぶとモチベーションが上がりやすい！" },
+    { cat: "GAME TIPS", art: "piece:pumpkinCarriage", title: "かぼちゃの馬車のマーク", text: "なっちゃんの特典会で、このマークの話題を選ぶと知名度が上がりやすい！" },
+    { cat: "GAME TIPS", art: "piece:magicWand", title: "魔法の杖のマーク", text: "なっちゃんの特典会で、このマークの話題を選ぶとパフォーマンスが上がりやすい！" },
   ];
 
   const tipSvg = (body) => `<svg viewBox="0 0 64 64" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
@@ -452,7 +464,7 @@
   const TIARA = '<svg class="ld-tiara" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.500L4.600 8.500l4 4.200L12 5.500l3.400 7.200 4-4.200L21 17.500z" fill="#ffd95a" stroke="#b8860b" stroke-width="1.300" stroke-linejoin="round"/><rect x="3" y="17.500" width="18" height="2.600" rx="1" fill="#ffd95a" stroke="#b8860b" stroke-width="1.300"/><circle cx="12" cy="13.600" r="1.800" fill="#8fd0ff" stroke="#3f8fc4" stroke-width=".9"/></svg>';
   const SPOTS = [[28, 60, 16], [340, 44, 20], [70, 118, 10], [318, 132, 12], [14, 300, 14], [366, 350, 16], [20, 520, 18], [360, 560, 12], [56, 640, 12], [330, 650, 18], [190, 30, 12], [250, 690, 10]];
   // トピックの顔の画像は先に読み込んでおく
-  ["natsu", "rival"].forEach((name) => {
+  ["natsu", "natsu-cinderella", "rival"].forEach((name) => {
     new Image().src = `./assets/images/faces/${name}.webp`;
   });
 
@@ -465,7 +477,9 @@
     lastTopic = topic;
     const art = topic.art.startsWith("face:")
       ? `<img class="one" src="./assets/images/faces/${topic.art.slice(5)}.webp" alt="">${topic.art === "face:natsu" ? TIARA : ""}`
-      : ART[topic.art];
+      : topic.art.startsWith("piece:")
+        ? CINDERELLA_PIECES.find((piece) => piece.key === topic.art.slice(6))?.svg ?? "" // 話題のボタンと同じピースのマーク
+        : ART[topic.art];
     $("[data-ld-ticket]").innerHTML = `<article class="ld-ticket${topic.text.length > 48 ? " is-long" : ""}" data-cat="${topic.cat}"><div class="ld-ticket-paper">
       <div class="ld-ticket-stub"><div class="ld-ticket-cat"><b>TOPIC</b>${topic.cat}</div><div class="ld-ticket-art">${art}</div></div>
       <div class="ld-ticket-body"><h1 class="ld-ticket-title">${phraseHtml(topic.title)}</h1><p class="ld-ticket-text">${phraseHtml(topic.text)}</p></div>
