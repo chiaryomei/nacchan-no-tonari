@@ -93,9 +93,19 @@
         }
       ]
     },
-    { "show": "nacchan" },
-    { "who": "なっちゃん", "text": "「ありがとー！」" },
-    { "hide": "nacchan" },
+    {
+      "if": { "is": { "pick": "なっちゃん" } },
+      "then": [
+        { "show": "nacchan" },
+        { "who": "なっちゃん", "text": "「ありがとー！」" },
+        { "hide": "nacchan" }
+      ],
+      "else": [
+        { "show": "member", "who": "$pick" },
+        { "who": "$pick", "text": "「ありがとう！」" },
+        { "hide": "member", "who": "$pick" }
+      ]
+    },
     { "text": "いやー、可愛かったなぁ……。" },
     { "text": "思ってた以上にたくさん話せたし、これは沼っちゃうかもなぁ……。" },
     {

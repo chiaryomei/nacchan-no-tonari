@@ -41,6 +41,7 @@
                 ] }
               ] }
             ], "else": [
+              { "text": "『らぶこれ』のイントロが流れた瞬間、会場の空気が変わった。" },
               { "if": { "is": { "halloween": false } }, "then": [
                 { "show": "member", "who": "$oshi" },
                 { "text": "{oshi}のウインク、破壊力がすごすぎる……！" },
@@ -72,6 +73,7 @@
                 ] }
               ] }
             ], "else": [
+              { "text": "『Z愛らびゅ』だ！会場のコールが一段と大きくなる。" },
               { "if": { "is": { "halloween": false } }, "then": [
                 { "show": "member", "who": "$oshi" },
                 { "text": "{oshi}、今日も笑顔がまぶしい……！" },
@@ -103,6 +105,7 @@
                 ] }
               ] }
             ], "else": [
+              { "text": "『カオティックハートビート』！激しいイントロに、思わず体が動く。" },
               { "if": { "is": { "halloween": false } }, "then": [
                 { "show": "member", "who": "$oshi" },
                 { "text": "激しいダンスなのに、{oshi}の動きが全然ぶれない……！" },
@@ -134,6 +137,7 @@
                 ] }
               ] }
             ], "else": [
+              { "text": "『ぎみぎみらぶ』が始まった！客席のペンライトが一斉に揺れる。" },
               { "if": { "is": { "halloween": false } }, "then": [
                 { "show": "member", "who": "$oshi" },
                 { "text": "今、{oshi}と目が合った気がする……！" },
@@ -165,6 +169,7 @@
                 ] }
               ] }
             ], "else": [
+              { "text": "『渚の恋砂紋』のイントロが流れた瞬間、客席から歓声が上がった。" },
               { "if": { "is": { "halloween": false } }, "then": [
                 { "show": "member", "who": "$oshi" },
                 { "text": "{oshi}の歌声、いつもより心に響く……。" },
@@ -211,8 +216,8 @@
               "weight": "$successRate",
               "do": [
                 { "text": "今日のなっちゃん、めちゃくちゃ調子いいぞ！！" },
-                { "text": "ニコニコ笑顔、キュン！！" },
-                { "text": "挑発的な表情、グハッ！！" },
+                { "text": "くしゃっと笑った顔に、心を撃ち抜かれた……！" },
+                { "text": "かと思えば、ふいに見せる挑発的な表情。……ずるい！！" },
                 { "set": { "talks.mood": "good" } },
                 { "change": "$gainSuccess" },
                 { "change": { "liveResult.good": 1 } }

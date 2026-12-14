@@ -432,7 +432,7 @@
     { cat: "CHARACTER", art: "face:rival", title: "ライバルオタク", text: "お金持ち。本名は羅威張拓雄（らいばる たくお）。" },
     { cat: "OSHI-KATSU", art: "gift", title: "推しへのプレゼント", text: "メンバーの好きなものを贈ると、もっと喜んでもらえるかも？" },
     { cat: "GAME TIPS", art: "calendar", title: "平日・週末", text: "平日と週末で獲得ポイントや消費体力が変わる！？" },
-    { cat: "GAME TIPS", art: "budokan", title: "武道館", text: "すいあれぱわーを集めて、武道館を目指そう！" },
+    { cat: "GAME TIPS", art: "budokan", title: "日本武道館", text: "すいあれぱわーを集めて、日本武道館を目指そう！" },
     { cat: "CHARACTER", art: "face:natsu", title: "島田菜津美", text: "世界一可愛い。" },
   ];
 
@@ -1201,7 +1201,7 @@
     addToLog(item);
     const els = lineElements();
 
-    setLineSpeaker(els, item.who, item.thought);
+    setLineSpeaker(els, item.who, item.thought, item.plate);
     if (!item.who && /^\{~/.test(item.text)) {
       setLineSpeaker(els, "スタッフ", true); // システムメッセージはスタッフと同じチャコールのウィンドウ（2026-12-10）
     }
@@ -1209,7 +1209,7 @@
     // "final": true なら、セリフウィンドウを消して画面の真ん中に文字だけを出す（卒業シナリオの最後。2026-12-11）
     showFinalLine(item.final ? item.text : null);
     // "center": true なら、名前プレートがあっても心の声と同じく上下中央に置く（SNSの投稿など）
-    els.win?.classList.toggle("is-center", Boolean(item.center));
+    els.win?.classList.toggle("is-center", Boolean(item.center || item.plate));
 
     // 増減メッセージは増減メッセージ同士だけ積み重ねる（心の声・セリフとは一緒に出さない）
     if (item.status && !item.who && line.stack.length > 0 && line.stack.every((row) => row.status && !row.who)) {
@@ -1271,7 +1271,8 @@
 
   // セリフウィンドウの話者（名前プレート・ウィンドウの色）。who が null なら心の声の見た目
   // thought＝メンバーの心の声（名前プレートなし・文字は上下中央・そのメンバーの色。恋愛エピローグのなっちゃん。2026-12-05）
-  function setLineSpeaker(els, who, thought = false) {
+  // plate＝名前プレートに話者の名前の代わりに出す文字（SNSの投稿の「なっちゃんのSNS」など。2026-12-14）
+  function setLineSpeaker(els, who, thought = false, plate = null) {
     if (!els.win) {
       return;
     }
@@ -1279,9 +1280,10 @@
     els.win.style.setProperty("--line-win", windowColorOf(speaker.rgb));
     els.win.style.setProperty("--line-plate", `rgb(${speaker.rgb})`);
     els.win.style.setProperty("--ol", speaker.deep);
-    els.win.classList.toggle("has-plate", Boolean(who) && !thought);
-    els.plate.hidden = !who || thought;
-    els.plate.textContent = who ? speaker.full : "";
+    const showPlate = Boolean(plate) || (Boolean(who) && !thought);
+    els.win.classList.toggle("has-plate", showPlate);
+    els.plate.hidden = !showPlate;
+    els.plate.textContent = plate || (who ? speaker.full : "");
   }
 
   const CAMERA_SVG = '<svg class="line-shutter-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -1376,7 +1378,7 @@
 
   function addToLog(item) {
     const who = item.who === "なっちゃん" && cinderellaLook ? CINDERELLA_SPEAKER : item.who ?? null; // ラベンダーのままログに残す
-    state.log.push({ who, text: item.text, ...(item.thought ? { thought: true } : {}) });
+    state.log.push({ who, text: item.text, ...(item.thought ? { thought: true } : {}), ...(item.plate ? { plate: item.plate } : {}) });
     if (state.log.length > LOG_LIMIT) {
       state.log.splice(0, state.log.length - LOG_LIMIT);
     }
@@ -1387,10 +1389,10 @@
     list.innerHTML = state.log.map((entry) => {
       const speaker = speakerOf(entry.who);
       const text = segmentsToHtml(richSegments(entry.text, entry.who));
-      if (!entry.who || entry.thought) {
+      if (!entry.plate && (!entry.who || entry.thought)) {
         return `<div class="log-entry log-entry--thought"><p class="log-text">${text}</p></div>`;
       }
-      return `<div class="log-entry"><span class="log-plate" style="background:rgb(${speaker.rgb});text-shadow:${outlineOf(speaker.deep)}">${escapeHtml(speaker.full)}</span><p class="log-text">${text}</p></div>`;
+      return `<div class="log-entry"><span class="log-plate" style="background:rgb(${speaker.rgb});text-shadow:${outlineOf(speaker.deep)}">${escapeHtml(entry.plate || speaker.full)}</span><p class="log-text">${text}</p></div>`;
     }).join("");
     $(".log-window").classList.add("is-on");
     toggle(".dim--log", true);
@@ -2609,7 +2611,7 @@
       // スキップ中はセリフ・効果音・待ち時間を飛ばす（増減メッセージは flushChanges で出る）
       setSkipView(true);
       if ("text" in step) {
-        skippedLine = { who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), center: Boolean(step.center), final: Boolean(step.final), instant: Boolean(step.final) };
+        skippedLine = { who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), center: Boolean(step.center), thought: Boolean(step.thought), plate: step.plate ?? null, final: Boolean(step.final), instant: Boolean(step.final) };
       }
       return null;
     }
@@ -2625,7 +2627,7 @@
           return { stop: true };
         }
       }
-      await say({ who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), status: Boolean(step.status), center: Boolean(step.center), thought: Boolean(step.thought), voice: Boolean(step.voice), final: Boolean(step.final), instant: Boolean(step.final) });
+      await say({ who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), status: Boolean(step.status), center: Boolean(step.center), thought: Boolean(step.thought), plate: step.plate ?? null, voice: Boolean(step.voice), final: Boolean(step.final), instant: Boolean(step.final) });
       return null;
     }
     if ("shutter" in step) {
@@ -2642,7 +2644,8 @@
     if ("bgm" in step) {
       const key = resolveValue(step.bgm, context);
       if (key) {
-        playBgm(key);
+        // 溺沼中でも、固定イベントの中で指定した曲を優先する（2026-12-14）
+        playBgm(key, { literal: FIXED_EVENT_IDS.has(currentScenarioId) });
       }
       return null;
     }
@@ -3577,22 +3580,23 @@
 
   // 最推しがなっちゃんのときの上昇（ランク①〜④）
   // ライブのなっちゃんのステータスの上昇（パフォは+2。2026-12-10 +1 から変更）
+  // 2026-12-14 バランス調整：どのランクも合計+2（少ないステータスに足した）
   const LIVE_NATSU_GAIN = {
     front: [
+      { パフォーマンス: 2, 自信: 2, モチベーション: 1, 知名度: 1 },
+      { パフォーマンス: 2, 自信: 2, モチベーション: 2, 知名度: 1 },
+      { パフォーマンス: 2, 自信: 2, モチベーション: 2, 知名度: 2 },
+      { パフォーマンス: 2, 自信: 3, モチベーション: 2, 知名度: 2 },
+    ],
+    general: [
       { パフォーマンス: 2, 自信: 1, モチベーション: 1 },
       { パフォーマンス: 2, 自信: 1, モチベーション: 1, 知名度: 1 },
       { パフォーマンス: 2, 自信: 1, モチベーション: 1, 知名度: 2 },
-      { パフォーマンス: 2, 自信: 2, モチベーション: 1, 知名度: 2 },
-    ],
-    general: [
-      { パフォーマンス: 2 },
-      { パフォーマンス: 2, 知名度: 1 },
-      { パフォーマンス: 2, 知名度: 2 },
-      { パフォーマンス: 2, 自信: 1, 知名度: 2 },
+      { パフォーマンス: 2, 自信: 1, モチベーション: 2, 知名度: 2 },
     ],
   };
-  // 最推しがなっちゃん以外のときの、最推しの好感度の上昇（ランク①〜④）
-  const LIVE_OTHER_GAIN = { front: [3, 4, 5, 6], general: [1, 2, 3, 4] };
+  // 最推しがなっちゃん以外のときの、最推しの好感度の上昇（ランク①〜④。2026-12-14 どれも+2）
+  const LIVE_OTHER_GAIN = { front: [5, 6, 7, 8], general: [3, 4, 5, 6] };
 
   let liveTicket = null;
 
@@ -3700,20 +3704,21 @@
     "oshi-sns": {
       scenario: "sns",
       hp: 5,
-      gain: { normal: { 知名度: 2, 好感度: 1 }, great: { 知名度: 3, 好感度: 1 }, bad: { 知名度: 1, 好感度: 1 } },
+      gain: { normal: { 知名度: 3, 好感度: 2 }, great: { 知名度: 5, 好感度: 2 }, bad: { 知名度: 2, 好感度: 1 } }, // 2026-12-14 土日の合計 5（平日は倍の10）
     },
     "oshi-video": {
       scenario: "video",
       hp: 15,
-      gain: { normal: { 知名度: 4, 好感度: 2 }, great: { 知名度: 6, 好感度: 2 }, bad: { 知名度: 2, 好感度: 2 } },
+      gain: { normal: { 知名度: 7, 好感度: 3 }, great: { 知名度: 10, 好感度: 3 }, bad: { 知名度: 4, 好感度: 3 } }, // 2026-12-14 土日の合計 10（平日は倍の20）
     },
     "oshi-letter": {
       scenario: "letter",
       hp: 5,
       gain: {
-        normal: { 自信: 1, モチベーション: 1, 好感度: 1 },
-        great: { 自信: 2, モチベーション: 1, 好感度: 1 },
-        bad: { 自信: 0, モチベーション: 1, 好感度: 1 },
+        // 2026-12-14 土日の合計 5（平日は倍の10）
+        normal: { 自信: 2, モチベーション: 2, 好感度: 1 },
+        great: { 自信: 3, モチベーション: 2, 好感度: 2 },
+        bad: { 自信: 0, モチベーション: 2, 好感度: 1 },
       },
     },
   };
@@ -3733,8 +3738,8 @@
     // なっちゃん向けは5つ。渡すと、それぞれ決まったステータスが+10（stat。2026-12-13）
     { name: "くりまんじゅうだらけくじ A賞 超BIGぬいぐるみ", price: 1100, draws: [1, 50], for: "なっちゃん", stat: "好感度", icon: "kurimanju" },
     { name: "アンテプリマ スタンダード ミニアトゥーラ", price: 39600, for: "なっちゃん", stat: "自信", icon: "anteprima" },
-    { name: "ジェラート ピケ リカバリー フォンダンサテンシャツ＆ロングパンツセット", price: 18920, for: "なっちゃん", stat: "モチベーション" },
-    { name: "レイズ 極品・ホタテの香ばし焼き味", price: 230, for: "なっちゃん", stat: "知名度" },
+    { name: "ジェラート ピケ リカバリー フォンダンサテンシャツ＆ロングパンツセット", price: 18920, for: "なっちゃん", stat: "モチベーション", icon: "gelatopique" },
+    { name: "レイズ 極品・ホタテの香ばし焼き味", price: 230, for: "なっちゃん", stat: "知名度", icon: "lays" },
     { name: "ブタメン焼そば とんこつ味", price: 227, for: "なっちゃん", stat: "パフォーマンス", icon: "butamen" },
   ];
   const PRESENT_NATSU_GAIN = 10; // なっちゃん向けの物をなっちゃんに渡したとき、その物のステータスが上がる量
@@ -4479,8 +4484,9 @@
     }
   }
 
-  async function playBgm(key, { loop = true } = {}) {
-    key = bgmKeyFor(key);
+  // literal：溺沼中でも曲を置き換えない（固定イベントの中で BGM を指定したとき。2026-12-14）
+  async function playBgm(key, { loop = true, literal = false } = {}) {
+    key = literal ? key : bgmKeyFor(key);
     unlockAudio();
     if (!bgm.context || bgm.key === key) {
       return;
