@@ -62,7 +62,7 @@
   function createInitialState() {
     return {
       turn: 0,
-      money: 100000,
+      money: 150000,
       hp: 100,
       doki: 0,
       oshi: null, // 最推し（初めての特典会で決まるまでは null：ステータスウィンドウはネイビーで名前なし）
