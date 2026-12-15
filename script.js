@@ -627,14 +627,25 @@
     // ドキドキは最推しがなっちゃんのときだけ表示（ほかの行の位置は変えない）
     $("[data-doki-row]").classList.toggle("is-off", state.oshi !== "なっちゃん");
 
-    // バイトの報酬（平日・土日で額が変わる）
+    // バイトの報酬（平日・土日で額が変わる）。体力が足りないときは、もらえる額（残りの体力の割合）を出す。体力0のときは押せない（2026-12-16）
     Object.entries(BAITO).forEach(([kind, job]) => {
-      setText(`pay-${kind}`, formatPrice(isWeekday() ? job.weekday : job.weekend));
-      setText(`hp-${kind}`, `-${isWeekday() ? job.hpWeekday : job.hpWeekend}`);
+      const pay = isWeekday() ? job.weekday : job.weekend;
+      const hp = isWeekday() ? job.hpWeekday : job.hpWeekend;
+      setText(`pay-${kind}`, formatPrice(state.hp < hp ? baitoTiredPay(pay, hp) : pay));
+      setText(`hp-${kind}`, `-${hp}`);
+      const button = $(`[data-choice="baito-${kind}"]`);
+      if (button) {
+        button.disabled = state.hp <= 0;
+      }
     });
     // 推し活の体力消費（平日は土日の2倍。プレゼント購入は使わないので 0。2026-12-08 承認 B案 mock/detail_hp.png）
     Object.entries(OSHI_ACTIONS).forEach(([choice, action]) => {
       setText(`hp-${choice}`, `-${action.hp * (isWeekday() ? 2 : 1)}`);
+      // 体力0のときは押せない（体力0のままくり返してステータスを上げられないように。2026-12-16）
+      const button = $(`[data-choice="${choice}"]`);
+      if (button) {
+        button.disabled = state.hp <= 0;
+      }
     });
     setText("hp-oshi-present", "0");
     // 休む：睡眠（通常の回復量）・整体（体力+100・平日2,000円／土日10,000円。お金が足りないときは押せない）
@@ -3669,6 +3680,11 @@
     site: { name: "現場作業スタッフ", weekday: 40000, weekend: 20000, hpWeekday: 80, hpWeekend: 40, bg: "construction", thanks: "お疲れさまでした！" },
   };
 
+  // 体力が足りないときの報酬：ふつうの報酬 × 残りの体力 ÷ 必要な体力（100円単位。2026-12-16。体力0のまま働き続けて稼げないように）
+  function baitoTiredPay(pay, hp) {
+    return Math.round((pay * Math.max(0, state.hp)) / hp / 100) * 100;
+  }
+
   // 選んだバイトの金額を計算して、バイトのシナリオ（data/scenarios/baito.json）に渡す
   function startBaito(kind) {
     const job = BAITO[kind];
@@ -3679,11 +3695,11 @@
       job: job.name,
       bg: job.bg, // バイト先の背景
       thanks: job.thanks, // バイトの終わりのあいさつ
-      tired: state.hp < hp, // 体力が足りない（それでもバイトはできる）
+      tired: state.hp < hp, // 体力が足りない（それでもバイトはできる。体力0のときは押せない）
       pay, // 通常成功 100%
       payGreat: Math.round(pay * 1.3), // 大成功 130%
       payBad: Math.round(pay * 0.7), // 失敗 70%
-      payTired: Math.round(pay * 0.5), // 体力不足 50%
+      payTired: baitoTiredPay(pay, hp), // 体力不足：残りの体力の割合（2026-12-16。旧：50%）
       hpCost: -hp,
       dokiCost: isWeekday() ? -4 : -2, // ドキドキ（平日-4・土日-2。2026-12-08）
     });
