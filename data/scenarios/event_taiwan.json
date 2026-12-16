@@ -197,7 +197,7 @@
         { "hide": "member", "who": "$oshi" },
         { "text": "{oshi}も本当に楽しそうだ。" },
         { "text": "この景色を一緒に見られてよかった。" },
-        { "change": { "likes.$oshi": 25 } },
+        { "change": { "likes.$oshi": 25, "doki": 20 } },
         { "flush": true },
         { "text": "（場面転換）" },
         { "bg": "taiwan-tokuten" },

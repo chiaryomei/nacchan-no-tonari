@@ -41,11 +41,30 @@
                 ] }
               ] }
             ], "else": [
-              { "text": "『らぶこれ』のイントロが流れた瞬間、会場の空気が変わった。" },
               { "if": { "is": { "halloween": false } }, "then": [
-                { "show": "member", "who": "$oshi" },
-                { "text": "{oshi}のウインク、破壊力がすごすぎる……！" },
-                { "hide": "member", "who": "$oshi" }
+                { "show": "member", "who": "$oshi" }
+              ] },
+              { "who": "$oshi", "text": "「メロメロメロン～♪」" },
+              { "if": { "is": { "halloween": false } }, "then": [
+                { "text": "{oshi}のウインク、破壊力がすごすぎる……！" }
+              ] },
+              { "random": [
+                { "weight": 95, "do": [
+                  { "hide": "member", "who": "$oshi" }
+                ] },
+                { "weight": 5, "do": [
+                  { "if": { "is": { "halloween": true } }, "then": [
+                    { "show": "member", "who": "$oshi" }
+                  ] },
+                  { "zoom": "quick" },
+                  { "text": "！？" },
+                  { "hide": "member", "who": "$oshi" },
+                  { "text": "……今、こっちにウインクした！？" },
+                  { "text": "{oshi}のウインクが、まっすぐ僕に飛んできた……。" },
+                  { "text": "胸の奥が、じんわりあったかい。" },
+                  { "text": "{oshi}からの確定ファンサ……！もう、思い残すことはない……！" },
+                  { "change": { "hp": 50, "doki": 50 } }
+                ] }
               ] }
             ] }
           ]
@@ -73,11 +92,30 @@
                 ] }
               ] }
             ], "else": [
-              { "text": "『Z愛らびゅ』だ！会場のコールが一段と大きくなる。" },
               { "if": { "is": { "halloween": false } }, "then": [
-                { "show": "member", "who": "$oshi" },
-                { "text": "{oshi}、今日も笑顔がまぶしい……！" },
-                { "hide": "member", "who": "$oshi" }
+                { "show": "member", "who": "$oshi" }
+              ] },
+              { "who": "$oshi", "text": "「Z Z Z Z 絶対～♪」" },
+              { "if": { "is": { "halloween": false } }, "then": [
+                { "text": "{oshi}、今日も笑顔がまぶしい……！" }
+              ] },
+              { "random": [
+                { "weight": 95, "do": [
+                  { "hide": "member", "who": "$oshi" }
+                ] },
+                { "weight": 5, "do": [
+                  { "if": { "is": { "halloween": true } }, "then": [
+                    { "show": "member", "who": "$oshi" }
+                  ] },
+                  { "zoom": "quick" },
+                  { "text": "！？" },
+                  { "hide": "member", "who": "$oshi" },
+                  { "text": "……今、僕に手を振った！？" },
+                  { "text": "あの笑顔が、僕だけに向けられた気がした。" },
+                  { "text": "今日まで推してきて、本当によかった……！" },
+                  { "text": "{oshi}からの確定ファンサ……！もう、思い残すことはない……！" },
+                  { "change": { "hp": 50, "doki": 50 } }
+                ] }
               ] }
             ] }
           ]
@@ -105,11 +143,30 @@
                 ] }
               ] }
             ], "else": [
-              { "text": "『カオティックハートビート』！激しいイントロに、思わず体が動く。" },
               { "if": { "is": { "halloween": false } }, "then": [
-                { "show": "member", "who": "$oshi" },
-                { "text": "激しいダンスなのに、{oshi}の動きが全然ぶれない……！" },
-                { "hide": "member", "who": "$oshi" }
+                { "show": "member", "who": "$oshi" }
+              ] },
+              { "who": "$oshi", "text": "「どっきゅんどっきゅん～♪」" },
+              { "if": { "is": { "halloween": false } }, "then": [
+                { "text": "激しいダンスなのに、{oshi}の動きが全然ぶれない……！" }
+              ] },
+              { "random": [
+                { "weight": 95, "do": [
+                  { "hide": "member", "who": "$oshi" }
+                ] },
+                { "weight": 5, "do": [
+                  { "if": { "is": { "halloween": true } }, "then": [
+                    { "show": "member", "who": "$oshi" }
+                  ] },
+                  { "zoom": "quick" },
+                  { "text": "！？" },
+                  { "hide": "member", "who": "$oshi" },
+                  { "text": "……{oshi}が、僕を撃ち抜くポーズをした！？" },
+                  { "text": "心臓を、本当に撃ち抜かれてしまった……。" },
+                  { "text": "激しいダンスの最中に、こっちを見てくれるなんて……！" },
+                  { "text": "{oshi}からの確定ファンサ……！もう、思い残すことはない……！" },
+                  { "change": { "hp": 50, "doki": 50 } }
+                ] }
               ] }
             ] }
           ]
@@ -137,11 +194,30 @@
                 ] }
               ] }
             ], "else": [
-              { "text": "『ぎみぎみらぶ』が始まった！客席のペンライトが一斉に揺れる。" },
               { "if": { "is": { "halloween": false } }, "then": [
-                { "show": "member", "who": "$oshi" },
-                { "text": "今、{oshi}と目が合った気がする……！" },
-                { "hide": "member", "who": "$oshi" }
+                { "show": "member", "who": "$oshi" }
+              ] },
+              { "who": "$oshi", "text": "「ぎぶみー！らぶ～♪」" },
+              { "if": { "is": { "halloween": false } }, "then": [
+                { "text": "今、{oshi}と目が合った気がする……！" }
+              ] },
+              { "random": [
+                { "weight": 95, "do": [
+                  { "hide": "member", "who": "$oshi" }
+                ] },
+                { "weight": 5, "do": [
+                  { "if": { "is": { "halloween": true } }, "then": [
+                    { "show": "member", "who": "$oshi" }
+                  ] },
+                  { "zoom": "quick" },
+                  { "text": "！？" },
+                  { "hide": "member", "who": "$oshi" },
+                  { "text": "……今、目が合ってうなずいた！？" },
+                  { "text": "気のせいなんかじゃない。ちゃんと僕を見てた……！" },
+                  { "text": "{oshi}、大好きだ……！" },
+                  { "text": "{oshi}からの確定ファンサ……！もう、思い残すことはない……！" },
+                  { "change": { "hp": 50, "doki": 50 } }
+                ] }
               ] }
             ] }
           ]
@@ -169,11 +245,30 @@
                 ] }
               ] }
             ], "else": [
-              { "text": "『渚の恋砂紋』のイントロが流れた瞬間、客席から歓声が上がった。" },
               { "if": { "is": { "halloween": false } }, "then": [
-                { "show": "member", "who": "$oshi" },
-                { "text": "{oshi}の歌声、いつもより心に響く……。" },
-                { "hide": "member", "who": "$oshi" }
+                { "show": "member", "who": "$oshi" }
+              ] },
+              { "who": "$oshi", "text": "「渚に描かれた恋の模様～♪」" },
+              { "if": { "is": { "halloween": false } }, "then": [
+                { "text": "{oshi}の歌声、いつもより心に響く……。" }
+              ] },
+              { "random": [
+                { "weight": 95, "do": [
+                  { "hide": "member", "who": "$oshi" }
+                ] },
+                { "weight": 5, "do": [
+                  { "if": { "is": { "halloween": true } }, "then": [
+                    { "show": "member", "who": "$oshi" }
+                  ] },
+                  { "zoom": "quick" },
+                  { "text": "！？" },
+                  { "hide": "member", "who": "$oshi" },
+                  { "text": "……え、今、僕を指さした！？" },
+                  { "text": "{oshi}の指先が、まっすぐ僕をとらえていた。" },
+                  { "text": "この曲を聴くたびに、今日のことを思い出すんだろうな……。" },
+                  { "text": "{oshi}からの確定ファンサ……！もう、思い残すことはない……！" },
+                  { "change": { "hp": 50, "doki": 50 } }
+                ] }
               ] }
             ] }
           ]
@@ -253,7 +348,7 @@
         {
           "if": { "atLeast": { "rampage": 1 } },
           "then": [
-            { "text": "なっちゃんに会いたい……今すぐ会いに行きたい！" },
+            { "text": "{oshi}に会いたい……今すぐ会いに行きたい！" },
             { "text": "こんなところで休んでる場合じゃない！" },
             { "text": "よーし、行くぞー！！" },
             { "text": "一歩踏み出した瞬間、足に力が入らなかった。" },
@@ -263,7 +358,7 @@
             { "text": "バタッ！" },
             { "who": "スタッフ", "text": "「お客さん！？大丈夫ですか！？」" },
             { "text": "遠くで、特典会の始まる声が聞こえる……。" },
-            { "text": "なっちゃん……。" },
+            { "text": "{oshi}……。" },
             { "bgm": "main" },
             { "text": "（場面転換）" },
             { "bg": "room-bed" },
@@ -271,7 +366,7 @@
             { "text": "どうやら、気絶してしまったらしい……。" },
             { "set": { "rampage": 0, "rampageNext": false, "doki": 0 } },
             { "se": "決定ボタンを押す26" },
-            { "text": "{=なっちゃんへのドキドキが落ち着いた……。}", "status": true },
+            { "text": "{={oshi}へのドキドキが落ち着いた……。}", "status": true },
             { "text": "（場面転換）" },
             { "go": "next-turn" }
           ],
@@ -380,11 +475,11 @@
       {
         "repeat": 4,
         "counter": "round",
-        "until": { "atLeast": { "today.なっちゃん": 4 } },
+        "until": { "atLeast": { "today.$oshi": 4 } },
         "do": [
-          { "text": "まだまだなっちゃんが足りない！！" },
-          { "text": "よし、なっちゃんのチェキ券を買いに行くぞ！" },
-          { "set": { "vars.pick": "なっちゃん" } },
+          { "text": "まだまだ{oshi}が足りない！！" },
+          { "text": "よし、{oshi}のチェキ券を買いに行くぞ！" },
+          { "set": { "vars.pick": "$oshi" } },
           { "change": { "money": -2000 } },
           { "text": "（場面転換）" },
           { "play": "tokutenkai", "resume": ["rampageMore", "rampageEnd"] }
@@ -408,7 +503,7 @@
             "then": [
               { "set": { "flags.rampageHint": true } },
               { "se": "警告音1" },
-              { "text": "{~※溺沼中は、なっちゃんのことしか考えられなくなります。体力が尽きると気絶してしまいます。}" }
+              { "text": "{~※溺沼中は、{oshi}のことしか考えられなくなります。体力が尽きると気絶してしまいます。}" }
             ]
           }
         ]

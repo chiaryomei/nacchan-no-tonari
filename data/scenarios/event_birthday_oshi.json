@@ -95,7 +95,7 @@
   "blocks": {
     "end": [
       { "text": "{oshi}を推していて、本当によかったな。" },
-      { "change": { "likes.$oshi": 10 } },
+      { "change": { "likes.$oshi": 10, "doki": 5 } },
       { "flush": true },
       { "title": null },
       { "text": "（場面転換）" },

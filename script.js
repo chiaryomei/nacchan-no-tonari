@@ -19,7 +19,7 @@
   const TOAST_MS = 1600;
 
   // ゲームの版数（オプション画面の見出しの横に出す。公開のたびに書き換え、Git に同じ名前のタグ v〇.〇.〇 を付ける。2026-12-13 承認 mock/version_option.png C案）
-  const GAME_VERSION = "1.0.1";
+  const GAME_VERSION = "1.1.0";
 
   // localStorage のキー
   const SAVE_KEY = "nacchan-tonari-save";
@@ -426,7 +426,7 @@
   // cat＝カテゴリー（GAME TIPS／CHARACTER／OSHI-KATSU）／art＝下の ART の名前か、顔の画像（face:natsu）／title＝タイトル／text＝説明文
   const TOPICS = [
     { cat: "GAME TIPS", art: "slipper", title: "シンデレラピース", text: "ピースを5つ集めると、なっちゃんに魔法がかかる！？" },
-    { cat: "GAME TIPS", art: "heart", title: "なっちゃんのことで頭がいっぱい", text: "溺沼中は行動が制限されるが、獲得ポイントが倍増！" },
+    { cat: "GAME TIPS", art: "heart", title: "推しのことで頭がいっぱい", text: "溺沼中は行動が制限されるが、獲得ポイントが倍増！" },
     { cat: "GAME TIPS", art: "pumpkin", title: "ハロウィンウィーク", text: "獲得できるドキドキポイントが倍増！" },
     { cat: "OSHI-KATSU", art: "video", title: "SNS・動画投稿", text: "次のターンのライブ成功率が上昇！" },
     { cat: "CHARACTER", art: "face:rival", title: "ライバルオタク", text: "お金持ち。本名は羅威張拓雄（らいばる たくお）。" },
@@ -624,8 +624,8 @@
     });
     appElement.classList.toggle("is-rampage", rampage && currentScreen === SCREEN.MAIN); // ピンクのフィルターはメイン画面だけ（タイトルなどにかけない）
     $("[data-rampage-badge]").hidden = !rampage;
-    // ドキドキは最推しがなっちゃんのときだけ表示（ほかの行の位置は変えない）
-    $("[data-doki-row]").classList.toggle("is-off", state.oshi !== "なっちゃん");
+    // ドキドキは最推しが決まってから表示（ほかの行の位置は変えない）
+    $("[data-doki-row]").classList.toggle("is-off", !state.oshi); // 最推しが決まるまでは出さない（最推しならだれでも動く。2026-12-16）
 
     // バイトの報酬（平日・土日で額が変わる）。体力が足りないときは、もらえる額（残りの体力の割合）を出す。体力0のときは押せない（2026-12-16）
     Object.entries(BAITO).forEach(([kind, job]) => {
@@ -1479,7 +1479,7 @@
     if (rampageEnded) {
       // 溺沼中が終わった知らせ（黄色。2026-12-11）。気絶で終わったときは live.json・tokutenkai.json で出す
       playSe(SE.item);
-      showLines([{ who: null, text: "{=なっちゃんへのドキドキが落ち着いた……。}", status: true }], async () => {
+      showLines([{ who: null, text: `{=${state.oshi}へのドキドキが落ち着いた……。}`, status: true }], async () => {
         // このあとターンの始めの固定イベント（台湾遠征など）が始まるときは、間に場面転換を入れる（2026-12-13）
         const event = pendingFixedEvent("start");
         if (event) {
@@ -1522,7 +1522,7 @@
       return;
     }
     state.rampageNext = false;
-    if (state.oshi === "なっちゃん") {
+    if (state.oshi) { // 最推しならだれでも（2026-12-16。旧：なっちゃんだけ）
       state.rampage = RAMPAGE_TURNS;
       state.doki = STAT_LIMITS.doki.max;
     }
@@ -1835,6 +1835,7 @@
     // 武道館達成シナリオ（花束。最後の挨拶から・誕生日を祝う場面のあやな。2026-12-09）
     "なっちゃん武道館": [-26, 183, 502, 752, 169, 394, 1],
     "あやな武道館": [-182, -16, 769, 1152, 185, 381, 1.13],
+    "あやなLIVE3": [-189, 62, 700, 1050, 161, 445, 1], // 2026-12-16 あやなLIVE2 から差し替え（ユーザーが調整ページで位置を決めた）
     "あやなLIVE2": [-301, -22, 2689, 1701, 206, 379, 1.18], // 2026-12-09 あやなLIVE から差し替え（オフイベのあやなと顔の大きさ・目の高さをそろえた）
     "あやなハロウィン": [-581, -247, 1558, 2108, 187, 383, 1.39],
     "あやな生誕": [-64, 164, 530, 796, 195, 382, 1.23],
@@ -1872,8 +1873,8 @@
   // メンバーのいつもの立ち絵（LIVE。ハロウィンウィークはハロウィン）
   function memberSprite(key) {
     const prefix = SPRITE_PREFIX[key] ?? key;
-    // ハロウィンは「〇〇ハロウィン２」、LIVE は「〇〇LIVE2」があればそちら（2026-12-09 差し替え）
-    const names = isHalloweenWeek() ? [`${prefix}ハロウィン２`, `${prefix}ハロウィン`] : [`${prefix}LIVE2`, `${prefix}LIVE`];
+    // ハロウィンは「〇〇ハロウィン２」、LIVE は「〇〇LIVE3」「〇〇LIVE2」があればそちら（2026-12-09 差し替え。あやなLIVE3 は 2026-12-16）
+    const names = isHalloweenWeek() ? [`${prefix}ハロウィン２`, `${prefix}ハロウィン`] : [`${prefix}LIVE3`, `${prefix}LIVE2`, `${prefix}LIVE`];
     return names.find((name) => SPRITES[name]) ?? null;
   }
 
@@ -2602,6 +2603,7 @@
     element.classList.toggle("event-title--talk", String(color).startsWith("talk"));
     element.classList.toggle("event-title--talk-common", color === "talk-common");
     element.classList.toggle("event-title--talk-halloween", color === "talk-halloween");
+    element.classList.toggle("event-title--talk-christmas", color === "talk-christmas"); // クリスマス＝もみの木グリーン（2026-12-16）
     element.classList.toggle("event-title--talk-limited", color === "talk-limited");
     element.classList.toggle("event-title--talk-piece", color === "talk-piece");
     element.classList.toggle("event-title--talk-chain", color === "talk-chain"); // 続きもの＝コーラル（なっちゃん専用のオレンジに近く、違いが分かる色。2026-12-13）
@@ -3080,15 +3082,18 @@
     for (const entry of list) {
       const { parts } = entry;
       let { amount } = entry;
-      if (parts[0] === "doki" && (state.oshi !== "なっちゃん" || isRampage())) {
-        // ドキドキは最推しがなっちゃんのときだけ動く。暴走中は100のまま
+      if (parts[0] === "doki" && (!state.oshi || isRampage())) {
+        // ドキドキは今の最推しへの気持ち（最推しが決まるまでは動かない。2026-12-16 なっちゃんだけから変更）。暴走中は100のまま
         continue;
       }
       if (parts[0] === "doki" && amount > 0 && isHalloweenWeek()) {
         amount *= 2; // ハロウィンウィーク（10月5週）はドキドキの上昇が2倍
       }
-      if (parts[0] === "natsu" && amount > 0 && isRampage() && ["live", "tokutenkai"].includes(context.scenario.id)) {
-        amount *= 2; // 暴走中は、なっちゃんのステータスの上昇が2倍（ライブと特典会だけ。固定イベントなどは2倍にしない。2026-12-11）
+      if (amount > 0 && isRampage() && ["live", "tokutenkai"].includes(context.scenario.id)
+        && ((parts[0] === "natsu" && state.oshi === "なっちゃん") || (parts[0] === "likes" && parts[1] === state.oshi))) {
+        // 暴走中は、最推しのステータスの上昇が2倍（ライブと特典会だけ。固定イベントなどは2倍にしない。2026-12-11）。
+        // ほかの最推しは、いつもどおり合計した好感度を2倍（2026-12-16）
+        amount *= 2;
       }
       const actual = addValue(entry.path, amount, context);
       let message = actual !== 0 ? changeMessage(parts, actual) : null;
@@ -3122,7 +3127,7 @@
           // ドキドキMAX：次のターンから暴走
           state.rampageNext = true;
           playSe(SE.dokiMax);
-          await say({ who: null, text: "{!なっちゃんのことで頭がいっぱいになった！}", status: !entry.thought });
+          await say({ who: null, text: `{!${state.oshi}のことで頭がいっぱいになった！}`, status: !entry.thought });
           // 暴走モードになるときに体力を回復する（2026-12-09）
           // すでに満タンのときは何も出さない（生誕祭のファンサは体力100と同時なので）
           const healed = addValue("hp", RAMPAGE_HEAL, context);
@@ -3314,7 +3319,7 @@
     }
     if (parts[0] === "tokuten" && parts[1]) {
       const actual = clampAdd(state.tokuten, parts[1], Infinity);
-      oshiChangedTo = updateOshiByTokuten() ?? oshiChangedTo;
+      oshiChangedTo = updateOshiByTokuten(actual > 0 ? parts[1] : null) ?? oshiChangedTo;
       return actual;
     }
     if (parts[0] === "today" && parts[1]) {
@@ -3399,7 +3404,8 @@
 
   // 最推しの判定：特典会の参加回数が、いまの最推しより1回以上多いメンバーに移る（同じ回数なら今のまま）
   // 変わったら新しい最推しを返す（変わらなければ null）
-  function updateOshiByTokuten() {
+  // visited＝今回特典会の回数が増えたメンバー。同じ回数になったら、新しく行ったほうを最推しにする（2026-12-16）
+  function updateOshiByTokuten(visited = null) {
     const countOf = (key) => state.tokuten[key] ?? 0;
     let best = state.oshi;
     MEMBERS.forEach((member) => {
@@ -3407,18 +3413,64 @@
         best = member.key;
       }
     });
+    if (visited && visited !== best && countOf(visited) >= countOf(best)) {
+      best = visited;
+    }
     // ここでは変えず、知らせるとき（announceOshi）に変える
     return best === state.oshi ? null : best;
   }
 
   // 最推しが変わったとき：ステータスウィンドウを変えて「最推しが〇〇になった！」（増減メッセージ）
   // 初めて決まるときは「決まった！」と、決まり方の注釈も出す
+  // このチェキで最推しが変わるメンバーの、上がるはずのドキドキ（最推しが変わって0に戻したあとに足す。2026-12-16）
+  let dokiCarry = null;
+
+  // このチェキ（特典会の回数+1）で最推しになるか
+  function becomesOshi(pick) {
+    return Boolean(state.oshi) && pick !== state.oshi && (state.tokuten[pick] ?? 0) + 1 >= (state.tokuten[state.oshi] ?? 0);
+  }
+
+  // 特典会のドキドキ：最推しなら up、このチェキで最推しになるメンバーなら、推し変のあとに up を足す（推し変したチェキから上がる）。
+  // それ以外のメンバーは -5（2026-12-16）
+  function chekiDoki(pick, up) {
+    if (pick === state.oshi) {
+      return up;
+    }
+    if (becomesOshi(pick)) {
+      dokiCarry = { member: pick, amount: up };
+      return 0;
+    }
+    return TALK_DOKI.other;
+  }
+
   async function announceOshi(key, thought = false) {
     const first = !state.oshi;
+    const before = state.oshi;
+    // ドキドキは今の最推しへの気持ちなので、最推しが変わったら0から（2026-12-16）
+    const dokiBefore = first ? 0 : state.doki;
     state.oshi = key;
+    if (!first) {
+      state.doki = 0;
+      state.rampageNext = false;
+    }
     renderMain();
     playSe(SE.item);
     await say({ who: null, text: first ? `{=最推しが${key}に決まった！}` : `{=最推しが${key}になった！}`, status: !thought });
+    // 推し変したチェキのぶんのドキドキを、新しい最推しに足す（ハロウィンウィークは2倍）。
+    // 出す順は「最推しが〇〇になった！」→「〇〇へのドキドキが5上がった！」→「（前の最推し）へのドキドキが0になった！」（2026-12-16）
+    const carry = dokiCarry;
+    dokiCarry = null;
+    if (!first && carry && carry.member === key && carry.amount > 0) {
+      const actual = addValue("doki", carry.amount * (isHalloweenWeek() ? 2 : 1), { vars: {} });
+      if (actual > 0) {
+        playSe(SE.dokiUp);
+        await say({ who: null, text: changeMessage(["doki"], actual), status: !thought });
+      }
+    }
+    if (dokiBefore > 0) {
+      playSe(SE.down);
+      await say({ who: null, text: `{-${before}へのドキドキが0になった！}`, status: !thought });
+    }
     if (first) {
       playSe(SE.same);
       // 増減メッセージではなく、システムメッセージ（心の声と同じ出し方・薄い緑）
@@ -3467,13 +3519,13 @@
       return up ? `{=${parts[1]}を手に入れた！}` : `{=${parts[1]}を手放した！}`;
     }
     if (parts[0] === "cuteHeal") {
-      return `{+なっちゃんの可愛さで体力が${n}回復した！}`;
+      return `{+${state.oshi}の可愛さで体力が${n}回復した！}`;
     }
     let body;
     if (parts[0] === "hp") {
       body = up ? `体力が${n}回復した！` : `体力が${n}減った！`;
     } else if (parts[0] === "doki") {
-      body = up ? `なっちゃんへのドキドキが${n}上がった！` : `なっちゃんへのドキドキが${n}下がった！`;
+      body = up ? `${state.oshi}へのドキドキが${n}上がった！` : `${state.oshi}へのドキドキが${n}下がった！`;
     } else if (parts[0] === "money") {
       body = up ? `所持金が${formatYen(n)}増えた！` : `所持金が${formatYen(n)}減った！`;
     } else if (parts[0] === "natsu") {
@@ -3938,7 +3990,7 @@
      ・E chain＝①は抽選。①を最後まで話すと、同じ日・同じメンバーの次のチェキで②、その次で③（話題を選ばずに始まる）
      ・G liveGood／liveBad＝チェキの相手がなっちゃんで、その日のライブが成功／失敗（1日1回）
      ・増減：なっちゃん＝書いてあるステータス、ほかのメンバー＝合計を好感度に。ドキドキはなっちゃん成功+5・失敗0、ほかのメンバー-5 */
-  const TALK_FILES = ["common", "natsu", "limited", "item", "chain", "live", "halloween"].map((name) => `tokuten_talks_${name}`);
+  const TALK_FILES = ["common", "natsu", "limited", "item", "chain", "live", "halloween", "christmas"].map((name) => `tokuten_talks_${name}`);
   const TALK_TOPICS = 3; // 話題の数（プレゼントを渡すは別）
   const TALK_DOKI = { natsuOk: 5, natsuNg: 0, other: -5 };
   // なっちゃんの成功で、話題によってはドキドキを多めに（シンデレラピース+10・続きものの③+20。2026-12-10）
@@ -4015,11 +4067,17 @@
       if (talk.notHalloween && isHalloweenWeek()) {
         return false;
       }
+      // その日に一度選んだ話題は、その日はもう出さない（どのメンバーのチェキでも。2026-12-16）
+      if (talks.today.includes(talk.id)) {
+        return false;
+      }
       switch (talk.type) {
         case "common":
           return true;
         case "halloween":
           return isHalloweenWeek(); // ハロウィンウィークだけ・全メンバー・何度でも（2026-12-09）
+        case "christmas":
+          return !natsu && dateLabel(state.turn) === CHRISTMAS_LIVE_TURN; // 12月4週平日だけ・なっちゃん以外・何度でも（なっちゃんはクリスマスライブがあるので。2026-12-16）
         case "natsu":
           return natsu;
         case "limited":
@@ -4041,9 +4099,10 @@
     const item = itemTalkFor(vars.pick);
     let pool = shuffled(talkCandidates({ vars }));
     // ハロウィンウィークは、話題のうち1つを必ずハロウィンの話題にする（2026-12-09）
-    const halloween = pool.find((talk) => talk.type === "halloween");
-    if (halloween) {
-      pool = [halloween].concat(pool.filter((talk) => talk !== halloween));
+    // クリスマス（12月4週平日・なっちゃん以外）も同じく1つは必ずクリスマスの話題にする（2026-12-16）
+    const seasonal = pool.find((talk) => talk.type === "halloween" || talk.type === "christmas");
+    if (seasonal) {
+      pool = [seasonal].concat(pool.filter((talk) => talk !== seasonal));
     }
     let topics = shuffled((item ? [item] : []).concat(pool).slice(0, TALK_TOPICS));
     // 場面テスト（debug.html）で会話を1つ選んだときは、その話題だけを出す（ふつうに遊ぶときは testTalk がない）
@@ -4085,7 +4144,7 @@
     const title = talk.label ?? chainFirst?.label;
     if (title) {
       // 色：なっちゃん専用（natsu・続きもの・ライブの調子）＝オレンジ／共通＝ネイビー／ハロウィン＝紫／条件付き＝ローズ／ピース＝ラベンダー
-      const color = { common: "talk-common", halloween: "talk-halloween", limited: "talk-limited", item: "talk-piece", chain: "talk-chain" }[talk.type] ?? "talk";
+      const color = { common: "talk-common", halloween: "talk-halloween", christmas: "talk-christmas", limited: "talk-limited", item: "talk-piece", chain: "talk-chain" }[talk.type] ?? "talk";
       setEventTitle(fillText(title, context.vars), color);
     }
     const endTitle = () => {
@@ -4137,8 +4196,8 @@
     if ((talk.type === "limited" || talk.type === "item") && !talks.done.includes(talk.id)) {
       talks.done.push(talk.id);
     }
-    if (["chain", "liveGood", "liveBad"].includes(talk.type) && !talks.today.includes(talk.id)) {
-      talks.today.push(talk.id);
+    if (!talks.today.includes(talk.id)) {
+      talks.today.push(talk.id); // その日に話した話題（同じ日は選択肢に出さない。2026-12-16）
     }
     if (talk.type === "chain") {
       const hasNext = allTalks().some((entry) => entry.type === "chain" && entry.chain === talk.chain && entry.stage === talk.stage + 1);
@@ -4158,7 +4217,8 @@
     const okDoki = talk.type === "item" ? TALK_DOKI_ITEM
       : talk.type === "chain" && talk.stage === 3 ? TALK_DOKI_CHAIN_LAST
       : TALK_DOKI.natsuOk;
-    const doki = natsu ? (reply.ok ? okDoki : TALK_DOKI.natsuNg) : TALK_DOKI.other;
+    // ドキドキは今の最推しのチェキなら上がる（成功）、ほかのメンバーなら下がる（2026-12-16。旧：なっちゃんだけ）
+    const doki = chekiDoki(vars.pick, reply.ok ? okDoki : TALK_DOKI.natsuNg);
     if (doki) {
       list.push(["doki", doki]);
     }
@@ -4176,7 +4236,7 @@
     // ライバルオタクが呼ぶ最推しの名前（名字＋さん。瑚苓・六六は名前のまま＋さん。2026-12-08）
     oshiSan: () => `${MEMBER_BY_KEY[state.oshi]?.family ?? state.oshi ?? ""}さん`,
     // 次のターンが暴走中になるか（台湾どうする？の「今回は行かない」を押せなくする）
-    rampageNextTurn: () => (state.rampage ?? 0) > 1 || (Boolean(state.rampageNext) && state.oshi === "なっちゃん"),
+    rampageNextTurn: () => (state.rampage ?? 0) > 1 || (Boolean(state.rampageNext) && Boolean(state.oshi)),
     // その日の特典会の回数（全員の合計）。1日4回まで（2026-12-11 5回から変更）
     todayTotal: () => Object.values(state.today ?? {}).reduce((sum, count) => sum + count, 0),
     // ハロウィンウィークか（ライブ中の衣装の感想。2026-12-09）
@@ -4187,7 +4247,9 @@
     chainTalk: (vars) => chainTalkFor(vars.pick)?.id ?? null,
     // このチェキで最推しがなっちゃんに変わるか（特典会の最後の「てか、〇〇推しだよね？あれ、違う？わたし？」。2026-12-08）
     oshiToNatsu: (vars) => vars.pick === "なっちゃん" && Boolean(state.oshi) && state.oshi !== "なっちゃん"
-      && (state.tokuten.なっちゃん ?? 0) + 1 > (state.tokuten[state.oshi] ?? 0),
+      && (state.tokuten.なっちゃん ?? 0) + 1 >= (state.tokuten[state.oshi] ?? 0),
+    // 特典会の「今日のライブについて」のドキドキ（最推しなら+5、ほかのメンバーは-5。2026-12-16）
+    pickDoki: (vars) => chekiDoki(vars.pick, 5),
     // 特典会でプレゼントを渡す
     hasPresent: () => state.items.some((item) => item.count > 0),
     giftOptions: () => state.items.filter((item) => item.count > 0).map((item) => ({
@@ -4202,10 +4264,11 @@
       const present = PRESENT_BY_NAME[vars.gift];
       const dedicated = present?.for === vars.pick;
       // ドキドキは会話のときと同じ（なっちゃん+5、ほかのメンバー-5）
+      const doki = chekiDoki(vars.pick, 5); // 最推しに渡すと+5、ほかのメンバーは-5（2026-12-16）
       if (vars.pick === "なっちゃん") {
-        return dedicated ? { [`natsu.${present.stat}`]: PRESENT_NATSU_GAIN, doki: 5 } : { "natsu.好感度": PRESENT_LIKE.normal, doki: 5 };
+        return dedicated ? { [`natsu.${present.stat}`]: PRESENT_NATSU_GAIN, doki } : { "natsu.好感度": PRESENT_LIKE.normal, doki };
       }
-      return { [`likes.${vars.pick}`]: dedicated ? PRESENT_LIKE.dedicated : PRESENT_LIKE.normal, doki: -5 };
+      return { [`likes.${vars.pick}`]: dedicated ? PRESENT_LIKE.dedicated : PRESENT_LIKE.normal, doki };
     },
     // 誕生日当日の私服特典会で、買ったプレゼント（vars.item）をなっちゃんに渡す（重複の判定はしない）
     birthdayGiftGain: (vars) => COMPUTED.giftGain({ gift: vars.item, pick: "なっちゃん" }),
@@ -4335,7 +4398,7 @@
   }
 
   // 話題のボタンのグラデーション（話題名のタグ TALK と同じ色。共通の話題はネイビーのまま。2026-12-11）
-  const TALK_TINTS = { natsu: "#ff7a2e", chain: "#ff7f66", liveGood: "#ff7a2e", liveBad: "#ff7a2e", halloween: "#7f4fc0", limited: "#d07a8e" };
+  const TALK_TINTS = { natsu: "#ff7a2e", chain: "#ff7f66", liveGood: "#ff7a2e", liveBad: "#ff7a2e", halloween: "#7f4fc0", christmas: "#1f6b3d", limited: "#d07a8e" };
   const TALK_GOLD = "#e0b13a"; // シンデレラピースの話題のボタンのグラデーション（2026-12-10）
 
   // ネイビーの選択肢（特典会の会話・この後どうするか など）。承認済みモック S12 の見た目
@@ -5155,6 +5218,7 @@
     setText("selFull", member.full);
     setText("selNick", `あだ名：${member.key}`);
     setText("selColor", `メンバーカラー：${member.color}`);
+    setText("selTokuten", `特典会：${state.tokuten[key] ?? 0}回`); // 特典会に行った回数（最推しの判定に使う回数。2026-12-16 承認 B案）
 
     const avatar = $("[data-member-avatar]", panel);
     avatar.style.boxShadow = `inset 0 0 0 3px rgb(${member.rgb})`;

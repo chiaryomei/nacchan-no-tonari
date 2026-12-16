@@ -3263,6 +3263,19 @@ img {
   color: #7f4fc0;
 }
 
+/* クリスマスの話題：もみの木グリーン（TODAY のクリスマスの札と同じ。2026-12-16） */
+.event-title.event-title--talk-christmas {
+  background: var(--btn-sheen), linear-gradient(180deg, #4f9e6a, #1f6b3d);
+  box-shadow: 0 3px 8px rgba(10, 50, 25, 0.3);
+  text-shadow:
+    1.5px 0 0 #0d3b20, -1.5px 0 0 #0d3b20, 0 1.5px 0 #0d3b20, 0 -1.5px 0 #0d3b20,
+    1px 1px 0 #0d3b20, -1px 1px 0 #0d3b20, 1px -1px 0 #0d3b20, -1px -1px 0 #0d3b20;
+}
+
+.event-title.event-title--talk-christmas::before {
+  color: #1f6b3d;
+}
+
 /* プレゼントの画像（assets/images/presents。2026-12-10） */
 .item-image {
   overflow: hidden;

@@ -183,6 +183,7 @@ script.js の FIXED_EVENTS に「ターンの表示名: シナリオ名」で書
 | tokuten_talks_chain.json | `chain` | チェキの相手がなっちゃん（`stage` 1 の `when`）。`stage` 1 は抽選。1 を最後まで話すと、同じ日・同じメンバーの次のチェキで `stage` 2、その次で 3 が、話題を選ばずに始まる。日が変わると途中でもリセット |
 | tokuten_talks_live.json | `liveGood`・`liveBad` | チェキの相手がなっちゃんで、その日のライブが成功（liveGood）／失敗（liveBad）。1日1回 |
 | tokuten_talks_halloween.json | `halloween` | ハロウィンウィーク（10月5週）だけ・全メンバー・何度でも。話題3つのうち1つは必ずこれ（2026-12-09） |
+| tokuten_talks_christmas.json | `christmas` | 12月4週平日だけ・なっちゃん以外のメンバー・何度でも。話題3つのうち1つは必ずこれ（2026-12-16） |
 
 話題は3つ（同じものは並べない）＋「プレゼントを渡す」。候補が3つに足りないときは、あるだけ出す。
 
