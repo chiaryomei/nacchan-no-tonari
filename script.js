@@ -5189,19 +5189,23 @@
       // 衣装に替わったら金色の光だけ消す（きらきらは午前0時まで残す）
       glow.classList.remove("is-glow");
     } else if (mode === "midnight") {
-      // 午前0時：魔法時計（11時59分 → 0.5秒後に0時）を出し、光ときらきらをゆっくり消す
-      clock.classList.remove("is-midnight");
-      clock.classList.add("is-on");
+      // 午前0時：魔法時計（11時59分 → 0時）を0.5秒でフェードインして出し、光ときらきらをゆっくり消す（2026-12-16）
+      clock.classList.remove("is-midnight", "is-shown");
+      clock.classList.add("is-on", "is-fade");
+      void clock.offsetWidth; // 透明の状態をいったん描いてから、フェードインを始める
+      clock.classList.add("is-shown");
       glow.classList.add("is-midnight");
       fx.classList.add("is-midnight");
-      await pause(500);
+      await pause(900);
       clock.classList.add("is-midnight");
       await pause(1000);
     } else if (mode === "clock-off") {
-      // 鐘のあと、魔法時計だけ消す（光ときらきらはそのまま。2026-12-05）
-      clock.classList.remove("is-on", "is-midnight");
+      // 鐘のあと、魔法時計だけ0.6秒でフェードアウトして消す（光ときらきらはそのまま。2026-12-05。フェードは 2026-12-16）
+      clock.classList.remove("is-shown");
+      await pause(600);
+      clock.classList.remove("is-on", "is-midnight", "is-fade");
     } else if (mode === "end") {
-      clock.classList.remove("is-on", "is-midnight");
+      clock.classList.remove("is-on", "is-midnight", "is-fade", "is-shown");
       clearCinderellaFx();
     }
   }

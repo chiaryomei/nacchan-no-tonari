@@ -1270,6 +1270,17 @@ img {
   background-position: -189px -566px;
 }
 
+/* シンデレラモードの0時の時計だけ、フェードイン（0.5秒）・フェードアウト（0.6秒）（2026-12-16。script.js の playCinderellaFx） */
+.scene-clock.is-fade {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.scene-clock.is-fade.is-shown {
+  opacity: 1;
+  transition: opacity 0.5s ease;
+}
+
 /* シンデレラモードの光の演出（2026-12-04 承認。mock/cinderella_mode.html）
    is-pieces：5つのピースが頭の上に弧を描いて現れ光る → is-gather：胸のあたりへ吸い込まれる
    → is-glow：なっちゃんを包む金色の光・まわりにきらきら → is-midnight：光ときらきらがゆっくり消える */
