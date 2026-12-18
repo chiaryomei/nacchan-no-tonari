@@ -3523,3 +3523,88 @@ img {
 .scene-char.is-far {
   filter: brightness(0.5);
 }
+
+/* ========================================
+   ログ・スキップ・オートの丸ボタン（2026-12-19）
+   右から ログ・スキップ・オート。名前が10文字でも名前プレートに重ならないように、ログも丸にした
+   ======================================== */
+.line-log.is-round,
+.prologue-log.is-round {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  justify-content: center;
+}
+
+.line-log.is-round { top: -16px; }
+.prologue-log.is-round { top: 20px; }
+
+.line-log.is-round span,
+.prologue-log.is-round span {
+  display: none;
+}
+
+.line-skip,
+.prologue-skip {
+  right: 52px;
+}
+
+.line-auto {
+  right: 88px;
+  top: -16px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  justify-content: center;
+}
+
+.prologue-auto {
+  position: absolute;
+  right: 88px;
+  top: 20px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  z-index: 45;
+}
+
+/* オートがオンのときは白い縁と金色に光る */
+.line-auto.is-on,
+.prologue-auto.is-on {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 14px 4px rgba(255, 236, 150, 0.95) !important;
+  filter: brightness(1.15);
+}
+
+/* オプションの切り替え（スキップ・オートの速さ） */
+
+.option-seg {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.option-seg-button {
+  flex: 1 1 0;
+  height: 38px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  justify-content: center;
+}
+
+.option-seg-button.is-off {
+  opacity: 0.55;
+  filter: grayscale(0.4);
+}
+
+.option-note {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #5a5190;
+}

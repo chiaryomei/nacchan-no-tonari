@@ -1330,6 +1330,10 @@
 
   // タップ：表示中なら全文を出す。全文が出ていれば次へ
   function tapLine() {
+    if (autoOn) {
+      setAuto(false); // オート中に画面をタップしたら、オートを切る（そのタップでは進まない。2026-12-19）
+      return;
+    }
     if (line.skipWait) {
       line.skipWait();
       return;
@@ -1362,6 +1366,7 @@
 
   // 表示中のセリフを打ち切る（タイトルへ戻る・ロードしたとき）
   function resetLine() {
+    setAuto(false);
     clearInterval(line.timer);
     line.current = null;
     line.resolve = null;
@@ -1984,7 +1989,8 @@
   // 固定イベントの再生中で、選択肢が出ておらず、スキップ中でなければ押せる
   function updateSkipButton() {
     const choiceOpen = !$("[data-choice-window]").hidden || !$("[data-name-popup]").hidden || !$("[data-prince-popup]").hidden;
-    const disabled = !inStory || !FIXED_EVENT_IDS.has(currentScenarioId) || choiceOpen || isSkipping() || showingSkippedLine;
+    // 2026-12-19 から固定イベント以外のシナリオ（バイト・ライブ・特典会など）もスキップできる
+    const disabled = !inStory || !currentScenarioId || choiceOpen || isSkipping() || showingSkippedLine;
     $$("[data-skip-button]").forEach((button) => {
       button.disabled = disabled;
     });
@@ -2017,15 +2023,100 @@
     }
   }
 
+  /* ---------- 既読（2026-12-19） ----------
+     読んだセリフ（シナリオの名前・話す人・{name} などを置き換える前の文）を、セーブとは別にこの端末に残す。
+     既読スキップは、まだ読んでいないセリフで止まる */
+  const READ_KEY = "nacchan-tonari-read";
+  const readLines = new Set(Array.isArray(readJson(READ_KEY)) ? readJson(READ_KEY) : []);
+  let readSaveTimer = null;
+
+  function lineKeyOf(id, step) {
+    const text = `${id}|${typeof step.who === "string" ? step.who : ""}|${step.text}`;
+    let hash = 2166136261; // FNV-1a（短い文字列にして保存する量を減らす）
+    for (let index = 0; index < text.length; index += 1) {
+      hash ^= text.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(36) + text.length.toString(36);
+  }
+
+  function markRead(key) {
+    if (readLines.has(key)) {
+      return;
+    }
+    readLines.add(key);
+    clearTimeout(readSaveTimer);
+    readSaveTimer = setTimeout(() => writeJson(READ_KEY, [...readLines]), 800);
+  }
+
+  async function stopSkipAtUnread(context) {
+    const transition = skippedTransition;
+    setSkipView(false);
+    skipToken = 0;
+    skippedTransition = false;
+    skippedLine = null;
+    clearStack();
+    updateSkipButton();
+    if (transition) {
+      await playTransition(context, typeof transition === "string" ? transition : undefined); // 飛ばした場面転換を1回だけ
+    }
+    showToast("ここから未読です");
+  }
+
+  /* ---------- オート（2026-12-19） ----------
+     セリフを出し切ったら、文字数に合わせて少し待って次へ。選択肢・名前入力・演出の間は止まる。画面をタップすると切れる */
+  const AUTO_SPEEDS = { slow: { base: 1000, perChar: 70 }, normal: { base: 500, perChar: 45 }, fast: { base: 0, perChar: 25 } }; // base＝はじめの待ち時間（2026-12-19 ユーザー指定）
+  let autoOn = false;
+  let autoLine = null;
+  let autoSince = 0;
+
+  function setAuto(on) {
+    autoOn = on;
+    autoLine = null;
+    document.querySelectorAll("[data-auto-button]").forEach((button) => button.classList.toggle("is-on", on));
+  }
+
+  function autoReady() {
+    const popupOpen = !$("[data-choice-window]").hidden || !$("[data-name-popup]").hidden || !$("[data-prince-popup]").hidden
+      || !$("[data-skip-popup]").hidden || $(".screen--main").classList.contains("is-menu-open");
+    return Boolean(line.current && line.resolve) && line.shown >= line.total && !line.skipWait && !isSkipping()
+      && !(line.lockUntil && performance.now() < line.lockUntil) && !popupOpen && !isTransitioning;
+  }
+
+  setInterval(() => {
+    if (!autoOn || !autoReady()) {
+      autoLine = null;
+      return;
+    }
+    if (autoLine !== line.current) {
+      autoLine = line.current;
+      autoSince = performance.now();
+      return;
+    }
+    const speed = AUTO_SPEEDS[settings.autoSpeed] ?? AUTO_SPEEDS.normal;
+    if (performance.now() - autoSince >= speed.base + speed.perChar * line.total) {
+      autoLine = null;
+      const resolve = line.resolve;
+      line.resolve = null;
+      line.current = null;
+      resolve?.();
+    }
+  }, 120);
+
   // 「スキップする」：残りのセリフを飛ばす（増減メッセージは出す・選択肢で止まる・最後に場面転換）
   function openSkipPopup(on) {
+    if (on) {
+      $("[data-skip-text]").innerHTML = settings.skipMode === "all"
+        ? "<p>スキップしますか？</p><p>選択肢で止まります。</p><p>ステータスの増減は反映されます。</p>"
+        : "<p>既読のセリフをスキップしますか？</p><p>まだ読んでいないセリフ・選択肢で止まります。</p><p>ステータスの増減は反映されます。</p>";
+    }
     $("[data-skip-popup]").hidden = !on;
     toggle(".dim--skip", on);
   }
 
   function startSkip() {
     openSkipPopup(false);
-    if (!inStory || !FIXED_EVENT_IDS.has(currentScenarioId) || showingSkippedLine) {
+    if (!inStory || !currentScenarioId || showingSkippedLine) {
       return;
     }
     skipToken = runToken;
@@ -2732,6 +2823,16 @@
       }
       await playTransition(context, step.transitionBg);
       return context.token !== runToken ? { stop: true } : null;
+    }
+    const readKey = "text" in step && !step.status ? lineKeyOf(context.scenario.id, step) : null;
+    if (readKey && isSkipping() && settings.skipMode !== "all" && !readLines.has(readKey)) {
+      await stopSkipAtUnread(context); // 既読スキップ：まだ読んでいないセリフで止まる（2026-12-19）
+      if (context.token !== runToken) {
+        return { stop: true };
+      }
+    }
+    if (readKey) {
+      markRead(readKey);
     }
     if (isSkipping() && (("text" in step && !step.status) || "shutter" in step || "se" in step || ("wait" in step && !step.transition))) {
       // スキップ中はセリフ・効果音・待ち時間を飛ばす（増減メッセージは flushChanges で出る）
@@ -5456,7 +5557,8 @@
      オプション（BGM・SE音量）
      ======================================== */
 
-  const settings = { bgm: 70, se: 80, ...readJson(SETTINGS_KEY) };
+  // skipMode：read＝既読だけ・all＝すべて／autoSpeed：slow・normal・fast（2026-12-19）
+  const settings = { bgm: 70, se: 80, skipMode: "read", autoSpeed: "normal", ...readJson(SETTINGS_KEY) };
 
   function renderSettings() {
     $$("[data-setting]").forEach((input) => {
@@ -5464,6 +5566,18 @@
     });
     setText("bgm", String(settings.bgm));
     setText("se", String(settings.se));
+    $$('[data-action="set-option"]').forEach((button) => {
+      const on = settings[button.dataset.key] === button.dataset.value;
+      button.classList.toggle("btn3d--navy", on);
+      button.classList.toggle("btn3d--lavender", !on);
+      button.classList.toggle("is-off", !on);
+    });
+  }
+
+  function setOption(button) {
+    settings[button.dataset.key] = button.dataset.value;
+    writeJson(SETTINGS_KEY, settings);
+    renderSettings();
   }
 
   function openOption() {
@@ -5585,6 +5699,8 @@
     "do-save": () => doSave(),
     "do-load": () => doLoad(),
     "open-skip": () => openSkipPopup(true),
+    "toggle-auto": () => setAuto(!autoOn),
+    "set-option": (button) => setOption(button),
     "close-skip": () => openSkipPopup(false),
     "do-skip": () => startSkip(),
     "do-title": () => {

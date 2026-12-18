@@ -29,11 +29,11 @@
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=20261210">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png?v=20261210">
   <link rel="preload" href="./assets/fonts/LightNovelPOPv2.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=20261219a">
+  <link rel="stylesheet" href="./style.css?v=20261219b">
   <!-- 豪華なボタン・ウィンドウ（元の見た目に戻すときは、次の1行を消す） -->
   <link rel="stylesheet" href="./ui-rich.css?v=20261213c">
   <script src="./assets/vendor/budoux-ja-model.js" defer></script>
-  <script src="./script.js?v=20261219e" defer></script>
+  <script src="./script.js?v=20261219g" defer></script>
 </head>
 <body>
   <!-- 画面の比率が合わずに余った部分（左右・上下）に、今の背景をぼかして広げる -->
@@ -118,10 +118,13 @@
       <div class="prologue-tap" data-action="line-next"></div>
       <div class="prologue-text" aria-live="polite" data-prologue-text></div>
       <svg class="prologue-next" data-prologue-next width="14" height="12" viewBox="0 0 14 12" fill="#ffffff" role="img" aria-label="タップで次へ" hidden><path d="M1 1h12L7 11z"/></svg>
+      <button class="btn3d btn3d--navy prologue-auto" type="button" data-auto-button data-action="toggle-auto" aria-label="オート">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>
+      </button>
       <button class="btn3d btn3d--navy prologue-skip" type="button" data-skip-button data-action="open-skip" aria-label="スキップ" disabled>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg>
       </button>
-      <button class="btn3d btn3d--navy prologue-log" type="button" data-log-button data-action="none" aria-label="ログ（押している間だけ表示）">
+      <button class="btn3d btn3d--navy prologue-log is-round" type="button" data-log-button data-action="none" aria-label="ログ（押している間だけ表示）">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>ログ</span>
       </button>
     </section>
@@ -235,10 +238,14 @@
         <div class="win line-window" data-panel="line" data-action="line-next" hidden>
           <div class="line-plate" data-line-plate hidden></div>
           <div class="line-body" data-line-body></div>
-          <button class="btn3d line-log" type="button" data-log-button data-action="none" aria-label="ログ（押している間だけ表示）">
+          <button class="btn3d line-log is-round" type="button" data-log-button data-action="none" aria-label="ログ（押している間だけ表示）">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>ログ</span>
           </button>
-          <!-- 固定イベントのスキップ（固定イベント中だけ押せる。色はログボタンと同じ） -->
+          <!-- オート（2026-12-19。スキップの左・同じ丸。オンのときは光る） -->
+          <button class="btn3d line-log line-auto" type="button" data-auto-button data-action="toggle-auto" aria-label="オート">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>
+          </button>
+          <!-- スキップ（シナリオの再生中に押せる。2026-12-19 固定イベント以外も。色はログボタンと同じ） -->
           <button class="btn3d line-log line-skip" type="button" data-skip-button data-action="open-skip" aria-label="イベントをスキップ" disabled>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg>
           </button>
@@ -251,11 +258,14 @@
             <span class="win-head-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>
             <span class="win-head-title">何をする？</span>
           </div>
-          <!-- スキップ（ログボタンのある画面にはすべて置く。ここは固定イベントではないのでいつも押せない） -->
+          <button class="btn3d line-log action-log line-auto" type="button" data-auto-button data-action="toggle-auto" aria-label="オート">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>
+          </button>
+          <!-- スキップ（ログボタンのある画面にはすべて置く。ここはシナリオではないのでいつも押せない） -->
           <button class="btn3d line-log action-log line-skip" type="button" data-skip-button data-action="open-skip" aria-label="スキップ" disabled>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg>
           </button>
-          <button class="btn3d line-log action-log" type="button" data-log-button data-action="none" aria-label="ログ（押している間だけ表示）">
+          <button class="btn3d line-log action-log is-round" type="button" data-log-button data-action="none" aria-label="ログ（押している間だけ表示）">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>ログ</span>
           </button>
           <nav class="action-buttons" aria-label="行動">
@@ -476,7 +486,7 @@
     <div class="dim dim--skip" data-action="close-skip" aria-hidden="true"></div>
     <div class="popup skip-popup" role="dialog" aria-label="スキップ" data-skip-popup hidden>
       <p class="popup-title">スキップ</p>
-      <div class="popup-text"><p>イベントをスキップしますか？</p><p>ステータスの増減は反映されます。</p></div>
+      <div class="popup-text" data-skip-text></div>
       <div class="popup-buttons">
         <button class="btn3d btn3d--navy popup-button" type="button" data-action="do-skip">スキップする</button>
         <button class="btn3d btn3d--lavender popup-button" type="button" data-action="close-skip">キャンセル</button>
@@ -498,6 +508,23 @@
       <div class="option-box">
         <div class="option-head"><label for="vol-se">SE音量</label><span data-bind="se"></span></div>
         <input id="vol-se" class="option-range" type="range" min="0" max="100" step="1" data-setting="se">
+      </div>
+      <!-- スキップ・オートの速さ（2026-12-19） -->
+      <div class="option-box">
+        <div class="option-head"><label>スキップ</label></div>
+        <div class="option-seg">
+          <button class="btn3d option-seg-button" type="button" data-action="set-option" data-key="skipMode" data-value="read">既読だけ</button>
+          <button class="btn3d option-seg-button" type="button" data-action="set-option" data-key="skipMode" data-value="all">すべて</button>
+        </div>
+        <p class="option-note">「すべて」にすると、まだ読んでいないセリフも飛ばします。</p>
+      </div>
+      <div class="option-box">
+        <div class="option-head"><label>オートの速さ</label></div>
+        <div class="option-seg">
+          <button class="btn3d option-seg-button" type="button" data-action="set-option" data-key="autoSpeed" data-value="slow">ゆっくり</button>
+          <button class="btn3d option-seg-button" type="button" data-action="set-option" data-key="autoSpeed" data-value="normal">ふつう</button>
+          <button class="btn3d option-seg-button" type="button" data-action="set-option" data-key="autoSpeed" data-value="fast">はやい</button>
+        </div>
       </div>
     </div>
 
