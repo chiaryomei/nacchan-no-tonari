@@ -39,13 +39,13 @@
   // メンバー（ステータス画面の並び順。なっちゃんは左上）
   // rgb＝テーマカラー、deep＝文字の縁取りなどに使う濃い色
   const MEMBERS = [
-    { key: "なっちゃん", full: "島田菜津美", family: "島田", rgb: "255, 171, 92", deep: "#c03a12", color: "オレンジ" },
+    { key: "なっちゃん", full: "島田菜津美", family: "島田", self: "わたし", rgb: "255, 171, 92", deep: "#c03a12", color: "オレンジ" },
     { key: "りおな", full: "笹木里緒菜", family: "笹木", rgb: "108, 196, 138", deep: "#196235", color: "緑" },
     { key: "さおち", full: "濱越さおり", family: "濱越", rgb: "127, 178, 242", deep: "#1f4f9e", color: "青" },
-    { key: "ありたん", full: "深江有恵", family: "深江", rgb: "248, 198, 216", deep: "#a33a66", color: "ミルキーピンク" },
+    { key: "ありたん", full: "深江有恵", family: "深江", self: "うち", rgb: "248, 198, 216", deep: "#a33a66", color: "ミルキーピンク" },
     { key: "えむる", full: "吉田笑夢", family: "吉田", rgb: "183, 155, 230", deep: "#5a3796", color: "紫" },
-    { key: "あやな", full: "猪狩彩奈", family: "猪狩", rgb: "242, 125, 125", deep: "#982020", color: "赤" },
-    { key: "これい", full: "瑚苓", family: "瑚苓", rgb: "214, 216, 224", deep: "#3a3a4a", color: "白" },
+    { key: "あやな", full: "猪狩彩奈", family: "猪狩", natsuCall: "なつみさん", rgb: "242, 125, 125", deep: "#982020", color: "赤" },
+    { key: "これい", full: "瑚苓", family: "瑚苓", self: "うち", rgb: "214, 216, 224", deep: "#3a3a4a", color: "白" },
     { key: "ろくちゃん", full: "六六", family: "六六", rgb: "255, 126, 192", deep: "#a50d60", color: "ビビッドピンク" },
   ];
   const MEMBER_BY_KEY = Object.fromEntries(MEMBERS.map((member) => [member.key, member]));
@@ -1983,7 +1983,7 @@
 
   // 固定イベントの再生中で、選択肢が出ておらず、スキップ中でなければ押せる
   function updateSkipButton() {
-    const choiceOpen = !$("[data-choice-window]").hidden || !$("[data-name-popup]").hidden;
+    const choiceOpen = !$("[data-choice-window]").hidden || !$("[data-name-popup]").hidden || !$("[data-prince-popup]").hidden;
     const disabled = !inStory || !FIXED_EVENT_IDS.has(currentScenarioId) || choiceOpen || isSkipping() || showingSkippedLine;
     $$("[data-skip-button]").forEach((button) => {
       button.disabled = disabled;
@@ -2302,6 +2302,10 @@
     if (result?.go === "ending") {
       // 結末（エピローグ）の最後：どのエンドかの表示 → タップでタイトルへ。画面をゆっくり消してから出す（BGM は流したまま）
       playEnding();
+      return;
+    }
+    if (result?.go === "prince") {
+      startPrince();
       return;
     }
     if (result?.go === "endroll") {
@@ -2905,6 +2909,10 @@
     }
     if ("input" in step) {
       await askName(step);
+      // 王子様モード：初めての特典会で「ちありょうめい」と入れて「はい」なら、TRUE END の条件をそろえてオフイベへ（2026-12-19）
+      if (state.playerName === PRINCE_NAME && context.scenario.id === "first_tokutenkai" && await askPrince()) {
+        return { go: "prince" };
+      }
       return null;
     }
     if ("choose" in step) {
@@ -3126,6 +3134,10 @@
         if (parts[0] === "doki" && actual > 0 && state.doki >= STAT_LIMITS.doki.max && !state.rampageNext) {
           // ドキドキMAX：次のターンから暴走
           state.rampageNext = true;
+          // 溺沼中の曲（ぎみぎみらぶ）を先に準備しておき、次のターンの頭で遅れずに流す（2026-12-18）
+          if (bgm.context && !isReplaying()) {
+            loadBgm("rampage").catch(() => {});
+          }
           playSe(SE.dokiMax);
           await say({ who: null, text: `{!${state.oshi}のことで頭がいっぱいになった！}`, status: !entry.thought });
           // 暴走モードになるときに体力を回復する（2026-12-09）
@@ -3999,7 +4011,7 @@
   const PIECE_STAT_MIN = 60; // シンデレラピースの話題が出るステータス
   const PIECE_ORDER = ["好感度", "自信", "モチベーション", "知名度", "パフォーマンス"]; // 2つ以上そろったときに先に出す順
 
-  // セーブされる会話の記録（done＝話し終えた1回きりの会話、today＝その日に話した続きもの・ライブの調子の会話、
+  // セーブされる会話の記録（done＝話し終えた話題（もう出さない）、today＝その日に話した続きもの・ライブの調子の会話、
   // chain＝その日の続きもの（{ chain, member, stage }）、mood＝その日のライブ（good＝成功／bad＝失敗））
   function talkState() {
     state.talks ??= {};
@@ -4067,44 +4079,60 @@
       if (talk.notHalloween && isHalloweenWeek()) {
         return false;
       }
-      // その日に一度選んだ話題は、その日はもう出さない（どのメンバーのチェキでも。2026-12-16）
-      if (talks.today.includes(talk.id)) {
+      // 一度話した話題は、もう出さない（どのメンバーのチェキでも。2026-12-18。旧：その日だけ出さない）
+      if (talks.done.includes(talk.id) || talks.today.includes(talk.id)) {
         return false;
       }
       switch (talk.type) {
         case "common":
           return true;
         case "halloween":
-          return isHalloweenWeek(); // ハロウィンウィークだけ・全メンバー・何度でも（2026-12-09）
+          return isHalloweenWeek(); // ハロウィンウィークだけ・全メンバー（2026-12-09）
         case "christmas":
-          return !natsu && dateLabel(state.turn) === CHRISTMAS_LIVE_TURN; // 12月4週平日だけ・なっちゃん以外・何度でも（なっちゃんはクリスマスライブがあるので。2026-12-16）
+          return !natsu && dateLabel(state.turn) === CHRISTMAS_LIVE_TURN; // 12月4週平日だけ・なっちゃん以外（なっちゃんはクリスマスライブがあるので。2026-12-16）
         case "natsu":
           return natsu;
         case "limited":
-          return !talks.done.includes(talk.id);
+          return true;
         case "chain":
           // ③まで見られないときは①を出さない（2026-12-11）
-          return talk.stage === 1 && canFinishChain() && !talks.today.includes(talk.id) && talks.chain?.chain !== talk.chain;
+          return talk.stage === 1 && canFinishChain() && talks.chain?.chain !== talk.chain;
         case "liveGood":
-          return natsu && talks.mood === "good" && !talks.today.includes(talk.id);
+          return natsu && talks.mood === "good";
         case "liveBad":
-          return natsu && talks.mood === "bad" && !talks.today.includes(talk.id);
+          return natsu && talks.mood === "bad";
         default:
           return false;
       }
     });
   }
 
+  // 前に話した共通の話題（A）。まだ話していない話題だけでは3つに足りないときに戻す（その日に話したものは出さない。2026-12-18）
+  function talkRevived(context) {
+    const talks = talkState();
+    return allTalks().filter((talk) => talk.type === "common" && talks.done.includes(talk.id) && !talks.today.includes(talk.id)
+      && !(talk.when && !evalCondition(talk.when, context)) && !(talk.notHalloween && isHalloweenWeek()));
+  }
+
+  // 話題の選び方（2026-12-18）：必ず入れる枠を D シンデレラピース → G ライブの調子 → 季節（ハロウィン・クリスマス）→ C 条件付き の順に
+  // 1つずつ（あるときだけ・3つまで）、残りの枠は E 続きもの・B なっちゃん専用・A 共通からランダム。足りなければ前に話した A を戻す
   function talkOptions(vars) {
+    const context = { vars };
+    const pool = shuffled(talkCandidates(context));
+    const picked = [];
     const item = itemTalkFor(vars.pick);
-    let pool = shuffled(talkCandidates({ vars }));
-    // ハロウィンウィークは、話題のうち1つを必ずハロウィンの話題にする（2026-12-09）
-    // クリスマス（12月4週平日・なっちゃん以外）も同じく1つは必ずクリスマスの話題にする（2026-12-16）
-    const seasonal = pool.find((talk) => talk.type === "halloween" || talk.type === "christmas");
-    if (seasonal) {
-      pool = [seasonal].concat(pool.filter((talk) => talk !== seasonal));
+    if (item) {
+      picked.push(item);
     }
-    let topics = shuffled((item ? [item] : []).concat(pool).slice(0, TALK_TOPICS));
+    for (const types of [["liveGood", "liveBad"], ["halloween", "christmas"], ["limited"]]) {
+      const talk = pool.find((entry) => types.includes(entry.type));
+      if (talk && picked.length < TALK_TOPICS) {
+        picked.push(talk);
+      }
+    }
+    const rest = pool.filter((talk) => ["chain", "natsu", "common"].includes(talk.type) && !picked.includes(talk));
+    const revived = shuffled(talkRevived(context));
+    let topics = shuffled(picked.concat(rest, revived).slice(0, TALK_TOPICS));
     // 場面テスト（debug.html）で会話を1つ選んだときは、その話題だけを出す（ふつうに遊ぶときは testTalk がない）
     const testTalk = vars.testTalk && allTalks().find((talk) => talk.id === vars.testTalk);
     if (testTalk) {
@@ -4118,7 +4146,7 @@
       value: talk.id,
       stat: natsu ? talk.stat : null,
       gold: talk.type === "item",
-      tint: TALK_TINTS[talk.type] ?? null,
+      tint: talk.common ? null : TALK_TINTS[talk.type] ?? null, // 共通の続きもの（"common": true）はネイビー（2026-12-19）
     }));
     if (options.length === 0) {
       options.push({ label: "今日のライブについて", value: "live" }); // 会話のファイルが読めないとき（tokutenkai.json の talkLive）
@@ -4144,7 +4172,7 @@
     const title = talk.label ?? chainFirst?.label;
     if (title) {
       // 色：なっちゃん専用（natsu・続きもの・ライブの調子）＝オレンジ／共通＝ネイビー／ハロウィン＝紫／条件付き＝ローズ／ピース＝ラベンダー
-      const color = { common: "talk-common", halloween: "talk-halloween", christmas: "talk-christmas", limited: "talk-limited", item: "talk-piece", chain: "talk-chain" }[talk.type] ?? "talk";
+      const color = { common: "talk-common", halloween: "talk-halloween", christmas: "talk-christmas", limited: "talk-limited", item: "talk-piece", chain: (talk.common || chainFirst?.common) ? "talk-common" : "talk-chain" }[talk.type] ?? "talk"; // 共通の続きもの（"common": true）はネイビー（2026-12-19）
       setEventTitle(fillText(title, context.vars), color);
     }
     const endTitle = () => {
@@ -4183,7 +4211,7 @@
       state.flags ??= {};
       state.flags.chainHint = true;
       playSe(SE.same);
-      await say({ who: null, text: "{~※続きものの話題は、同じ日になっちゃんのチェキを続けて買うと、続きを話せます。}" });
+      await say({ who: null, text: "{~※続きものの話題は、同じ日に同じメンバーのチェキを続けて買うと、続きを話せます。}" });
       if (context.token !== runToken) {
         return { stop: true };
       }
@@ -4193,8 +4221,8 @@
 
   function finishTalk(talk, pick) {
     const talks = talkState();
-    if ((talk.type === "limited" || talk.type === "item") && !talks.done.includes(talk.id)) {
-      talks.done.push(talk.id);
+    if (!talks.done.includes(talk.id)) {
+      talks.done.push(talk.id); // 話し終えた話題（もう選択肢に出さない。A だけは足りないときに戻る。2026-12-18）
     }
     if (!talks.today.includes(talk.id)) {
       talks.today.push(talk.id); // その日に話した話題（同じ日は選択肢に出さない。2026-12-16）
@@ -4234,6 +4262,11 @@
     songBgm: (vars) => liveSongBgm(vars.song, vars.natsu),
     endingKind: () => judgeEnding(), // 今のデータでのエンド名（武道館のあと、CINDERELLA END だけの帰り道など。2026-12-11）
     // ライバルオタクが呼ぶ最推しの名前（名字＋さん。瑚苓・六六は名前のまま＋さん。2026-12-08）
+    // メンバーの一人称・なっちゃんの呼び方（MEMBERS の self・natsuCall。書いていなければ「わたし」「なっちゃん」。2026-12-19）
+    // pickSelf＝チェキの相手（vars.pick）、oshiSelf・oshiNatsu＝最推し（vars.oshi、なければ state.oshi）
+    pickSelf: (vars) => MEMBER_BY_KEY[vars.pick]?.self ?? "わたし",
+    oshiSelf: (vars) => MEMBER_BY_KEY[vars.oshi ?? state.oshi]?.self ?? "わたし",
+    oshiNatsu: (vars) => MEMBER_BY_KEY[vars.oshi ?? state.oshi]?.natsuCall ?? "なっちゃん",
     oshiSan: () => `${MEMBER_BY_KEY[state.oshi]?.family ?? state.oshi ?? ""}さん`,
     // 次のターンが暴走中になるか（台湾どうする？の「今回は行かない」を押せなくする）
     rampageNextTurn: () => (state.rampage ?? 0) > 1 || (Boolean(state.rampageNext) && Boolean(state.oshi)),
@@ -4498,6 +4531,92 @@
     toggle(".dim--choice", false);
     updateSkipButton(); // 選択肢・名前入力が出ている間はスキップボタンを押せない
     resolve();
+  }
+
+  /* ---------- 王子様モード（2026-12-19） ----------
+     初めての特典会の名前入力で PRINCE_NAME を入れると「王子様になりますか？」（名前入力と同じ見た目のダイアログ）。
+     「はい」なら、ロード画面をはさんで、TRUE END の条件をそろえた最後のターン（12月4週週末）のオフイベの頭から始める */
+  const PRINCE_NAME = "ちありょうめい";
+  let princeResolve = null;
+
+  function askPrince() {
+    const replayed = replayChoice();
+    if (replayed) {
+      return Promise.resolve(recordChoice(replayed.value) === "yes");
+    }
+    return new Promise((resolve) => {
+      princeResolve = resolve;
+      $("[data-prince-popup]").hidden = false;
+      toggle(".dim--choice", true);
+      updateSkipButton();
+    });
+  }
+
+  function answerPrince(yes) {
+    if (!princeResolve) {
+      return;
+    }
+    const resolve = princeResolve;
+    princeResolve = null;
+    $("[data-prince-popup]").hidden = true;
+    toggle(".dim--choice", false);
+    updateSkipButton();
+    resolve(recordChoice(yes ? "yes" : "no") === "yes");
+  }
+
+  // TRUE END の条件（すいあれぱわー300以上・ピース5つ・初めての特典会でなっちゃん・最推しなっちゃん・好感度100・クラファン10万円以上）をそろえる
+  function applyPrinceState() {
+    const last = TURNS.length - 1;
+    Object.assign(state, {
+      turn: last,
+      homeSeen: last,
+      randomTurn: last,
+      money: 150000,
+      hp: 100,
+      doki: 0,
+      rampage: 0,
+      rampageNext: false,
+      oshi: "なっちゃん",
+      today: {},
+      crowdfunding: 600000,
+      cinderellaMode: null,
+      liveBoost: -1,
+    });
+    state.tokuten = { ...state.tokuten, なっちゃん: 30 };
+    Object.keys(state.natsu).forEach((key) => {
+      state.natsu[key] = 100;
+    });
+    state.cinderella = Object.fromEntries(Object.keys(CINDERELLA_DEFAULT).map((key) => [key, true]));
+    state.flags = { ...state.flags, firstNatsu: true, offevent: true, rival: true, rivalFriend: true, taiwan: "go",
+      dokiHint: true, pieceHint: true, chainHint: true, rampageHint: true };
+    // 固定イベントは全部見たことにする（生誕祭2026・台湾遠征の話もエピローグに出る）。オフイベは最後のターンの終わりに始まる
+    state.eventsSeen = [...FIXED_EVENT_IDS].filter((id) => id !== "event_offevent" && id !== "event_offevent_missed" && !id.startsWith("epilogue_"));
+    state.talks = { ...talkState(), today: [], chain: null, mood: null };
+  }
+
+  async function startPrince() {
+    inStory = false;
+    checkpoint = null;
+    let scenario = null;
+    try {
+      scenario = await loadScenario("event_offevent");
+    } catch (error) {
+      console.error(error);
+    }
+    await withLoading(scenario ? firstBgmOf(scenario) ?? "main" : "main", () => {
+      applyPrinceState();
+      setEventTitle(null);
+      setSceneMode(false);
+      renderMain();
+      // 暗い間にオフイベの最初の背景にしておく（初めての特典会の会場が一瞬見えないように）
+      const first = scenario ? firstBackgroundOf(scenario) : null;
+      if (first) {
+        applySceneBackground(first);
+        setSceneMode(true);
+      }
+      return null;
+    });
+    advanceTurn(); // 最後のターンの終わり → ターンの終わりの固定イベント（オフイベ）
   }
 
   /* ---------- BGM ---------- */
@@ -4831,6 +4950,8 @@
     setSceneMode(false);
     choiceResolve = null;
     nameRequest = null;
+    princeResolve = null;
+    $("[data-prince-popup]").hidden = true;
     $("[data-choice-window]").hidden = true;
     $("[data-choice-close]").hidden = true;
     setEventTitle(null);
@@ -5474,6 +5595,8 @@
     },
     "choice-pick": (button) => pickChoice(button),
     "name-ok": () => confirmName(),
+    "prince-yes": () => answerPrince(true),
+    "prince-no": () => answerPrince(false),
     "open-items": () => openItems(),
     "endroll-tap": () => tapEndroll(),
     "ending-tap": () => tapEnding(),
@@ -5812,8 +5935,14 @@
     await wait(ENDING_COVER.fadeSeconds * 1000);
     fadeElement.style.removeProperty("--fade-duration");
     isTransitioning = false;
+    // 場面転換ははさまない（2026-12-19）。卒業シナリオの最初の背景（カフェ）を読み込んでから、幕をゆっくり開ける
+    const scenario = await loadScenario("epilogue_graduation").catch(() => null);
+    const first = scenario ? firstBackgroundOf(scenario) : null;
+    if (first) {
+      await waitImage(first.src);
+    }
     playScenario("epilogue_graduation", { oshi: state.oshi });
-    await wait(300); // 次のシナリオの場面転換が出てから、幕を開ける
+    await wait(300); // 最初の背景が出てから、幕を開ける
     fadeElement.classList.toggle("is-covered", false);
     fadeElement.classList.toggle("is-blocking", false);
   }

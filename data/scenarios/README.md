@@ -151,6 +151,9 @@ script.js の FIXED_EVENTS に「ターンの表示名: シナリオ名」で書
 | `{cfLabel}` など | script.js の COMPUTED にある値（その場で計算） |
 | `{pick}` | 変数 `pick` のメンバー（あだ名） |
 | `{pickCall}` | 変数 `pick` のメンバーの呼び方（いまはあだ名のまま。変えるときは script.js の `CALL_NAMES`） |
+| `{pickSelf}` | 変数 `pick` のメンバーの一人称（ありたん・これい＝うち、ほか＝わたし。script.js の MEMBERS の `self`） |
+| `{oshiSelf}` | 最推しの一人称（変数 `oshi`、なければ今の最推し） |
+| `{oshiNatsu}` | 最推しがなっちゃんを呼ぶ呼び方（あやな＝なつみさん、ほか＝なっちゃん。MEMBERS の `natsuCall`） |
 
 ### 文字の装飾
 

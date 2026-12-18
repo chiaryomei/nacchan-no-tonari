@@ -1480,6 +1480,11 @@ img {
   z-index: 38;
 }
 
+.prince-label {
+  text-align: center;
+  margin: 4px 0 6px;
+}
+
 .name-label {
   font-size: 17px;
   color: var(--lavender-deep);
