@@ -3578,7 +3578,9 @@ img {
   z-index: 45;
 }
 
-/* オートがオンのときは白い縁と金色に光る */
+/* オートがオンのとき・スキップ中は白い縁と金色に光る */
+.line-skip.is-on,
+.prologue-skip.is-on,
 .line-auto.is-on,
 .prologue-auto.is-on {
   box-shadow: 0 0 0 2px #ffffff, 0 0 14px 4px rgba(255, 236, 150, 0.95) !important;

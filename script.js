@@ -1989,6 +1989,9 @@
   let currentScenarioId = null;
   // 固定イベントのスキップ中（その再生の runToken）。選択肢で止まる
   let skipToken = 0;
+  // スキップを続けるか（その再生の runToken）。選択肢・名前入力で止まっても残り、選んだらスキップを再開する。
+  // 未読のセリフ・シナリオの終わり・光っているスキップボタンを押したときに 0 にする（2026-12-20）
+  let skipHold = 0;
   // スキップで飛ばした場面転換があるか（最後に1回だけ場面転換をする）
   let skippedTransition = false;
   // スキップで最後に飛ばしたセリフ（選択肢で止まったとき、その1つ前のセリフとして表示する）
@@ -2021,9 +2024,68 @@
     noticeFx(() => playSe(key));
   }
 
-  // スキップの終わり（選択肢・未読のセリフ・シナリオの終わり）で、たまった増減メッセージを順に出す。skipToken を 0 にしてから呼ぶ
+  // ためた増減メッセージを、起きた順に関係なくルール（CHANGE_ORDER）の順に並べ、同じものは1つに合計する（2026-12-20）。
+  // 差し引き0になったものは出さない。最推しの変更・手に入れた物・ヒントなど（数値でないもの）は、そのあとに出た順で
+  function mergeNotices(list) {
+    const merged = [];
+    const byKey = new Map();
+    let hpStart = null; // 体力は「減った」「可愛さで回復した」の2行になることがあるので、続けて数えられるように
+    list.forEach((entry) => {
+      const { notice } = entry.item;
+      if (!notice?.parts) {
+        merged.push({ ...entry, rank: notice?.rank ?? CHANGE_ORDER.length, full: Boolean(notice?.full) });
+        return;
+      }
+      const { parts, actual, from } = notice;
+      if (["hp", "cuteHeal"].includes(parts[0])) {
+        hpStart ??= from;
+      }
+      const key = parts[0] === "doki" || parts[0] === "cuteHeal" ? `${parts[0]}|${notice.oshi}` : parts.join("|");
+      const same = byKey.get(key);
+      if (same) {
+        same.actual += actual;
+        return;
+      }
+      const row = { ...entry, parts, actual, from, oshi: notice.oshi, rank: notice.keepPlace ? CHANGE_ORDER.length : changeRank(parts) };
+      byKey.set(key, row);
+      merged.push(row);
+    });
+    const hpChanged = merged.some((row) => row.parts?.[0] === "hp" && row.actual !== 0);
+    let fullShown = false;
+    let hp = hpStart;
+    return merged
+      .filter((row) => {
+        if (row.full) {
+          // 「体力はもう満タンだ。」は、体力がほかに動いていないときに1回だけ
+          const show = !hpChanged && !fullShown;
+          fullShown = true;
+          return show;
+        }
+        return !row.parts || row.actual !== 0;
+      })
+      .sort((a, b) => a.rank - b.rank) // 同じ順位のものは出た順のまま
+      .map((row) => {
+        if (!row.parts) {
+          return row;
+        }
+        const kind = row.parts[0];
+        const isHp = kind === "hp" || kind === "cuteHeal";
+        const from = isHp ? hp : row.from;
+        const to = isHp ? Math.max(0, Math.min(STAT_LIMITS.hp.max, from + row.actual)) : from + row.actual;
+        if (isHp) {
+          hp = to;
+        }
+        const fx = [() => playSe(changeSe(row.parts, row.actual))];
+        if ((isHp || kind in STAT_LIMITS) && from !== to) {
+          fx.push(() => animateStat(isHp ? "hp" : kind, from, to));
+        }
+        return { item: { ...row.item, text: changeMessage(row.parts, row.actual, row.oshi) }, fx };
+      });
+  }
+
+  // スキップの終わり（選択肢・未読のセリフ・シナリオの終わり）で、たまった増減メッセージをまとめて出す。skipToken を 0 にしてから呼ぶ
   async function showSkipNotices() {
-    const list = skipNotices;
+    const list = mergeNotices(skipNotices);
     skipNotices = [];
     const token = runToken;
     noticeFxQueue.forEach((run) => run());
@@ -2044,6 +2106,28 @@
     showingNotices = false;
     showingSkippedLine = false;
     clearStack();
+    renderMain(); // ステータスウィンドウを今の値にそろえる（推し変でドキドキが0に戻ったときなど）
+    updateSkipButton();
+  }
+
+  function isSkipHeld() {
+    return skipHold !== 0 && skipHold === runToken;
+  }
+
+  function endSkipHold() {
+    skipHold = 0;
+    updateSkipButton();
+  }
+
+  // 選択肢・名前入力のあと、スキップの続きへ
+  function resumeSkip() {
+    if (!isSkipHeld() || isReplaying()) {
+      return;
+    }
+    skipToken = runToken;
+    skippedTransition = false;
+    skippedLine = null;
+    setSkipView(true);
     updateSkipButton();
   }
 
@@ -2057,18 +2141,20 @@
     $(".screen--main").classList.toggle("is-skipping", on);
   }
 
-  // 固定イベントの再生中で、選択肢が出ておらず、スキップ中でなければ押せる
+  // シナリオの再生中で、選択肢が出ていなければ押せる。スキップ中は光り、押すとスキップをやめる（選択肢が出ていても押せる。2026-12-20）
   function updateSkipButton() {
     const choiceOpen = !$("[data-choice-window]").hidden || !$("[data-name-popup]").hidden || !$("[data-prince-popup]").hidden;
     // 2026-12-19 から固定イベント以外のシナリオ（バイト・ライブ・特典会など）もスキップできる
-    const disabled = !inStory || !currentScenarioId || choiceOpen || isSkipping() || showingSkippedLine;
+    const held = isSkipHeld();
+    const disabled = !held && (!inStory || !currentScenarioId || choiceOpen || isSkipping() || showingSkippedLine);
     $$("[data-skip-button]").forEach((button) => {
       button.disabled = disabled;
+      button.classList.toggle("is-on", held);
     });
   }
 
   // スキップは選択肢（名前入力も）で止まる。飛ばした最後のセリフ（選択肢の1つ前）を表示してから選択肢を出す
-  // 選んだあと、もう一度スキップを押せる
+  // 選んだあとは resumeSkip でスキップが続く（2026-12-20）
   async function stopSkipAtChoice() {
     if (!isSkipping()) {
       return;
@@ -2144,6 +2230,7 @@
     if (transition) {
       await playTransition(context, typeof transition === "string" ? transition : undefined); // 飛ばした場面転換を1回だけ
     }
+    endSkipHold();
     showToast("ここから未読です");
   }
 
@@ -2204,6 +2291,8 @@
       return;
     }
     skipToken = runToken;
+    skipHold = runToken;
+    setAuto(false); // オートとスキップはどちらか片方だけ（2026-12-20）
     skippedTransition = false;
     skippedLine = line.current && !line.current.status ? line.current : null;
     setSkipView(true);
@@ -2404,6 +2493,7 @@
     skipToken = 0;
     skippedTransition = false;
     clearNotices();
+    endSkipHold();
     setSkipView(false);
     let scenario;
     try {
@@ -2474,6 +2564,7 @@
     if (token !== runToken || result?.stop) {
       return;
     }
+    endSkipHold(); // スキップはシナリオの終わりまで
     if (result?.next) {
       playScenario(result.next);
       return;
@@ -3133,6 +3224,7 @@
       if (state.playerName === PRINCE_NAME && context.scenario.id === "first_tokutenkai" && await askPrince()) {
         return { go: "prince" };
       }
+      resumeSkip();
       return null;
     }
     if ("choose" in step) {
@@ -3150,6 +3242,7 @@
         // × で閉じた：シナリオをやめて、戻る先の詳細ウィンドウへ（ターンは進まない）
         return { cancel: step.closable };
       }
+      resumeSkip();
       return null;
     }
     if ("if" in step) {
@@ -3268,6 +3361,7 @@
       if (context.token !== runToken) {
         return { stop: true };
       }
+      endSkipHold();
       // エピローグの最後（エンディング表示・卒業シナリオ・エンドロールへ）は、それぞれが画面を消すので場面転換はしない（2026-12-14）
       const toEnding = ["ending", "after-budokan", "endroll"].includes(step.go);
       if (pendingTransition && !toEnding && !transitionLeadsToEndroll([step])) {
@@ -3294,6 +3388,14 @@
     const key = parts[0] === "likes" ? "好感度" : parts[0] === "natsu" ? parts[1] : parts[0];
     const rank = CHANGE_ORDER.indexOf(key);
     return rank === -1 ? CHANGE_ORDER.length : rank;
+  }
+
+  // 数値の増減メッセージの効果音
+  function changeSe(parts, actual) {
+    return parts[0] === "money" ? SE.money
+      : (parts[0] === "hp" || parts[0] === "cuteHeal") && actual > 0 ? SE.heal
+      : parts[0] === "doki" && actual > 0 ? SE.dokiUp
+      : actual > 0 ? SE.up : SE.down;
   }
 
   let oshiChangedTo = null; // 特典会の回数で最推しが変わったとき、その名前（flushChanges の最後で知らせる）
@@ -3323,6 +3425,8 @@
         // ほかの最推しは、いつもどおり合計した好感度を2倍（2026-12-16）
         amount *= 2;
       }
+      const numeric = ["money", "hp", "cuteHeal", "doki", "natsu", "likes"].includes(parts[0]);
+      const from = state[parts[0] === "cuteHeal" ? "hp" : parts[0]];
       const actual = addValue(entry.path, amount, context);
       let message = actual !== 0 ? changeMessage(parts, actual) : null;
       if (actual === 0 && amount > 0 && parts[0] === "hp") {
@@ -3340,12 +3444,11 @@
         } else if (parts[0] === "items" || parts[0] === "flags" || parts[0] === "liveBoost") {
           noticeSe(SE.item);
         } else {
-          noticeSe(parts[0] === "money" ? SE.money
-            : (parts[0] === "hp" || parts[0] === "cuteHeal") && actual > 0 ? SE.heal
-            : parts[0] === "doki" && actual > 0 ? SE.dokiUp
-            : actual > 0 ? SE.up : SE.down);
+          noticeSe(changeSe(parts, actual));
         }
-        await say({ who: null, text: message, status: !entry.thought });
+        // notice：スキップの終わりで並べ替え・合計するための記録（mergeNotices）
+        const notice = numeric && actual !== 0 ? { parts, actual, from, oshi: state.oshi } : { rank: changeRank(parts), full: actual === 0 };
+        await say({ who: null, text: message, status: !entry.thought, notice });
         if (parts[0] === "doki" && actual > 0 && !state.flags?.dokiHint) {
           dokiHint = state.doki < STAT_LIMITS.doki.max; // いきなり最大になったときは出さない
           state.flags ??= {};
@@ -3362,10 +3465,11 @@
           await say({ who: null, text: `{!${state.oshi}のことで頭がいっぱいになった！}`, status: !entry.thought });
           // 暴走モードになるときに体力を回復する（2026-12-09）
           // すでに満タンのときは何も出さない（生誕祭のファンサは体力100と同時なので）
+          const hpFrom = state.hp;
           const healed = addValue("hp", RAMPAGE_HEAL, context);
           if (healed > 0) {
             noticeSe(SE.heal);
-            await say({ who: null, text: changeMessage(["hp"], healed), status: !entry.thought });
+            await say({ who: null, text: changeMessage(["hp"], healed), status: !entry.thought, notice: { parts: ["hp"], actual: healed, from: hpFrom } });
           }
         }
       }
@@ -3696,7 +3800,8 @@
       const actual = addValue("doki", carry.amount * (isHalloweenWeek() ? 2 : 1), { vars: {} });
       if (actual > 0) {
         noticeSe(SE.dokiUp);
-        await say({ who: null, text: changeMessage(["doki"], actual), status: !thought });
+        // keepPlace：スキップのまとめでも「最推しが〇〇になった！」のすぐあとに出す
+        await say({ who: null, text: changeMessage(["doki"], actual), status: !thought, notice: { parts: ["doki"], actual, from: 0, oshi: key, keepPlace: true } });
       }
     }
     if (dokiBefore > 0) {
@@ -3726,7 +3831,7 @@
   const STAT_SHORT_NAMES = { パフォーマンス: "パフォ", モチベーション: "モチベ" };
 
   // "change" で出す決まった文言（{+…} は水色、{-…} は赤）
-  function changeMessage(parts, actual) {
+  function changeMessage(parts, actual, oshi = state.oshi) {
     const n = Math.abs(actual);
     const up = actual > 0;
     if (parts[0] === "flags") {
@@ -3751,13 +3856,13 @@
       return up ? `{=${parts[1]}を手に入れた！}` : `{=${parts[1]}を手放した！}`;
     }
     if (parts[0] === "cuteHeal") {
-      return `{+${state.oshi}の可愛さで体力が${n}回復した！}`;
+      return `{+${oshi}の可愛さで体力が${n}回復した！}`;
     }
     let body;
     if (parts[0] === "hp") {
       body = up ? `体力が${n}回復した！` : `体力が${n}減った！`;
     } else if (parts[0] === "doki") {
-      body = up ? `${state.oshi}へのドキドキが${n}上がった！` : `${state.oshi}へのドキドキが${n}下がった！`;
+      body = up ? `${oshi}へのドキドキが${n}上がった！` : `${oshi}へのドキドキが${n}下がった！`;
     } else if (parts[0] === "money") {
       body = up ? `所持金が${formatYen(n)}増えた！` : `所持金が${formatYen(n)}減った！`;
     } else if (parts[0] === "natsu") {
@@ -4408,6 +4513,7 @@
     await stopSkipAtChoice();
     const options = shuffled(talk.replies.map((reply, index) => ({ label: reply.label, value: String(index) })));
     const reply = talk.replies[Number(await chooseOption(options, context))] ?? talk.replies[0];
+    resumeSkip();
     // 選んだ返し方を、主人公のセリフとして出す（2026-12-10）
     result = (await runSteps([{ who: "プレイヤー", text: `「${reply.label}」` }], context)) ??
       (await runSteps(reply.steps, context)) ?? (await runSteps(talk.after, context));
@@ -5831,8 +5937,13 @@
     "close-popup": () => closePopup(),
     "do-save": () => doSave(),
     "do-load": () => doLoad(),
-    "open-skip": () => openSkipPopup(true),
-    "toggle-auto": () => setAuto(!autoOn),
+    "open-skip": () => (isSkipHeld() ? endSkipHold() : openSkipPopup(true)), // 光っているとき（スキップ中）は、押すとやめる
+    "toggle-auto": () => {
+      if (!autoOn) {
+        endSkipHold(); // スキップ中にオートを押したら、スキップをやめてオートへ
+      }
+      setAuto(!autoOn);
+    },
     "set-option": (button) => setOption(button),
     "close-skip": () => openSkipPopup(false),
     "do-skip": () => startSkip(),
