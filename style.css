@@ -3538,16 +3538,21 @@ img {
 }
 
 .line-log.is-round { top: -16px; }
-.prologue-log.is-round { top: 20px; }
+/* プロローグは文字の右上（メイン画面のセリフウィンドウのボタンとほぼ同じ場所。2026-12-19） */
+.prologue-log.is-round { right: 28px; top: 600px; }
 
 .line-log.is-round span,
 .prologue-log.is-round span {
   display: none;
 }
 
-.line-skip,
-.prologue-skip {
+.line-skip {
   right: 52px;
+}
+
+.prologue-skip {
+  right: 64px;
+  top: 600px;
 }
 
 .line-auto {
@@ -3562,8 +3567,8 @@ img {
 
 .prologue-auto {
   position: absolute;
-  right: 88px;
-  top: 20px;
+  right: 100px;
+  top: 600px;
   width: 30px;
   height: 30px;
   padding: 0;
@@ -3606,5 +3611,46 @@ img {
   margin-top: 6px;
   font-size: 12px;
   line-height: 1.4;
-  color: #5a5190;
+  color: #ffffff;
+}
+
+/* プロローグのメニューボタン：位置・色はエピローグと同じ（メニューの×とも同じ場所。2026-12-19） */
+.prologue-menu {
+  --c1: #b9c4ff;
+  --c2: #6a78d6;
+  --c3: #3b3f97;
+  position: absolute;
+  left: 318px;
+  top: 14px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+}
+
+.prologue-menu svg {
+  filter:
+    drop-shadow(1.2px 0 0 var(--player-deep)) drop-shadow(-1.2px 0 0 var(--player-deep))
+    drop-shadow(0 1.2px 0 var(--player-deep)) drop-shadow(0 -1.2px 0 var(--player-deep));
+}
+
+/* メニューを開いているときは、丸ボタンをその下に隠す */
+.screen--prologue.is-menu-open :is(.prologue-log, .prologue-skip, .prologue-auto) {
+  z-index: auto;
+}
+
+/* スキップの確認の「既読だけ／すべて」 */
+.skip-seg { margin-top: 0; }
+
+.skip-note {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: rgba(183, 164, 240, 0.22);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
 }

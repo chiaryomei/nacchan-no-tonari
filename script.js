@@ -343,6 +343,11 @@
         $("[data-continue]").disabled = readJson(SAVE_KEY) === null;
       },
     },
+    [SCREEN.PROLOGUE]: {
+      onLeave() {
+        closeMenu();
+      },
+    },
     [SCREEN.MAIN]: {
       onEnter() {
         // メイン画面の基本BGM（シナリオで "bgm" が指定されたらそちらに切り替わる）。
@@ -551,7 +556,9 @@
       setLineSpeaker(lineElements(), null);
       $("[data-line-body]").textContent = "";
       const result = await beforeReveal();
-      updateMainBackdrop();
+      if (currentScreen === SCREEN.MAIN) {
+        updateMainBackdrop();
+      }
       fadeElement.classList.remove("is-covered");
       await wait(FADE_DURATION_MS);
       return result;
@@ -2106,9 +2113,7 @@
   // 「スキップする」：残りのセリフを飛ばす（増減メッセージは出す・選択肢で止まる・最後に場面転換）
   function openSkipPopup(on) {
     if (on) {
-      $("[data-skip-text]").innerHTML = settings.skipMode === "all"
-        ? "<p>スキップしますか？</p><p>選択肢で止まります。</p><p>ステータスの増減は反映されます。</p>"
-        : "<p>既読のセリフをスキップしますか？</p><p>まだ読んでいないセリフ・選択肢で止まります。</p><p>ステータスの増減は反映されます。</p>";
+      renderSettings(); // 「既読だけ／すべて」と説明文
     }
     $("[data-skip-popup]").hidden = !on;
     toggle(".dim--skip", on);
@@ -5098,7 +5103,9 @@
 
   // メニュー・持ち物を開いている間は、セリフウィンドウのログボタンを下に隠す
   function updateMenuOpenClass() {
-    $(".screen--main").classList.toggle("is-menu-open", overlay.menu || overlay.items);
+    $$(".screen--main, .screen--prologue").forEach((screen) => {
+      screen.classList.toggle("is-menu-open", overlay.menu || overlay.items);
+    });
   }
 
   function closeMenu() {
@@ -5231,9 +5238,14 @@
       return;
     }
     let key = "main";
+    let screen = SCREEN.MAIN;
     if (save.resume) {
       try {
-        key = firstBgmOf(await loadScenario(save.resume.id)) ?? "main";
+        const scenario = await loadScenario(save.resume.id);
+        key = firstBgmOf(scenario) ?? "main";
+        if (scenario.screen === "prologue") {
+          screen = SCREEN.PROLOGUE;
+        }
       } catch (error) {
         console.error(error); // 再開するときにもう一度読みに行く
       }
@@ -5242,6 +5254,9 @@
       abortStory();
       state = stateFromSave(save);
       closeMenu();
+      if (currentScreen !== screen) {
+        showScreen(screen); // プロローグとメイン画面をまたぐロード（2026-12-19）
+      }
       renderMain();
       playBgm(key);
       // セーブした行まで進め終わるのを待つ（最大5秒）
@@ -5572,6 +5587,10 @@
       button.classList.toggle("btn3d--lavender", !on);
       button.classList.toggle("is-off", !on);
     });
+    // スキップの確認の説明文（選んでいる設定に合わせる。2026-12-19）
+    $("[data-skip-text]").innerHTML = settings.skipMode === "all"
+      ? "<p>まだ読んでいないセリフも飛ばして、<br>選択肢で止まります。</p><p>ステータスの増減は反映されます。</p>"
+      : "<p>まだ読んでいないセリフ・<br>選択肢で止まります。</p><p>ステータスの増減は反映されます。</p>";
   }
 
   function setOption(button) {
@@ -5582,7 +5601,7 @@
 
   function openOption() {
     renderSettings();
-    const fromMenu = currentScreen === SCREEN.MAIN && overlay.menu;
+    const fromMenu = overlay.menu; // メイン画面・プロローグのメニューから
     overlay.optionFrom = fromMenu ? "menu" : "title";
     $("[data-option-back]").textContent = fromMenu ? "メニュー" : "戻る";
     if (fromMenu) {
