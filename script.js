@@ -1332,7 +1332,7 @@
     last.innerHTML = (line.current.shutter ? CAMERA_SVG : "") +
       segmentsToHtml(richSegments(line.current.text, line.current.who), line.shown, line.current.shutter ? null : last);
     // SVG 要素は .hidden が効かないので属性で切り替える
-    els.next.toggleAttribute("hidden", line.shown < line.total);
+    els.next.toggleAttribute("hidden", line.shown < line.total || performance.now() < (line.holdUntil ?? 0));
   }
 
   // タップ：表示中なら全文を出す。全文が出ていれば次へ
@@ -1344,6 +1344,9 @@
     if (line.skipWait) {
       line.skipWait();
       return;
+    }
+    if (performance.now() < (line.holdUntil ?? 0)) {
+      return; // セリフの "wait" の間は進めない
     }
     if (line.lockUntil && performance.now() < line.lockUntil) {
       return; // シンデレラピースの演出が終わるまでは進めない
@@ -1374,6 +1377,7 @@
   // 表示中のセリフを打ち切る（タイトルへ戻る・ロードしたとき）
   function resetLine() {
     setAuto(false);
+    line.holdUntil = 0;
     clearInterval(line.timer);
     line.current = null;
     line.resolve = null;
@@ -2101,7 +2105,8 @@
       return;
     }
     const speed = AUTO_SPEEDS[settings.autoSpeed] ?? AUTO_SPEEDS.normal;
-    if (performance.now() - autoSince >= speed.base + speed.perChar * line.total) {
+    // セリフの "wait" の秒数には足さず、長いほうだけ待つ
+    if (performance.now() >= (line.holdUntil ?? 0) && performance.now() - autoSince >= speed.base + speed.perChar * line.total) {
       autoLine = null;
       const resolve = line.resolve;
       line.resolve = null;
@@ -2861,6 +2866,18 @@
         if (context.token !== runToken) {
           return { stop: true };
         }
+      }
+      if (step.wait && !isReplaying()) {
+        // セリフに "wait" を付けると、文字が出きってからその秒数はタップしても進まない（卒業の「……この人。」。2026-12-19）
+        // "final"（画面の真ん中の文字）は、1.6秒のフェードインが終わってから数える
+        const showMs = step.final ? 1600 : plainLength(fillText(step.text, vars)) * TYPE_INTERVAL_MS;
+        const holdMs = showMs + step.wait * 1000;
+        line.holdUntil = performance.now() + holdMs;
+        setTimeout(() => {
+          if (context.token === runToken && line.current) {
+            renderCurrentRow(); // 待ち終わったら ▼ を出す
+          }
+        }, holdMs + 30);
       }
       await say({ who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), status: Boolean(step.status), center: Boolean(step.center), thought: Boolean(step.thought), plate: step.plate ?? null, voice: Boolean(step.voice), final: Boolean(step.final), instant: Boolean(step.final) });
       return null;
