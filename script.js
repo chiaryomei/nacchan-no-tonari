@@ -715,7 +715,12 @@
     if (actual === 0) {
       return 0;
     }
+    noticeFx(() => animateStat(key, from, to)); // スキップ中は、終わりでまとめて見せるときに動かす
+    return actual;
+  }
 
+  function animateStat(key, from, to) {
+    const actual = to - from;
     const valueElement = $(`[data-stat-value="${key}"]`);
     const direction = actual > 0 ? "is-up" : "is-down";
     valueElement.classList.remove("is-up", "is-down");
@@ -744,7 +749,6 @@
     delta.classList.remove("is-showing", "up", "down");
     void delta.offsetWidth; // アニメーションを最初からやり直す
     delta.classList.add("is-showing", actual > 0 ? "up" : "down");
-    return actual;
   }
 
   /* ========================================
@@ -1187,10 +1191,14 @@
       addToLog(item);
       return Promise.resolve();
     }
-    setSkipView(false); // 何かを表示するときは、スキップ中に隠していた立ち絵・セリフを戻す
-    if (item.status && isSkipping()) {
-      skippedLine = null; // ステータス変動を出したら、それより前のセリフは最後に出さない
+    if (isSkipping()) {
+      // スキップ中の増減メッセージ（ヒントも）は止まらずにためておき、スキップの終わりでまとめて出す（2026-12-20）
+      skipNotices.push({ item, fx: noticeFxQueue });
+      noticeFxQueue = [];
+      skippedLine = null; // ステータス変動があったら、それより前のセリフは最後に出さない
+      return Promise.resolve();
     }
+    setSkipView(false); // 何かを表示するときは、スキップ中に隠していた立ち絵・セリフを戻す
     return new Promise((resolve) => {
       line.resolve = resolve;
       displayLine(item);
@@ -1337,7 +1345,7 @@
 
   // タップ：表示中なら全文を出す。全文が出ていれば次へ
   function tapLine() {
-    if (autoOn) {
+    if (autoOn && !showingNotices) {
       setAuto(false); // オート中に画面をタップしたら、オートを切る（そのタップでは進まない。2026-12-19）
       return;
     }
@@ -1377,6 +1385,7 @@
   // 表示中のセリフを打ち切る（タイトルへ戻る・ロードしたとき）
   function resetLine() {
     setAuto(false);
+    clearNotices();
     line.holdUntil = 0;
     clearInterval(line.timer);
     line.current = null;
@@ -1987,6 +1996,57 @@
   // スキップで止まったあと、選択肢の1つ前のセリフを表示している間（スキップボタンは押せない）
   let showingSkippedLine = false;
 
+  // スキップ中にたまった増減メッセージ { item, fx（効果音・数値の動きなど、出すときに実行するもの） }（2026-12-20）
+  let skipNotices = [];
+  let noticeFxQueue = [];
+  let showingNotices = false; // まとめて出している間（オートと同じ速さで、タップしなくても進む）
+
+  function clearNotices() {
+    skipNotices = [];
+    noticeFxQueue = [];
+    showingNotices = false;
+    showingSkippedLine = false;
+  }
+
+  // 増減メッセージと一緒に出す効果音・演出。スキップ中は、そのメッセージを出すときまで待つ
+  function noticeFx(run) {
+    if (isSkipping()) {
+      noticeFxQueue.push(run);
+    } else {
+      run();
+    }
+  }
+
+  function noticeSe(key) {
+    noticeFx(() => playSe(key));
+  }
+
+  // スキップの終わり（選択肢・未読のセリフ・シナリオの終わり）で、たまった増減メッセージを順に出す。skipToken を 0 にしてから呼ぶ
+  async function showSkipNotices() {
+    const list = skipNotices;
+    skipNotices = [];
+    const token = runToken;
+    noticeFxQueue.forEach((run) => run());
+    noticeFxQueue = [];
+    if (list.length === 0) {
+      return;
+    }
+    clearStack();
+    showingSkippedLine = true; // この間はスキップボタンを押せない
+    showingNotices = true;
+    for (const { item, fx } of list) {
+      fx.forEach((run) => run());
+      await say({ ...item, noCount: true }); // ためたときに数えてある
+      if (token !== runToken) {
+        return;
+      }
+    }
+    showingNotices = false;
+    showingSkippedLine = false;
+    clearStack();
+    updateSkipButton();
+  }
+
   function isSkipping() {
     return skipToken !== 0 && skipToken === runToken;
   }
@@ -2018,6 +2078,11 @@
     skippedTransition = false;
     const item = skippedLine;
     skippedLine = null;
+    const token = runToken;
+    await showSkipNotices();
+    if (token !== runToken) {
+      return;
+    }
     if (item) {
       clearStack();
       showingSkippedLine = true;
@@ -2041,8 +2106,12 @@
   const readLines = new Set(Array.isArray(readJson(READ_KEY)) ? readJson(READ_KEY) : []);
   let readSaveTimer = null;
 
-  function lineKeyOf(id, step) {
-    const text = `${id}|${typeof step.who === "string" ? step.who : ""}|${step.text}`;
+  // "$oshi"・"$pick"・{oshi}・{pick} などメンバーで変わるセリフは、メンバーごとに別の既読にする
+  // （ほかのメンバーで読んだだけのライブのセリフが、スキップで飛ばされないように。2026-12-20）
+  function lineKeyOf(id, step, vars = {}) {
+    const raw = `${typeof step.who === "string" ? step.who : ""}|${step.text}`;
+    const member = (/\$pick|\{pick/.test(raw) ? `|${vars.pick ?? ""}` : "") + (/\$oshi|\{oshi/.test(raw) ? `|${vars.oshi ?? state.oshi ?? ""}` : "");
+    const text = `${id}|${raw}${member}`;
     let hash = 2166136261; // FNV-1a（短い文字列にして保存する量を減らす）
     for (let index = 0; index < text.length; index += 1) {
       hash ^= text.charCodeAt(index);
@@ -2066,6 +2135,10 @@
     skipToken = 0;
     skippedTransition = false;
     skippedLine = null;
+    await showSkipNotices();
+    if (context.token !== runToken) {
+      return;
+    }
     clearStack();
     updateSkipButton();
     if (transition) {
@@ -2089,13 +2162,14 @@
 
   function autoReady() {
     const popupOpen = !$("[data-choice-window]").hidden || !$("[data-name-popup]").hidden || !$("[data-prince-popup]").hidden
-      || !$("[data-skip-popup]").hidden || $(".screen--main").classList.contains("is-menu-open");
-    return Boolean(line.current && line.resolve) && line.shown >= line.total && !line.skipWait && !isSkipping()
+      || !$("[data-skip-popup]").hidden || $(".screen--main").classList.contains("is-menu-open")
+      || $(".log-window").classList.contains("is-on"); // ログを見ている間も止まる（2026-12-20）
+    return Boolean(line.current && line.resolve) && line.shown >= line.total && !line.skipWait
       && !(line.lockUntil && performance.now() < line.lockUntil) && !popupOpen && !isTransitioning;
   }
 
   setInterval(() => {
-    if (!autoOn || !autoReady()) {
+    if (!(autoOn || showingNotices) || !autoReady()) {
       autoLine = null;
       return;
     }
@@ -2147,13 +2221,31 @@
     resolve?.();
   }
 
+  // 通信が一瞬切れただけで止まらないように、少し待って3回まで取り直す（2026-12-20）
+  async function fetchScenarioText(id) {
+    let status = 0;
+    for (const delay of [500, 1500, 0]) {
+      try {
+        const response = await fetch(`${SCENARIO_DIR}${id}.json`, { cache: "no-cache" });
+        if (response.ok) {
+          return await response.text();
+        }
+        status = response.status;
+      } catch (error) {
+        status = 0; // つながらなかった
+      }
+      if (delay > 0) {
+        await wait(delay);
+      }
+    }
+    throw showScenarioError(status === 404
+      ? `${id}.json が見つかりません。\nファイル名を確かめてください。`
+      : `${id}.json を読み込めませんでした。\n通信の状態を確かめてください。`);
+  }
+
   async function loadScenario(id) {
     if (!scenarioCache.has(id)) {
-      const response = await fetch(`${SCENARIO_DIR}${id}.json`, { cache: "no-cache" });
-      if (!response.ok) {
-        throw showScenarioError(`${id}.json が見つかりません。\nファイル名を確かめてください。`);
-      }
-      const text = await response.text();
+      const text = await fetchScenarioText(id);
       try {
         scenarioCache.set(id, JSON.parse(text));
         preloadScenarioImages(scenarioCache.get(id));
@@ -2311,6 +2403,7 @@
     $(".screen--main").classList.remove("is-lift");
     skipToken = 0;
     skippedTransition = false;
+    clearNotices();
     setSkipView(false);
     let scenario;
     try {
@@ -2373,6 +2466,10 @@
     }
     if (!result && token === runToken && context.pending.length > 0) {
       result = await flushChanges(context);
+    }
+    if (isSkipping() && token === runToken && skipNotices.length > 0) {
+      skipToken = 0;
+      await showSkipNotices(); // go・next のないシナリオの終わり
     }
     if (token !== runToken || result?.stop) {
       return;
@@ -2834,7 +2931,7 @@
       await playTransition(context, step.transitionBg);
       return context.token !== runToken ? { stop: true } : null;
     }
-    const readKey = "text" in step && !step.status ? lineKeyOf(context.scenario.id, step) : null;
+    const readKey = "text" in step && !step.status ? lineKeyOf(context.scenario.id, step, vars) : null;
     if (readKey && isSkipping() && settings.skipMode !== "all" && !readLines.has(readKey)) {
       await stopSkipAtUnread(context); // 既読スキップ：まだ読んでいないセリフで止まる（2026-12-19）
       if (context.token !== runToken) {
@@ -3234,16 +3331,16 @@
       }
       if (message) {
         if (actual === 0) {
-          playSe(SE.same);
+          noticeSe(SE.same);
         } else if (parts[0] === "cinderella") {
-          playPieceGet(parts[1]);
+          noticeFx(() => playPieceGet(parts[1]));
           pieceGot = true; // ピースが浮かび上がってハンバーガーボタンへ飛んでいく（効果音も）
         } else if (parts[0] === "liveResult") {
-          playSe(parts[1] === "good" ? SE.liveGood : SE.same); // ライブの結果（黄色。2026-12-11）
+          noticeSe(parts[1] === "good" ? SE.liveGood : SE.same); // ライブの結果（黄色。2026-12-11）
         } else if (parts[0] === "items" || parts[0] === "flags" || parts[0] === "liveBoost") {
-          playSe(SE.item);
+          noticeSe(SE.item);
         } else {
-          playSe(parts[0] === "money" ? SE.money
+          noticeSe(parts[0] === "money" ? SE.money
             : (parts[0] === "hp" || parts[0] === "cuteHeal") && actual > 0 ? SE.heal
             : parts[0] === "doki" && actual > 0 ? SE.dokiUp
             : actual > 0 ? SE.up : SE.down);
@@ -3261,13 +3358,13 @@
           if (bgm.context && !isReplaying()) {
             loadBgm("rampage").catch(() => {});
           }
-          playSe(SE.dokiMax);
+          noticeSe(SE.dokiMax);
           await say({ who: null, text: `{!${state.oshi}のことで頭がいっぱいになった！}`, status: !entry.thought });
           // 暴走モードになるときに体力を回復する（2026-12-09）
           // すでに満タンのときは何も出さない（生誕祭のファンサは体力100と同時なので）
           const healed = addValue("hp", RAMPAGE_HEAL, context);
           if (healed > 0) {
-            playSe(SE.heal);
+            noticeSe(SE.heal);
             await say({ who: null, text: changeMessage(["hp"], healed), status: !entry.thought });
           }
         }
@@ -3287,7 +3384,7 @@
       state.flags ??= {};
       state.flags.pieceHint = true;
       if (Object.values(state.cinderella ?? {}).filter(Boolean).length === 1) {
-        playSe(SE.same);
+        noticeSe(SE.same);
         await say({ who: null, text: "{~※シンデレラピースは全部で5つ。ある条件を満たすと、ピースを獲得できる話題が出現します。}" });
         if (context.token !== runToken) {
           return { stop: true };
@@ -3296,7 +3393,7 @@
     }
     if (dokiHint) {
       // 初めてドキドキが上がったときのヒント（1回だけ。2026-12-11）
-      playSe(SE.same);
+      noticeSe(SE.same);
       await say({ who: null, text: "{~※ドキドキメーターが最大になると溺沼モードに突入します。}" });
       if (context.token !== runToken) {
         return { stop: true };
@@ -3589,7 +3686,7 @@
       state.rampageNext = false;
     }
     renderMain();
-    playSe(SE.item);
+    noticeSe(SE.item);
     await say({ who: null, text: first ? `{=最推しが${key}に決まった！}` : `{=最推しが${key}になった！}`, status: !thought });
     // 推し変したチェキのぶんのドキドキを、新しい最推しに足す（ハロウィンウィークは2倍）。
     // 出す順は「最推しが〇〇になった！」→「〇〇へのドキドキが5上がった！」→「（前の最推し）へのドキドキが0になった！」（2026-12-16）
@@ -3598,16 +3695,16 @@
     if (!first && carry && carry.member === key && carry.amount > 0) {
       const actual = addValue("doki", carry.amount * (isHalloweenWeek() ? 2 : 1), { vars: {} });
       if (actual > 0) {
-        playSe(SE.dokiUp);
+        noticeSe(SE.dokiUp);
         await say({ who: null, text: changeMessage(["doki"], actual), status: !thought });
       }
     }
     if (dokiBefore > 0) {
-      playSe(SE.down);
+      noticeSe(SE.down);
       await say({ who: null, text: `{-${before}へのドキドキが0になった！}`, status: !thought });
     }
     if (first) {
-      playSe(SE.same);
+      noticeSe(SE.same);
       // 増減メッセージではなく、システムメッセージ（心の声と同じ出し方・薄い緑）
       await say({ who: null, text: "{~※最推しは特典会に行った回数で決定します。}" });
     }
@@ -4333,7 +4430,7 @@
       }
       state.flags ??= {};
       state.flags.chainHint = true;
-      playSe(SE.same);
+      noticeSe(SE.same);
       await say({ who: null, text: "{~※続きものの話題は、同じ日に同じメンバーのチェキを続けて買うと、続きを話せます。}" });
       if (context.token !== runToken) {
         return { stop: true };
