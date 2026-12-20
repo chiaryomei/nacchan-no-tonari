@@ -183,6 +183,7 @@ script.js の FIXED_EVENTS に「ターンの表示名: シナリオ名」で書
 | tokuten_talks_common.json | `common` | いつでも（全メンバー）。何度でも |
 | tokuten_talks_natsu.json | `natsu` | チェキの相手がなっちゃん。何度でも |
 | tokuten_talks_limited.json | `limited` | `when` の条件を満たすとき。話し終えたら二度と出ない |
+| tokuten_talks_member.json | `member` | メンバー専用（なっちゃん以外）。チェキの相手と好感度（50・150以上）を `when` に書く。話題の1つを必ず使い、話し終えたら二度と出ない（2026-12-20） |
 | tokuten_talks_item.json | `item` | チェキの相手がなっちゃんで、`piece` のステータスが60以上・未入手。話題の1つを必ず使う（2つ以上なら 好感度→自信→モチベ→知名度→パフォ の順に1つ）。最後に「〇〇を手に入れた！」 |
 | tokuten_talks_chain.json | `chain` | チェキの相手がなっちゃん（`stage` 1 の `when`）。`stage` 1 は抽選。1 を最後まで話すと、同じ日・同じメンバーの次のチェキで `stage` 2、その次で 3 が、話題を選ばずに始まる。日が変わると途中でもリセット |
 | tokuten_talks_live.json | `liveGood`・`liveBad` | チェキの相手がなっちゃんで、その日のライブが成功（liveGood）／失敗（liveBad）。1日1回 |
@@ -217,6 +218,11 @@ script.js の FIXED_EVENTS に「ターンの表示名: シナリオ名」で書
 - `label` に `{pick}` を書くと、チェキの相手のあだ名になる（例：`{pick}のいいところ`）
 - 増減は自動で出す：体力（チェキ1枚 -5。暴走中は0）・ステータス・ドキドキ（なっちゃん成功+5・失敗0、ほかのメンバー-5）・シンデレラピース
 - `item` は `"piece": "glassSlipper"`（tiara／dress／pumpkinCarriage／magicWand）。`chain` は `"chain": "cafe", "stage": 1`
+
+## りおなの福井弁・ろくちゃんの片言（riona_dialect.json・roku_dialect.json。2026-12-20）
+
+- `"who": "$pick"`・`"$oshi"` などの共通のセリフは、話す人がりおな（ろくちゃん）のときだけ、その人の表の右のセリフに置き換わる（もとのシナリオはそのまま）
+- 左はシナリオのセリフと1文字も違わないこと。共通のシナリオのセリフを直したら、表の左も同じに直す（合わないと標準語で出る）。新しいセリフを足したら、表にも1行足す
 
 ## シンデレラの見た目（"look"。2026-12-11）
 

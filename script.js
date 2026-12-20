@@ -43,7 +43,7 @@
     { key: "りおな", full: "笹木里緒菜", family: "笹木", rgb: "108, 196, 138", deep: "#196235", color: "緑" },
     { key: "さおち", full: "濱越さおり", family: "濱越", rgb: "127, 178, 242", deep: "#1f4f9e", color: "青" },
     { key: "ありたん", full: "深江有恵", family: "深江", self: "うち", rgb: "248, 198, 216", deep: "#a33a66", color: "ミルキーピンク" },
-    { key: "えむる", full: "吉田笑夢", family: "吉田", rgb: "183, 155, 230", deep: "#5a3796", color: "紫" },
+    { key: "えむ", full: "吉田笑夢", family: "吉田", rgb: "183, 155, 230", deep: "#5a3796", color: "紫" },
     { key: "あやな", full: "猪狩彩奈", family: "猪狩", natsuCall: "なつみさん", rgb: "242, 125, 125", deep: "#982020", color: "赤" },
     { key: "これい", full: "瑚苓", family: "瑚苓", self: "うち", rgb: "214, 216, 224", deep: "#3a3a4a", color: "白" },
     { key: "ろくちゃん", full: "六六", family: "六六", rgb: "255, 126, 192", deep: "#a50d60", color: "ビビッドピンク" },
@@ -67,7 +67,7 @@
       doki: 0,
       oshi: null, // 最推し（初めての特典会で決まるまでは null：ステータスウィンドウはネイビーで名前なし）
       natsu: { 好感度: 0, 知名度: 0, パフォーマンス: 0, 自信: 0, モチベーション: 0 },
-      likes: { りおな: 0, さおち: 0, ありたん: 0, えむる: 0, あやな: 0, これい: 0, ろくちゃん: 0 },
+      likes: { りおな: 0, さおち: 0, ありたん: 0, えむ: 0, あやな: 0, これい: 0, ろくちゃん: 0 },
       items: [],
       log: [],
       playerName: "",
@@ -174,6 +174,23 @@
       console.error(`保存データを読み込めませんでした: ${key}`, error);
       return null;
     }
+  }
+
+  // セーブデータを読む。あだ名を「えむる」から「えむ」に変えたので（2026-12-20）、古いセーブの中の名前も読み替える
+  function readSave() {
+    const save = readJson(SAVE_KEY);
+    if (!save) {
+      return save;
+    }
+    const text = JSON.stringify(save);
+    if (!text.includes("えむる")) {
+      return save;
+    }
+    const renamed = JSON.parse(text.replaceAll("えむる", "えむ"));
+    if (renamed.state && save.state?.playerName) {
+      renamed.state.playerName = save.state.playerName; // プレイヤー名はそのまま
+    }
+    return renamed;
   }
 
   function writeJson(key, value) {
@@ -340,7 +357,7 @@
         $$("[data-title-photo]").forEach((element) => {
           element.hidden = element.dataset.titlePhoto !== pick;
         });
-        $("[data-continue]").disabled = readJson(SAVE_KEY) === null;
+        $("[data-continue]").disabled = readSave() === null;
       },
     },
     [SCREEN.PROLOGUE]: {
@@ -1849,7 +1866,7 @@
 
   // ===== 立ち絵（2026-12-09 承認 mock/sprites_compare3.png） =====
   // 名前（assets/images/〇〇.webp）: [left, top, width, height, 目の x, 目の y, 顔の大きさ]（画面の px）
-  // 頭のてっぺんの高さと顔の大きさは、なっちゃん・これい・えむる＝オフイベのなっちゃん、ほかの5人＝オフイベのあやなにそろえ、
+  // 頭のてっぺんの高さと顔の大きさは、なっちゃん・これい・えむ＝オフイベのなっちゃん、ほかの5人＝オフイベのあやなにそろえ、
   // 顔を左右の真ん中に置いた。下の端が画面の下より上で切れるものは拡大して下まで届かせた（ユーザーの指示で個別に手直しあり）。
   // 目の位置・顔の大きさは喜怒哀楽のマークの位置に使う
   const SPRITES = {
@@ -1904,7 +1921,7 @@
     "ライバルオタク": [-360, 248, 1094, 1640, 212, 355, 1.09],
   };
   // メンバーの key とファイル名の頭が違う人
-  const SPRITE_PREFIX = { ありたん: "ありえ", ろくちゃん: "ろく" };
+  const SPRITE_PREFIX = { えむ: "えむる", ありたん: "ありえ", ろくちゃん: "ろく" };
 
   // メンバーのいつもの立ち絵（LIVE。ハロウィンウィークはハロウィン）
   function memberSprite(key) {
@@ -2344,7 +2361,29 @@
       : `${id}.json を読み込めませんでした。\n通信の状態を確かめてください。`);
   }
 
+  // メンバーの方言（りおなの福井弁。data/scenarios/riona_dialect.json。2026-12-20）
+  // 共通のシナリオのセリフを、そのメンバーが話すときだけ表のセリフに置き換える
+  const DIALECT_FILES = ["riona_dialect", "roku_dialect"]; // りおな＝福井弁、ろくちゃん＝片言
+  const dialects = {}; // { りおな: { もとのセリフ: 方言のセリフ } }
+  let dialectLoading = null;
+
+  function loadDialects() {
+    dialectLoading ??= Promise.all(DIALECT_FILES.map(async (id) => {
+      const data = JSON.parse(await fetchScenarioText(id));
+      dialects[data.who] = data.lines;
+    })).catch((error) => {
+      console.error(error); // 読めないときは、もとのセリフのまま進める（次のシナリオでもう一度読む）
+      dialectLoading = null;
+    });
+    return dialectLoading;
+  }
+
+  function dialectOf(who, text) {
+    return dialects[who]?.[text] ?? text;
+  }
+
   async function loadScenario(id) {
+    await loadDialects();
     if (!scenarioCache.has(id)) {
       const text = await fetchScenarioText(id);
       try {
@@ -2910,6 +2949,7 @@
     element.classList.toggle("event-title--talk-halloween", color === "talk-halloween");
     element.classList.toggle("event-title--talk-christmas", color === "talk-christmas"); // クリスマス＝もみの木グリーン（2026-12-16）
     element.classList.toggle("event-title--talk-limited", color === "talk-limited");
+    element.classList.toggle("event-title--talk-member", color === "talk-member"); // メンバー専用＝メンバーカラー（2026-12-20）
     element.classList.toggle("event-title--talk-piece", color === "talk-piece");
     element.classList.toggle("event-title--talk-chain", color === "talk-chain"); // 続きもの＝コーラル（なっちゃん専用のオレンジに近く、違いが分かる色。2026-12-13）
     if (!(deferPlan && !title)) {
@@ -3034,6 +3074,8 @@
       await playTransition(context, step.transitionBg);
       return context.token !== runToken ? { stop: true } : null;
     }
+    const who = resolveValue(step.who ?? null, context) ?? null;
+    const lineText = "text" in step ? fillText(dialectOf(who, step.text), vars) : ""; // りおなのときは福井弁（2026-12-20）
     const readKey = "text" in step && !step.status ? lineKeyOf(context.scenario.id, step, vars) : null;
     if (readKey && isSkipping() && settings.skipMode !== "all" && !readLines.has(readKey)) {
       await stopSkipAtUnread(context); // 既読スキップ：まだ読んでいないセリフで止まる（2026-12-19）
@@ -3051,7 +3093,7 @@
         countLine(); // 飛ばしたセリフも数える（ロードしたとき、一気に進める数がずれないように）
       }
       if ("text" in step) {
-        skippedLine = { who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), center: Boolean(step.center), thought: Boolean(step.thought), plate: step.plate ?? null, final: Boolean(step.final), instant: Boolean(step.final) };
+        skippedLine = { who, text: lineText, center: Boolean(step.center), thought: Boolean(step.thought), plate: step.plate ?? null, final: Boolean(step.final), instant: Boolean(step.final) };
       }
       return null;
     }
@@ -3070,7 +3112,7 @@
       if (step.wait && !isReplaying()) {
         // セリフに "wait" を付けると、文字が出きってからその秒数はタップしても進まない（卒業の「……この人。」。2026-12-19）
         // "final"（画面の真ん中の文字）は、1.6秒のフェードインが終わってから数える
-        const showMs = step.final ? 1600 : plainLength(fillText(step.text, vars)) * typeInterval();
+        const showMs = step.final ? 1600 : plainLength(lineText) * typeInterval();
         const holdMs = showMs + step.wait * 1000;
         line.holdUntil = performance.now() + holdMs;
         setTimeout(() => {
@@ -3079,7 +3121,7 @@
           }
         }, holdMs + 30);
       }
-      await say({ who: resolveValue(step.who ?? null, context) ?? null, text: fillText(step.text, vars), status: Boolean(step.status), center: Boolean(step.center), thought: Boolean(step.thought), plate: step.plate ?? null, voice: Boolean(step.voice), final: Boolean(step.final), instant: Boolean(step.final) });
+      await say({ who, text: lineText, status: Boolean(step.status), center: Boolean(step.center), thought: Boolean(step.thought), plate: step.plate ?? null, voice: Boolean(step.voice), final: Boolean(step.final), instant: Boolean(step.final) });
       return null;
     }
     if ("shutter" in step) {
@@ -4270,7 +4312,7 @@
     { name: "劇場版 魔法少女まどか☆マギカ ウエハース", price: 176, for: "これい", icon: "madomagi" },
     { name: "イナズマイレブン クリアカードコレクションガム（1パック）", price: 220, for: "あやな", icon: "inazuma" },
     { name: "UHA味覚糖 グミだま（55g）", price: 214, for: "さおち", icon: "gumidama" },
-    { name: "KANEBO クリーム イン デイⅡ（40g）", price: 9350, for: "えむる", icon: "kanebo" },
+    { name: "KANEBO クリーム イン デイⅡ（40g）", price: 9350, for: "えむ", icon: "kanebo" },
     { name: "福井銘菓 羽二重餅（8個入り）", price: 1150, for: "りおな", icon: "habutae" },
     { name: "ふわふわパンダのぬいぐるみ", price: 1980, for: "ろくちゃん", icon: "panda" },
     { name: "海底撈 MagicCook 麻辣湯（332g）", price: 999, for: "ありたん", icon: "malatang" },
@@ -4338,9 +4380,10 @@
      ・A common＝全員／B natsu＝チェキの相手がなっちゃん／C limited＝when を満たすとき（1回きり）
      ・D item＝チェキの相手がなっちゃんで、ステータス60以上・ピース未入手（話題の1つを必ず使う。最後にピースを手に入れる）
      ・E chain＝①は抽選。①を最後まで話すと、同じ日・同じメンバーの次のチェキで②、その次で③（話題を選ばずに始まる）
+     ・member＝メンバー専用（なっちゃん以外。好感度50・150以上で1本ずつ・1回きり。50のほうを先に出す。2026-12-20）
      ・G liveGood／liveBad＝チェキの相手がなっちゃんで、その日のライブが成功／失敗（1日1回）
      ・増減：なっちゃん＝書いてあるステータス、ほかのメンバー＝合計を好感度に。ドキドキはなっちゃん成功+5・失敗0、ほかのメンバー-5 */
-  const TALK_FILES = ["common", "natsu", "limited", "item", "chain", "live", "halloween", "christmas"].map((name) => `tokuten_talks_${name}`);
+  const TALK_FILES = ["common", "natsu", "limited", "item", "chain", "live", "halloween", "christmas", "member"].map((name) => `tokuten_talks_${name}`);
   const TALK_TOPICS = 3; // 話題の数（プレゼントを渡すは別）
   const TALK_DOKI = { natsuOk: 5, natsuNg: 0, other: -5 };
   // なっちゃんの成功で、話題によってはドキドキを多めに（シンデレラピース+10・続きものの③+20。2026-12-10）
@@ -4431,6 +4474,7 @@
         case "natsu":
           return natsu;
         case "limited":
+        case "member": // チェキの相手・好感度は when に書いてある
           return true;
         case "chain":
           // ③まで見られないときは①を出さない（2026-12-11）
@@ -4452,18 +4496,19 @@
       && !(talk.when && !evalCondition(talk.when, context)) && !(talk.notHalloween && isHalloweenWeek()));
   }
 
-  // 話題の選び方（2026-12-18）：必ず入れる枠を D シンデレラピース → G ライブの調子 → 季節（ハロウィン・クリスマス）→ C 条件付き の順に
+  // 話題の選び方（2026-12-18）：必ず入れる枠を D シンデレラピース → G ライブの調子 → 季節（ハロウィン・クリスマス）→ メンバー専用 → C 条件付き の順に
   // 1つずつ（あるときだけ・3つまで）、残りの枠は E 続きもの・B なっちゃん専用・A 共通からランダム。足りなければ前に話した A を戻す
   function talkOptions(vars) {
     const context = { vars };
-    const pool = shuffled(talkCandidates(context));
+    const candidates = talkCandidates(context);
+    const pool = shuffled(candidates);
     const picked = [];
     const item = itemTalkFor(vars.pick);
     if (item) {
       picked.push(item);
     }
-    for (const types of [["liveGood", "liveBad"], ["halloween", "christmas"], ["limited"]]) {
-      const talk = pool.find((entry) => types.includes(entry.type));
+    for (const types of [["liveGood", "liveBad"], ["halloween", "christmas"], ["member"], ["limited"]]) {
+      const talk = (types[0] === "member" ? candidates : pool).find((entry) => types.includes(entry.type)); // メンバー専用はファイルの順（50 → 150）
       if (talk && picked.length < TALK_TOPICS) {
         picked.push(talk);
       }
@@ -4484,6 +4529,7 @@
       value: talk.id,
       stat: natsu ? talk.stat : null,
       gold: talk.type === "item",
+      member: talk.type === "member" ? vars.pick : null, // メンバー専用は、そのメンバーの色のグラデーション（2026-12-20）
       tint: talk.common ? null : TALK_TINTS[talk.type] ?? null, // 共通の続きもの（"common": true）はネイビー（2026-12-19）
     }));
     if (options.length === 0) {
@@ -4510,8 +4556,14 @@
     const title = talk.label ?? chainFirst?.label;
     if (title) {
       // 色：なっちゃん専用（natsu・続きもの・ライブの調子）＝オレンジ／共通＝ネイビー／ハロウィン＝紫／条件付き＝ローズ／ピース＝ラベンダー
-      const color = { common: "talk-common", halloween: "talk-halloween", christmas: "talk-christmas", limited: "talk-limited", item: "talk-piece", chain: (talk.common || chainFirst?.common) ? "talk-common" : "talk-chain" }[talk.type] ?? "talk"; // 共通の続きもの（"common": true）はネイビー（2026-12-19）
+      const color = { common: "talk-common", halloween: "talk-halloween", christmas: "talk-christmas", limited: "talk-limited", member: "talk-member", item: "talk-piece", chain: (talk.common || chainFirst?.common) ? "talk-common" : "talk-chain" }[talk.type] ?? "talk"; // 共通の続きもの（"common": true）はネイビー（2026-12-19）
       setEventTitle(fillText(title, context.vars), color);
+      if (color === "talk-member") {
+        // メンバー専用：タグをそのメンバーの色に（2026-12-20）
+        const member = MEMBER_BY_KEY[context.vars.pick];
+        $("[data-event-title]").style.setProperty("--talk-rgb", member?.rgb ?? "");
+        $("[data-event-title]").style.setProperty("--talk-deep", member?.deep ?? "");
+      }
     }
     const endTitle = () => {
       if (title) {
@@ -5373,7 +5425,7 @@
   function openPopup(name) {
     let box = name;
     if (name === "load") {
-      const save = readJson(SAVE_KEY);
+      const save = readSave();
       if (save === null) {
         box = "noload";
       } else {
@@ -5465,7 +5517,7 @@
 
   async function doLoad() {
     closePopup();
-    const save = readJson(SAVE_KEY);
+    const save = readSave();
     if (save === null || typeof save.state !== "object") {
       showToast("ロードできませんでした");
       return;
@@ -5515,7 +5567,7 @@
   }
 
   // ステータス画面のメンバーの顔（いったんそれぞれの LIVE の立ち絵から切り抜いた。assets/images/faces。2026-12-10）
-  const MEMBER_FACES = { なっちゃん: "natsu", りおな: "riona", さおち: "saochi", ありたん: "arie", えむる: "emuru", あやな: "ayana", これい: "korei", ろくちゃん: "roku" };
+  const MEMBER_FACES = { なっちゃん: "natsu", りおな: "riona", さおち: "saochi", ありたん: "arie", えむ: "emuru", あやな: "ayana", これい: "korei", ろくちゃん: "roku" };
 
   function renderStatus() {
     const grid = $("[data-member-grid]");
@@ -5889,7 +5941,7 @@
       playScenario("prologue");
     },
     continue: async () => {
-      const save = readJson(SAVE_KEY);
+      const save = readSave();
       if (save === null) {
         return;
       }

@@ -3227,6 +3227,19 @@ img {
   color: #d07a8e;
 }
 
+/* メンバー専用の話題：そのメンバーの色（--talk-rgb・--talk-deep は script.js の runTalk。2026-12-20） */
+.event-title.event-title--talk-member {
+  background: var(--btn-sheen), linear-gradient(180deg, rgb(var(--talk-rgb)), rgb(var(--talk-rgb)));
+  box-shadow: 0 3px 8px rgba(30, 20, 70, 0.3);
+  text-shadow:
+    1.5px 0 0 var(--talk-deep), -1.5px 0 0 var(--talk-deep), 0 1.5px 0 var(--talk-deep), 0 -1.5px 0 var(--talk-deep),
+    1px 1px 0 var(--talk-deep), -1px 1px 0 var(--talk-deep), 1px -1px 0 var(--talk-deep), -1px -1px 0 var(--talk-deep);
+}
+
+.event-title.event-title--talk-member::before {
+  color: var(--talk-deep);
+}
+
 /* シンデレラピースの話題：ラベンダー */
 .event-title.event-title--talk-piece {
   background: var(--btn-sheen), linear-gradient(180deg, #cbc2f0, var(--lavender) 45%, #8d80cf);
