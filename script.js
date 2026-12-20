@@ -19,7 +19,7 @@
   const TOAST_MS = 1600;
 
   // ゲームの版数（オプション画面の見出しの横に出す。公開のたびに書き換え、Git に同じ名前のタグ v〇.〇.〇 を付ける。2026-12-13 承認 mock/version_option.png C案）
-  const GAME_VERSION = "1.4.0";
+  const GAME_VERSION = "1.4.1";
 
   // localStorage のキー
   const SAVE_KEY = "nacchan-tonari-save";
