@@ -1134,7 +1134,12 @@
      ・表示先は「メイン画面のセリフウィンドウ」か「プロローグ画面」
      ======================================== */
 
-  const TYPE_INTERVAL_MS = 70;
+  const TYPE_INTERVAL_MS = 70; // 文字送りの「ふつう」。文字の音（4・8・12文字用）はこの速さに合わせて作ってある
+  const TEXT_SPEEDS = { slow: 105, normal: TYPE_INTERVAL_MS, fast: 35 }; // オプションの「文字の速さ」（1文字の ms。2026-12-20）
+
+  function typeInterval() {
+    return TEXT_SPEEDS[settings.textSpeed] ?? TYPE_INTERVAL_MS;
+  }
   const MAX_STACK_ROWS = 3;
   const LOG_LIMIT = 40;
 
@@ -1279,6 +1284,7 @@
     });
 
     line.total = plainLength(item.text);
+    line.startedAt = performance.now(); // オートの最低の表示時間を数える
     line.shown = item.status || item.instant ? line.total : 0;
     renderCurrentRow();
     if (line.shown < line.total) {
@@ -1293,16 +1299,19 @@
         } else if (!item.voice && line.shown >= line.nextSeAt) {
           playTypingSe();
         }
-      }, TYPE_INTERVAL_MS);
+      }, typeInterval());
     }
   }
 
   // 文字の音：残りが4文字以下なら4文字用、8文字以下なら8文字用、それより長ければ12文字用を鳴らし、
-  // 12文字を超えるセリフは12文字ごとに続きの音を鳴らす
+  // 12文字を超えるセリフは12文字ごとに続きの音を鳴らす。
+  // 「文字の速さ」を変えたときは、文字が出る時間に合う音を使う（はやい＝8・16・24文字、ゆっくり＝2・5・8文字が区切り。2026-12-20）
   function playTypingSe() {
     const rest = line.total - line.shown;
-    playSe(rest <= 4 ? SE.typing4 : rest <= 8 ? SE.typing8 : SE.typing12, { typing: true });
-    line.nextSeAt = line.shown + 12;
+    const interval = typeInterval();
+    const time = (rest * interval) / TYPE_INTERVAL_MS; // 「ふつう」なら何文字ぶんの時間か
+    playSe(time <= 4 ? SE.typing4 : time <= 8 ? SE.typing8 : SE.typing12, { typing: true });
+    line.nextSeAt = line.shown + Math.round((12 * TYPE_INTERVAL_MS) / interval);
   }
 
   function stopTypingSe() {
@@ -1857,6 +1866,8 @@
     "なっちゃん冬私服": [-292, -123, 965, 1287, 190, 393, 1.06],
     // 台湾遠征のお食事会（ボーダーのトップスに白いスカート。2026-12-14 ユーザーが調整ページで決めた）
     "nacchan-5": [-559, -262, 1464, 1952, 189, 406, 1.46],
+    // バイト先で会ったとき（デリバリー・現場。ベージュのブラウス。2026-12-20 ユーザーが調整ページで決めた）
+    "nacchan-6": [-145, 45, 792, 1056, 175, 388, 1.16],
     // 武道館達成シナリオ（花束。最後の挨拶から・誕生日を祝う場面のあやな。2026-12-09）
     "なっちゃん武道館": [-26, 183, 502, 752, 169, 394, 1],
     "あやな武道館": [-182, -16, 769, 1152, 185, 381, 1.13],
@@ -1911,7 +1922,7 @@
     if (name === "nacchan") return memberSprite("なっちゃん");
     if (name === "member" && outfit) {
       const key = resolveValue(who, context);
-      const sprite = `${SPRITE_PREFIX[key] ?? key}${outfit}`;
+      const sprite = key === "なっちゃん" && outfit === "私服" ? "nacchan-6" : `${SPRITE_PREFIX[key] ?? key}${outfit}`;
       return SPRITES[sprite] ? sprite : memberSprite(key);
     }
     if (name === "member") return memberSprite(resolveValue(who, context));
@@ -2236,7 +2247,7 @@
 
   /* ---------- オート（2026-12-19） ----------
      セリフを出し切ったら、文字数に合わせて少し待って次へ。選択肢・名前入力・演出の間は止まる。画面をタップすると切れる */
-  const AUTO_SPEEDS = { slow: { base: 1000, perChar: 70 }, normal: { base: 500, perChar: 45 }, fast: { base: 0, perChar: 25 } }; // base＝はじめの待ち時間（2026-12-19 ユーザー指定）
+  const AUTO_SPEEDS = { slow: { base: 0, perChar: 70, min: 1200 }, normal: { base: 0, perChar: 25, min: 800 }, fast: { base: 0, perChar: 12, min: 500 } }; // min＝セリフが出始めてからの最低の表示時間（「……。」など短いセリフ用。増減メッセージには使わない。2026-12-20）・base＝はじめの待ち時間（2026-12-19 ユーザー指定。2026-12-20 前の「はやい」を「ふつう」にし、「はやい」をさらに速く、「ゆっくり」は1.0秒をなくした）
   let autoOn = false;
   let autoLine = null;
   let autoSince = 0;
@@ -2267,7 +2278,8 @@
     }
     const speed = AUTO_SPEEDS[settings.autoSpeed] ?? AUTO_SPEEDS.normal;
     // セリフの "wait" の秒数には足さず、長いほうだけ待つ
-    if (performance.now() >= (line.holdUntil ?? 0) && performance.now() - autoSince >= speed.base + speed.perChar * line.total) {
+    const minUntil = line.current.status ? 0 : line.startedAt + speed.min;
+    if (performance.now() >= Math.max(line.holdUntil ?? 0, minUntil) && performance.now() - autoSince >= speed.base + speed.perChar * line.total) {
       autoLine = null;
       const resolve = line.resolve;
       line.resolve = null;
@@ -3058,7 +3070,7 @@
       if (step.wait && !isReplaying()) {
         // セリフに "wait" を付けると、文字が出きってからその秒数はタップしても進まない（卒業の「……この人。」。2026-12-19）
         // "final"（画面の真ん中の文字）は、1.6秒のフェードインが終わってから数える
-        const showMs = step.final ? 1600 : plainLength(fillText(step.text, vars)) * TYPE_INTERVAL_MS;
+        const showMs = step.final ? 1600 : plainLength(fillText(step.text, vars)) * typeInterval();
         const holdMs = showMs + step.wait * 1000;
         line.holdUntil = performance.now() + holdMs;
         setTimeout(() => {
@@ -4080,6 +4092,7 @@
     const pay = isWeekday() ? job.weekday : job.weekend;
     const hp = isWeekday() ? job.hpWeekday : job.hpWeekend;
     playScenario("baito", {
+      oshi: state.oshi, // バイト先で最推しに会うイベント（"$oshi"。2026-12-20）
       kind,
       job: job.name,
       bg: job.bg, // バイト先の背景
@@ -5792,8 +5805,8 @@
      オプション（BGM・SE音量）
      ======================================== */
 
-  // skipMode：read＝既読だけ・all＝すべて／autoSpeed：slow・normal・fast（2026-12-19）
-  const settings = { bgm: 70, se: 80, skipMode: "read", autoSpeed: "normal", ...readJson(SETTINGS_KEY) };
+  // skipMode：read＝既読だけ・all＝すべて／textSpeed（文字の速さ。2026-12-20）・autoSpeed：slow・normal・fast（2026-12-19）
+  const settings = { bgm: 70, se: 80, skipMode: "read", textSpeed: "normal", autoSpeed: "normal", ...readJson(SETTINGS_KEY) };
 
   function renderSettings() {
     $$("[data-setting]").forEach((input) => {

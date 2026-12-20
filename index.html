@@ -33,7 +33,7 @@
   <!-- 豪華なボタン・ウィンドウ（元の見た目に戻すときは、次の1行を消す） -->
   <link rel="stylesheet" href="./ui-rich.css?v=20261213c">
   <script src="./assets/vendor/budoux-ja-model.js" defer></script>
-  <script src="./script.js?v=20261220f" defer></script>
+  <script src="./script.js?v=20261220l" defer></script>
 </head>
 <body>
   <!-- 画面の比率が合わずに余った部分（左右・上下）に、今の背景をぼかして広げる -->
@@ -528,6 +528,14 @@
           <button class="btn3d option-seg-button" type="button" data-action="set-option" data-key="skipMode" data-value="all">すべて</button>
         </div>
         <p class="option-note">「すべて」にすると、<br>まだ読んでいないセリフも飛ばします。</p>
+      </div>
+      <div class="option-box">
+        <div class="option-head"><label>文字の速さ</label></div>
+        <div class="option-seg">
+          <button class="btn3d option-seg-button" type="button" data-action="set-option" data-key="textSpeed" data-value="slow">ゆっくり</button>
+          <button class="btn3d option-seg-button" type="button" data-action="set-option" data-key="textSpeed" data-value="normal">ふつう</button>
+          <button class="btn3d option-seg-button" type="button" data-action="set-option" data-key="textSpeed" data-value="fast">はやい</button>
+        </div>
       </div>
       <div class="option-box">
         <div class="option-head"><label>オートの速さ</label></div>
