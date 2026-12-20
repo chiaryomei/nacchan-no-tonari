@@ -1569,7 +1569,7 @@
   // ターンが進むたびに残りを減らし、なくなったら終わり（ドキドキ0）。MAXになっていたら、このターンから4ターン暴走
   // 「次のターンから暴走」になっていたら、すぐに暴走を始める（このターンを1ターン目に数える）
   function startRampageNow() {
-    if (!state.rampageNext) {
+    if (!state.rampageNext || isLiveClosedByTaiwan()) { // 台湾に行かなかった週末は暴走しない（event_taiwan_calm でドキドキが落ち着く。2026-12-20）
       return;
     }
     state.rampageNext = false;
@@ -2792,7 +2792,11 @@
       { scenario: "event_taiwan_choice", at: "end", vars: drawTaiwanCost }, // 台湾どうする？
     ],
     // 台湾遠征（「台湾どうする？」で行くを選んだときだけ。ターンを消費する）
-    "11月4週週末": { scenario: "event_taiwan", flag: { taiwan: "go" }, vars: () => ({ oshi: state.oshi }) }, // "$oshi"：最推しがなっちゃん以外のときの名前プレート（2026-12-08）
+    "11月4週週末": [
+      { scenario: "event_taiwan", flag: { taiwan: "go" }, vars: () => ({ oshi: state.oshi }) }, // "$oshi"：最推しがなっちゃん以外のときの名前プレート（2026-12-08）
+      // 行かないを選んで、この週末から溺沼になるはずだったとき：推しは台湾にいるので、ドキドキが落ち着く（2026-12-20）
+      { scenario: "event_taiwan_calm", flag: { taiwan: "skip" }, when: () => Boolean(state.rampageNext) },
+    ],
     // 誕生日当日の私服特典会（12月15日。最推しがなっちゃんのときだけ。ターン消費なし）
     "12月3週平日": [
       { scenario: "event_birthday", oshi: "なっちゃん", vars: () => drawBirthdayShop() },
@@ -4660,7 +4664,7 @@
     oshiNatsu: (vars) => MEMBER_BY_KEY[vars.oshi ?? state.oshi]?.natsuCall ?? "なっちゃん",
     oshiSan: () => `${MEMBER_BY_KEY[state.oshi]?.family ?? state.oshi ?? ""}さん`,
     // 次のターンが暴走中になるか（台湾どうする？の「今回は行かない」を押せなくする）
-    rampageNextTurn: () => (state.rampage ?? 0) > 1 || (Boolean(state.rampageNext) && Boolean(state.oshi)),
+    rampageNextTurn: () => (state.rampage ?? 0) > 1, // もう溺沼中で、次のターンも続くとき（次から溺沼になるだけなら「行かない」を選べる。2026-12-20）
     // その日の特典会の回数（全員の合計）。1日4回まで（2026-12-11 5回から変更）
     todayTotal: () => Object.values(state.today ?? {}).reduce((sum, count) => sum + count, 0),
     // ハロウィンウィークか（ライブ中の衣装の感想。2026-12-09）

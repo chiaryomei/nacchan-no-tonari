@@ -1,0 +1,14 @@
+{
+  "id": "event_taiwan_calm",
+  "screen": "room",
+  "steps": [
+    { "se": "決定ボタンを押す27" },
+    { "text": "{!{oshi}のことで頭がいっぱいだ！}" },
+    { "text": "……。" },
+    { "text": "そうだ、{oshi}は台湾にいるんだった……。" },
+    { "set": { "rampage": 0, "rampageNext": false, "doki": 0 } },
+    { "se": "決定ボタンを押す26" },
+    { "text": "{={oshi}へのドキドキが落ち着いた……。}", "status": true },
+    { "go": "home" }
+  ]
+}
