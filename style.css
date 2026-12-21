@@ -3680,21 +3680,17 @@ img {
   gap: 10px;
   height: 74px;
   padding: 0 12px;
-  border: 2px solid var(--lavender);
   border-radius: 18px;
-  background: linear-gradient(165deg, #fff 30%, #efe8ff);
-  color: var(--lavender-deep);
-  font: inherit;
   text-align: left;
-  cursor: pointer;
+  text-shadow: 1px 1px 0 var(--ol), -1px 1px 0 var(--ol), 1px -1px 0 var(--ol), -1px -1px 0 var(--ol);
 }
-.slot:disabled { cursor: default; }
-.slot.is-empty { color: #9b93bd; }
-.slot-no { width: 30px; height: 30px; border-radius: 50%; background: #2c3570; color: #fff; display: grid; place-items: center; font-size: 15px; }
-.slot-face { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; }
+.slot-no { width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); border: 1.5px solid #fff; color: #fff; display: grid; place-items: center; font-size: 15px; }
+.slot-face { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #fff; }
 .slot-face img { width: 100%; height: 100%; display: block; }
-.slot-face.is-none { background: #e4def7; }
+.slot-face.is-none { background: rgba(255, 255, 255, 0.25); }
 .slot-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .slot-date { font-size: 16px; }
 .slot-date .date-half { margin-left: 4px; padding: 1px 6px 0; font-size: 12px; color: #fff; }
-.slot-sub { font-size: 12px; color: #6d64a0; }
+.slot-sub { font-size: 12px; color: rgba(255, 255, 255, 0.9); }
+/* ロード画面の TRUE END のヒントは、タイトルの文字をラベンダー（2026-12-22） */
+.ld-ticket-title.is-lavender { color: #8f78e0; }

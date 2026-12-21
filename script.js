@@ -460,7 +460,7 @@
     { cat: "GAME TIPS", art: "budokan", title: "日本武道館", text: "すいあれぱわーを集めて、日本武道館を目指そう！" },
     { cat: "CHARACTER", art: "face:natsu", title: "島田菜津美", text: "世界一可愛い。" },
     // TRUE END のヒント（2026-12-15）
-    { cat: "GAME TIPS", art: "face:natsu-cinderella", title: "TRUE END", text: "すべての条件を満たすと、物語の本当の結末が見られる……！？" },
+    { cat: "GAME TIPS", art: "face:natsu-cinderella", title: "TRUE END", titleClass: "is-lavender", text: "すべての条件を満たすと、物語の本当の結末が見られる……！？" },
     { cat: "GAME TIPS", art: "talk", title: "最初の出会い", text: "初めての特典会で、誰を選ぶかが運命を分ける……！？" },
     { cat: "GAME TIPS", art: "phone", title: "クラウドファンディング", text: "支援額によって、特別なイベントに参加できるかも？" },
     { cat: "GAME TIPS", art: "heart", title: "一途な想い", text: "最後まで、なっちゃんを推し続けよう。" },
@@ -507,7 +507,7 @@
         : ART[topic.art];
     $("[data-ld-ticket]").innerHTML = `<article class="ld-ticket${topic.text.length > 48 ? " is-long" : ""}" data-cat="${topic.cat}"><div class="ld-ticket-paper">
       <div class="ld-ticket-stub"><div class="ld-ticket-cat"><b>TOPIC</b>${topic.cat}</div><div class="ld-ticket-art">${art}</div></div>
-      <div class="ld-ticket-body"><h1 class="ld-ticket-title">${phraseHtml(topic.title)}</h1><p class="ld-ticket-text">${phraseHtml(topic.text)}</p></div>
+      <div class="ld-ticket-body"><h1 class="ld-ticket-title${topic.titleClass ? ` ${topic.titleClass}` : ""}">${phraseHtml(topic.title)}</h1><p class="ld-ticket-text">${phraseHtml(topic.text)}</p></div>
       </div><div class="ld-ticket-cut"></div></article>`;
   }
 
@@ -5463,7 +5463,7 @@
       const save = readSave(slot);
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "slot";
+      button.className = "btn3d btn3d--navy slot";
       button.dataset.action = "pick-slot";
       button.dataset.slot = String(slot);
       if (!save) {
@@ -5472,6 +5472,15 @@
         button.innerHTML = `<span class="slot-no">${slot}</span><span class="slot-face is-none"></span><span class="slot-main"><span class="slot-date">― 空き ―</span></span>`;
       } else {
         const oshi = save.state?.oshi ?? null;
+        // ボタンの色はそのデータの最推しの色。最推しが決まる前はチャコール（2026-12-22）
+        const color = MEMBER_BY_KEY[oshi] ?? STAFF_COLOR;
+        button.style.setProperty("--c1", "#fff");
+        button.style.setProperty("--c2", `rgb(${color.rgb})`);
+        button.style.setProperty("--c3", `rgb(${color.rgb})`);
+        button.style.setProperty("--ol", color.deep);
+        if (mode === "continue") {
+          button.dataset.se = "なっちゃんでーすSE"; // つづきからは、データを選んだときになっちゃんの声（2026-12-22）
+        }
         const face = oshi && MEMBER_FACES[oshi]
           ? `<span class="slot-face"><img src="./assets/images/faces/${MEMBER_FACES[oshi]}.webp" alt=""></span>`
           : '<span class="slot-face is-none"></span>';
@@ -6534,7 +6543,7 @@
     document.addEventListener("click", (event) => {
       const button = event.target.closest(".btn3d");
       if (button && !button.disabled) {
-        // data-se があるボタン（タイトルのはじめから・つづきから）は、決定の音の代わりにその音（なっちゃんの声）
+        // data-se があるボタン（タイトルのはじめから・つづきからで選んだセーブデータ）は、決定の音の代わりにその音（なっちゃんの声）
         playSe(button.dataset.se || SE.press);
       }
     });
