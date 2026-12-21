@@ -1,6 +1,7 @@
 {
   "id": "event_random_shame",
   "title": "ランダム写メ券",
+  "screen": "room",
   "_memo": [
     "2026-12-14 承認 mock/event_random_shame_draft.json。起きる条件は script.js の RANDOM_EVENT_RATE・playHome。",
     "ランダムイベント「ランダム写メ券」の下書き（2026-12-14 書き直し）。",
@@ -12,7 +13,7 @@
   ],
   "steps": [
     { "loading": "random-event", "do": [
-      { "bg": "stage" },
+      { "bg": "stage2" },
       { "bgm": "random-event" }
     ] },
     { "text": "今日は、Sweet Alleyのライブに来ている。" },
