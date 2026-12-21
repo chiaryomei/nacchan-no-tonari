@@ -29,11 +29,11 @@
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=20261210">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png?v=20261210">
   <link rel="preload" href="./assets/fonts/LightNovelPOPv2.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=20261220b">
+  <link rel="stylesheet" href="./style.css?v=20261222a">
   <!-- 豪華なボタン・ウィンドウ（元の見た目に戻すときは、次の1行を消す） -->
   <link rel="stylesheet" href="./ui-rich.css?v=20261213c">
   <script src="./assets/vendor/budoux-ja-model.js" defer></script>
-  <script src="./script.js?v=20261220s" defer></script>
+  <script src="./script.js?v=20261222b" defer></script>
 </head>
 <body>
   <!-- 画面の比率が合わずに余った部分（左右・上下）に、今の背景をぼかして広げる -->
@@ -455,17 +455,25 @@
 
     <!-- 確認ポップアップ（セーブ・ロード・タイトルに戻る） -->
     <div class="dim dim--popup" aria-hidden="true"></div>
-    <div class="popup" role="dialog" aria-label="セーブ" data-popup-box="save" hidden>
-      <p class="popup-title">セーブ</p>
-      <div class="popup-text"><p>現在の進行状況をセーブしますか？</p><p>前のセーブデータは上書きされます。</p></div>
-      <div class="popup-buttons">
-        <button class="btn3d btn3d--navy popup-button" type="button" data-action="do-save">セーブする</button>
+    <div class="popup slots-popup" role="dialog" aria-label="セーブデータの一覧" data-popup-box="slots" hidden>
+      <p class="popup-title" data-bind="slotsTitle"></p>
+      <div class="popup-text"><p data-bind="slotsAsk"></p></div>
+      <div class="slots" data-slots></div>
+      <div class="popup-buttons popup-buttons--single">
         <button class="btn3d btn3d--lavender popup-button" type="button" data-action="close-popup">キャンセル</button>
       </div>
     </div>
-    <div class="popup" role="dialog" aria-label="ロード" data-popup-box="load" hidden>
+    <div class="popup" role="dialog" aria-label="セーブ" data-popup-box="save-confirm" hidden>
+      <p class="popup-title">セーブ</p>
+      <div class="popup-text"><p data-bind="saveAsk"></p><p data-bind="saveOld"></p></div>
+      <div class="popup-buttons">
+        <button class="btn3d btn3d--navy popup-button" type="button" data-action="do-save">上書きする</button>
+        <button class="btn3d btn3d--lavender popup-button" type="button" data-action="close-popup">キャンセル</button>
+      </div>
+    </div>
+    <div class="popup" role="dialog" aria-label="ロード" data-popup-box="load-confirm" hidden>
       <p class="popup-title">ロード</p>
-      <div class="popup-text"><p data-bind="saveInfo"></p><p data-bind="saveTime"></p><p>ロードしますか？（今の進行状況は失われます）</p></div>
+      <div class="popup-text"><p data-bind="saveSlot"></p><p data-bind="saveInfo"></p><p>ロードしますか？（今の進行状況は失われます）</p></div>
       <div class="popup-buttons">
         <button class="btn3d btn3d--navy popup-button" type="button" data-action="do-load">ロードする</button>
         <button class="btn3d btn3d--lavender popup-button" type="button" data-action="close-popup">キャンセル</button>

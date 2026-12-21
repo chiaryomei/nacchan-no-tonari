@@ -23,6 +23,9 @@
 
   // localStorage のキー
   const SAVE_KEY = "nacchan-tonari-save";
+  // セーブデータは3つ（2026-12-22）。1つ目は前からのキーのままなので、今までのセーブはそのまま「1」になる
+  const SAVE_SLOTS = 3;
+  const slotKey = (slot) => (slot === 1 ? SAVE_KEY : `${SAVE_KEY}-${slot}`);
   const SETTINGS_KEY = "nacchan-tonari-settings";
 
   // 画面名は index.html の data-screen と対応する
@@ -177,8 +180,8 @@
   }
 
   // セーブデータを読む。あだ名を「えむる」から「えむ」に変えたので（2026-12-20）、古いセーブの中の名前も読み替える
-  function readSave() {
-    const save = readJson(SAVE_KEY);
+  function readSave(slot = 1) {
+    const save = readJson(slotKey(slot));
     if (!save) {
       return save;
     }
@@ -357,7 +360,7 @@
         $$("[data-title-photo]").forEach((element) => {
           element.hidden = element.dataset.titlePhoto !== pick;
         });
-        $("[data-continue]").disabled = readSave() === null;
+        $("[data-continue]").disabled = !hasAnySave();
       },
     },
     [SCREEN.PROLOGUE]: {
@@ -1879,7 +1882,9 @@
     "なっちゃん夏私服２": [-264, -63, 903, 1205, 178, 383, 0.94],
     "なっちゃん夏衣装３": [-168, -32, 738, 985, 183, 386, 0.99],
     "なっちゃん生誕": [-70, 203, 577, 864, 187, 400, 1.14],
-    "なっちゃん生誕祭LIVE３": [13, 216, 354, 629, 187, 392, 1.01], // 2026-12-11 なっちゃん生誕祭LIVE２ から差し替え
+    "なっちゃん生誕祭LIVE３": [13, 216, 354, 629, 187, 392, 1.01], // 2026-12-11 なっちゃん生誕祭LIVE２ から差し替え（2026-12-22 から LIVE５ に差し替えて使っていない）
+    "なっちゃん生誕祭LIVE４": [-267, 229, 923, 615, 187, 392, 1.36], // 2026-12-22 追加（ユーザーが調整ページで位置を決めた）
+    "なっちゃん生誕祭LIVE５": [-265, 219, 977, 652, 279, 381, 0.8], // 2026-12-22 LIVE３ から差し替え（ユーザーが調整ページで位置を決めた）
     "なっちゃん冬私服": [-292, -123, 965, 1287, 190, 393, 1.06],
     // 台湾遠征のお食事会（ボーダーのトップスに白いスカート。2026-12-14 ユーザーが調整ページで決めた）
     "nacchan-5": [-559, -262, 1464, 1952, 189, 406, 1.46],
@@ -5426,15 +5431,90 @@
     toggle(".dim--sub", false);
   }
 
+  function hasAnySave() {
+    for (let slot = 1; slot <= SAVE_SLOTS; slot += 1) {
+      if (readSave(slot) !== null) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // セーブ・ロード・つづきからの枠の一覧（2026-12-22 承認 mock/save_slots.html）
+  let slotMode = "save"; // save／load／continue
+  let pickedSlot = 1;
+  const SLOT_TEXTS = {
+    save: ["セーブ", "どこにセーブしますか？"],
+    load: ["ロード", "どのデータをロードしますか？"],
+    continue: ["つづきから", "どのデータで始めますか？"],
+  };
+
+  function slotDate(save) {
+    return `${dateLabel(save.state?.turn ?? 0)}（${save.savedAt ?? "―"}）`;
+  }
+
+  function renderSlots(mode) {
+    slotMode = mode;
+    setText("slotsTitle", SLOT_TEXTS[mode][0]);
+    setText("slotsAsk", SLOT_TEXTS[mode][1]);
+    const list = $("[data-slots]");
+    list.textContent = "";
+    for (let slot = 1; slot <= SAVE_SLOTS; slot += 1) {
+      const save = readSave(slot);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "slot";
+      button.dataset.action = "pick-slot";
+      button.dataset.slot = String(slot);
+      if (!save) {
+        button.classList.add("is-empty");
+        button.disabled = mode !== "save";
+        button.innerHTML = `<span class="slot-no">${slot}</span><span class="slot-face is-none"></span><span class="slot-main"><span class="slot-date">― 空き ―</span></span>`;
+      } else {
+        const oshi = save.state?.oshi ?? null;
+        const face = oshi && MEMBER_FACES[oshi]
+          ? `<span class="slot-face"><img src="./assets/images/faces/${MEMBER_FACES[oshi]}.webp" alt=""></span>`
+          : '<span class="slot-face is-none"></span>';
+        button.innerHTML = `<span class="slot-no">${slot}</span>${face}<span class="slot-main">` +
+          `<span class="slot-date">${dateHtml(dateLabel(save.state?.turn ?? 0))}</span>` +
+          `<span class="slot-sub">最推し：${oshi ?? "？？？"}</span><span class="slot-sub">${save.savedAt ?? "―"}</span></span>`;
+      }
+      list.appendChild(button);
+    }
+  }
+
+  function pickSlot(slot) {
+    pickedSlot = slot;
+    const save = readSave(slot);
+    if (slotMode === "save") {
+      if (!save) {
+        doSave();
+        return;
+      }
+      setText("saveAsk", `セーブデータ${slot}に上書きしますか？`);
+      setText("saveOld", `${slotDate(save)}は消えます。`);
+      openPopup("save-confirm");
+      return;
+    }
+    if (!save) {
+      return;
+    }
+    if (slotMode === "continue") {
+      closePopup();
+      continueGame(slot);
+      return;
+    }
+    setText("saveSlot", `セーブデータ${slot}`);
+    setText("saveInfo", slotDate(save));
+    openPopup("load-confirm");
+  }
+
   function openPopup(name) {
     let box = name;
-    if (name === "load") {
-      const save = readSave();
-      if (save === null) {
-        box = "noload";
-      } else {
-        setText("saveInfo", `セーブデータ：${dateLabel(save.state?.turn ?? 0)}`);
-        setText("saveTime", `保存日時：${save.savedAt ?? "―"}`);
+    if (name === "save" || name === "load" || name === "continue") {
+      box = name !== "save" && !hasAnySave() ? "noload" : "slots";
+      if (box === "slots") {
+        renderSlots(name);
       }
     }
     overlay.popup = box;
@@ -5471,7 +5551,7 @@
     const data = checkpoint
       ? { state: checkpoint.state, savedAt: timestamp(), resume: { ...checkpoint, state: undefined } } // セーブした行（lines・choices・seed）も残す
       : { state, savedAt: timestamp() };
-    const ok = writeJson(SAVE_KEY, data);
+    const ok = writeJson(slotKey(pickedSlot), data);
     showToast(ok ? "セーブしました" : "セーブできませんでした");
   }
 
@@ -5519,9 +5599,26 @@
     });
   }
 
+  // タイトルの「つづきから」で選んだ枠から始める（確認なし）
+  async function continueGame(slot) {
+    const save = readSave(slot);
+    if (save === null) {
+      return;
+    }
+    abortStory();
+    state = stateFromSave(save);
+    loadingNext = true;
+    if (save.resume) {
+      resumeFromSave(save);
+      return;
+    }
+    await changeScreen(SCREEN.MAIN);
+    playHome();
+  }
+
   async function doLoad() {
     closePopup();
-    const save = readSave();
+    const save = readSave(pickedSlot);
     if (save === null || typeof save.state !== "object") {
       showToast("ロードできませんでした");
       return;
@@ -5944,21 +6041,8 @@
       loadingNext = true;
       playScenario("prologue");
     },
-    continue: async () => {
-      const save = readSave();
-      if (save === null) {
-        return;
-      }
-      abortStory();
-      state = stateFromSave(save);
-      loadingNext = true;
-      if (save.resume) {
-        resumeFromSave(save);
-        return;
-      }
-      await changeScreen(SCREEN.MAIN);
-      playHome();
-    },
+    continue: () => openPopup("continue"),
+    "pick-slot": (button) => pickSlot(Number(button.dataset.slot)),
     "open-option": () => openOption(),
     "close-option": () => closeOption(),
     detail: (button) => {
