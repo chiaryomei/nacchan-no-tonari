@@ -197,7 +197,7 @@
             "when": { "is": { "playerName": ["ぽん", "ぼん"] } },
             "do": [
               { "emote": "joy" },
-              { "who": "これい", "text": "「ぽん！！ぽん！！」" },
+              { "who": "これい", "text": "「{name}！！{name}！！」" },
               { "change": { "likes.これい": 2 } },
               { "emote": "shy" },
               { "who": "これい", "text": "「うちのこと好き？」" },
@@ -209,7 +209,7 @@
             "when": { "is": { "playerName": ["塊", "魂"] } },
             "do": [
               { "emote": "joy" },
-              { "who": "これい", "text": "「塊！！塊！！」" },
+              { "who": "これい", "text": "「{name}！！{name}！！」" },
               { "who": "プレイヤー", "text": "「う〜〜〜〜〜〜！！」" },
               { "emote": "angry" },
               { "who": "これい", "text": "「きらいきらい。」" },
