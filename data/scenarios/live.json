@@ -364,6 +364,7 @@
             { "text": "視界がぐにゃりとゆがむ。" },
             { "text": "……あれ？" },
             { "se": "ペタッ" },
+            { "bg": "black" },
             { "text": "バタッ！" },
             { "who": "スタッフ", "text": "「お客さん！？大丈夫ですか！？」" },
             { "text": "遠くで、特典会の始まる声が聞こえる……。" },
@@ -446,6 +447,12 @@
         "until": { "is": { "quit": true } },
         "do": [
           {
+            "if": { "atLeast": { "rampage": 1 } },
+            "then": [
+              { "call": "rampageNow" }
+            ]
+          },
+          {
             "if": { "atLeast": { "todayTotal": 4 } },
             "then": [
               { "call": "rampageEnd" }
@@ -494,6 +501,21 @@
           { "play": "tokutenkai", "resume": ["rampageMore", "rampageEnd"] }
         ]
       }
+    ],
+    "rampageNow": [
+      {
+        "repeat": 4,
+        "counter": "rampageRound",
+        "do": [
+          { "text": "まだまだ{oshi}が足りない！！" },
+          { "text": "よし、{oshi}のチェキ券を買いに行くぞ！" },
+          { "set": { "vars.pick": "$oshi" } },
+          { "change": { "money": -2000 } },
+          { "text": "（場面転換）" },
+          { "play": "tokutenkai", "resume": ["rampageNow", "rampageEnd"] }
+        ]
+      },
+      { "call": "rampageEnd" }
     ],
     "rampageEnd": [
       { "who": "スタッフ", "text": "「Sweet Alley特典会終了でーす！」" },

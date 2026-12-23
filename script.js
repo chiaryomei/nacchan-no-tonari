@@ -19,7 +19,7 @@
   const TOAST_MS = 1600;
 
   // ゲームの版数（オプション画面の見出しの横に出す。公開のたびに書き換え、Git に同じ名前のタグ v〇.〇.〇 を付ける。2026-12-13 承認 mock/version_option.png C案）
-  const GAME_VERSION = "1.5.1";
+  const GAME_VERSION = "1.6.0";
 
   // localStorage のキー
   const SAVE_KEY = "nacchan-tonari-save";
@@ -649,16 +649,19 @@
           || (button.dataset.detail === "live" && isLiveClosedByTaiwan());
       }
     });
-    appElement.classList.toggle("is-rampage", rampage && currentScreen === SCREEN.MAIN); // ピンクのフィルターはメイン画面だけ（タイトルなどにかけない）
+    if (!rampage) {
+      pinkOff = false;
+    }
+    appElement.classList.toggle("is-rampage", rampage && !pinkOff && currentScreen === SCREEN.MAIN); // ピンクのフィルターはメイン画面だけ（タイトルなどにかけない）
     $("[data-rampage-badge]").hidden = !rampage;
     // ドキドキは最推しが決まってから表示（ほかの行の位置は変えない）
     $("[data-doki-row]").classList.toggle("is-off", !state.oshi); // 最推しが決まるまでは出さない（最推しならだれでも動く。2026-12-16）
 
-    // バイトの報酬（平日・土日で額が変わる）。体力が足りないときは、もらえる額（残りの体力の割合）を出す。体力0のときは押せない（2026-12-16）
+    // バイトの報酬（平日・土日で額が変わる）。体力が足りなくても、ボタンにはふつうの額を出す（もらえるのは残りの体力の割合。2026-12-24）。体力0のときは押せない（2026-12-16）
     Object.entries(BAITO).forEach(([kind, job]) => {
       const pay = isWeekday() ? job.weekday : job.weekend;
       const hp = isWeekday() ? job.hpWeekday : job.hpWeekend;
-      setText(`pay-${kind}`, formatPrice(state.hp < hp ? baitoTiredPay(pay, hp) : pay));
+      setText(`pay-${kind}`, formatPrice(pay));
       setText(`hp-${kind}`, `-${hp}`);
       const button = $(`[data-choice="baito-${kind}"]`);
       if (button) {
@@ -1656,6 +1659,8 @@
     "stage-empty": { src: "./assets/images/stage3.webp", left: -42, width: 475 }, // 照明が落ちた会場（2026-12-08 stage.webp を暗く → stage3.webp）
     // 部屋（room.jpg）のベッド・窓のあたり（休む）
     "room-bed": { src: "./assets/images/room2.jpg", left: -586, width: 1500 },
+    // 真っ黒（溺沼中に気絶して倒れたあと。2026-12-24）
+    black: { src: "./assets/images/room2.jpg", left: -586, width: 1500, dark: 0.001 },
     // 休むの成功（しっかり休めた）：朝の部屋（room.jpg のベッドのあたり）
     "room-morning": { src: "./assets/images/room.jpg", left: -586, width: 1500 },
     // 休むの失敗（夜更かし）：夜の部屋
@@ -3010,6 +3015,7 @@
   const ROOM_BACKGROUND = { src: "./assets/images/room.jpg", left: 0, width: 1500 };
   let sceneBackground = null;
   let sceneBackgroundKey = null; // セーブの再開用（シナリオの "bg" の名前）
+  let pinkOff = false; // 溺沼中に気絶して背景が真っ黒になったら、ピンクのフィルターを外す（溺沼中が終わると戻す。2026-12-24）
 
   function updateMainBackdrop() {
     if (currentScreen !== SCREEN.MAIN) {
@@ -3519,7 +3525,7 @@
           state.flags.dokiHint = true;
         }
         if (parts[0] === "doki" && actual > 0 && state.doki >= STAT_LIMITS.doki.max && !state.rampageNext) {
-          // ドキドキMAX：次のターンから暴走
+          // ドキドキMAX：このターンから暴走（2026-12-24。旧：次のターンから）
           state.rampageNext = true;
           // 溺沼中の曲（ぎみぎみらぶ）を先に準備しておき、次のターンの頭で遅れずに流す（2026-12-18）
           if (bgm.context && !isReplaying()) {
@@ -3534,6 +3540,12 @@
           if (healed > 0) {
             noticeSe(SE.heal);
             await say({ who: null, text: changeMessage(["hp"], healed), status: !entry.thought, notice: { parts: ["hp"], actual: healed, from: hpFrom } });
+          }
+          // このターンから溺沼中（このターンも4ターンに数える。残りの特典会も溺沼中の流れ＝live.json の rampageNow。2026-12-24）
+          startRampageNow();
+          if (isRampage()) {
+            syncMainBgm();
+            renderMain();
           }
         }
       }
@@ -4008,6 +4020,10 @@
     setCharZoom(null, true);
     sceneBackground = background;
     sceneBackgroundKey = Object.keys(BACKGROUNDS).find((key) => BACKGROUNDS[key] === background) ?? null;
+    if (sceneBackgroundKey === "black" && isRampage()) {
+      pinkOff = true; // 気絶の「バタッ！」と同時にピンクのフィルターも消す
+      appElement.classList.remove("is-rampage");
+    }
     const img = $(".main-bg--stage");
     img.src = background.src;
     img.style.left = `${background.left}px`;
