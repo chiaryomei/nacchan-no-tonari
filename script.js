@@ -19,7 +19,7 @@
   const TOAST_MS = 1600;
 
   // ゲームの版数（オプション画面の見出しの横に出す。公開のたびに書き換え、Git に同じ名前のタグ v〇.〇.〇 を付ける。2026-12-13 承認 mock/version_option.png C案）
-  const GAME_VERSION = "1.6.0";
+  const GAME_VERSION = "1.7.0";
 
   // localStorage のキー
   const SAVE_KEY = "nacchan-tonari-save";
@@ -1575,7 +1575,7 @@
   // ターンが進むたびに残りを減らし、なくなったら終わり（ドキドキ0）。MAXになっていたら、このターンから4ターン暴走
   // 「次のターンから暴走」になっていたら、すぐに暴走を始める（このターンを1ターン目に数える）
   function startRampageNow() {
-    if (!state.rampageNext || isLiveClosedByTaiwan()) { // 台湾に行かなかった週末は暴走しない（event_taiwan_calm でドキドキが落ち着く。2026-12-20）
+    if (!state.rampageNext || isLiveClosedByTaiwan()) { // 台湾に行かなかった週末（ライブに行けない）は暴走を始めず、次のターンから（2026-12-24 event_taiwan_calm は消した）
       return;
     }
     state.rampageNext = false;
@@ -2805,8 +2805,6 @@
     // 台湾遠征（「台湾どうする？」で行くを選んだときだけ。ターンを消費する）
     "11月4週週末": [
       { scenario: "event_taiwan", flag: { taiwan: "go" }, vars: () => ({ oshi: state.oshi }) }, // "$oshi"：最推しがなっちゃん以外のときの名前プレート（2026-12-08）
-      // 行かないを選んで、この週末から溺沼になるはずだったとき：推しは台湾にいるので、ドキドキが落ち着く（2026-12-20）
-      { scenario: "event_taiwan_calm", flag: { taiwan: "skip" }, when: () => Boolean(state.rampageNext) },
     ],
     // 誕生日当日の私服特典会（12月15日。最推しがなっちゃんのときだけ。ターン消費なし）
     "12月3週平日": [
@@ -3290,7 +3288,7 @@
     }
     if ("input" in step) {
       await askName(step);
-      // 王子様モード：初めての特典会で「ちありょうめい」と入れて「はい」なら、TRUE END の条件をそろえてオフイベへ（2026-12-19）
+      // 王子様モード：初めての特典会で「王子様」（2026-12-24。旧：ちありょうめい）と入れて「はい」なら、TRUE END の条件をそろえてオフイベへ（2026-12-19）
       if (state.playerName === PRINCE_NAME && context.scenario.id === "first_tokutenkai" && await askPrince()) {
         return { go: "prince" };
       }
@@ -4430,6 +4428,14 @@
     return talks;
   }
 
+  // 話し終えた話題はメンバーごとに記録する（"メンバー:id"。2026-12-24）。前のセーブの id だけの記録は、全員と話したことにする
+  function talkKey(talk, pick) {
+    return `${pick}:${talk.id}`;
+  }
+  function talkIn(list, talk, pick) {
+    return list.includes(talk.id) || list.includes(talkKey(talk, pick));
+  }
+
   async function loadTalks() {
     await Promise.all(TALK_FILES.map((id) => loadScenario(id).catch((error) => console.error(error))));
   }
@@ -4486,8 +4492,8 @@
       if (talk.notHalloween && isHalloweenWeek()) {
         return false;
       }
-      // 一度話した話題は、もう出さない（どのメンバーのチェキでも。2026-12-18。旧：その日だけ出さない）
-      if (talks.done.includes(talk.id) || talks.today.includes(talk.id)) {
+      // 一度話した話題は、そのメンバーとはもう出さない（2026-12-24 メンバーごと。2026-12-18。旧：その日だけ出さない）
+      if (talkIn(talks.done, talk, context.vars.pick) || talkIn(talks.today, talk, context.vars.pick)) {
         return false;
       }
       switch (talk.type) {
@@ -4518,7 +4524,7 @@
   // 前に話した共通の話題（A）。まだ話していない話題だけでは3つに足りないときに戻す（その日に話したものは出さない。2026-12-18）
   function talkRevived(context) {
     const talks = talkState();
-    return allTalks().filter((talk) => talk.type === "common" && talks.done.includes(talk.id) && !talks.today.includes(talk.id)
+    return allTalks().filter((talk) => talk.type === "common" && talkIn(talks.done, talk, context.vars.pick) && !talkIn(talks.today, talk, context.vars.pick)
       && !(talk.when && !evalCondition(talk.when, context)) && !(talk.notHalloween && isHalloweenWeek()));
   }
 
@@ -4639,11 +4645,11 @@
 
   function finishTalk(talk, pick) {
     const talks = talkState();
-    if (!talks.done.includes(talk.id)) {
-      talks.done.push(talk.id); // 話し終えた話題（もう選択肢に出さない。A だけは足りないときに戻る。2026-12-18）
+    if (!talks.done.includes(talkKey(talk, pick))) {
+      talks.done.push(talkKey(talk, pick)); // 話し終えた話題（もう選択肢に出さない。A だけは足りないときに戻る。2026-12-18）
     }
-    if (!talks.today.includes(talk.id)) {
-      talks.today.push(talk.id); // その日に話した話題（同じ日は選択肢に出さない。2026-12-16）
+    if (!talks.today.includes(talkKey(talk, pick))) {
+      talks.today.push(talkKey(talk, pick)); // その日に話した話題（同じ日は選択肢に出さない。2026-12-16）
     }
     if (talk.type === "chain") {
       const hasNext = allTalks().some((entry) => entry.type === "chain" && entry.chain === talk.chain && entry.stage === talk.stage + 1);
@@ -4660,7 +4666,8 @@
     } else {
       list.push([`likes.${vars.pick}`, Object.values(amounts).reduce((sum, amount) => sum + amount, 0)]);
     }
-    const okDoki = talk.type === "item" ? TALK_DOKI_ITEM
+    // シンデレラピースの話題・メンバー専用の好感度150の話題（id が _150）はドキドキも2倍（2026-12-24）
+    const okDoki = talk.type === "item" || (talk.type === "member" && talk.id.endsWith("_150")) ? TALK_DOKI_ITEM
       : talk.type === "chain" && talk.stage === 3 ? TALK_DOKI_CHAIN_LAST
       : TALK_DOKI.natsuOk;
     // ドキドキは今の最推しのチェキなら上がる（成功）、ほかのメンバーなら下がる（2026-12-16。旧：なっちゃんだけ）
@@ -4954,7 +4961,7 @@
   /* ---------- 王子様モード（2026-12-19） ----------
      初めての特典会の名前入力で PRINCE_NAME を入れると「王子様になりますか？」（名前入力と同じ見た目のダイアログ）。
      「はい」なら、ロード画面をはさんで、TRUE END の条件をそろえた最後のターン（12月4週週末）のオフイベの頭から始める */
-  const PRINCE_NAME = "ちありょうめい";
+  const PRINCE_NAME = "王子様"; // 2026-12-24「ちありょうめい」から変更。名前プレートもこの名前
   let princeResolve = null;
 
   function askPrince() {
@@ -5005,7 +5012,7 @@
       state.natsu[key] = 100;
     });
     state.cinderella = Object.fromEntries(Object.keys(CINDERELLA_DEFAULT).map((key) => [key, true]));
-    state.flags = { ...state.flags, firstNatsu: true, offevent: true, rival: true, rivalFriend: true, taiwan: "go",
+    state.flags = { ...state.flags, prince: true, firstNatsu: true, offevent: true, rival: true, rivalFriend: true, taiwan: "go",
       dokiHint: true, pieceHint: true, chainHint: true, rampageHint: true };
     // 固定イベントは全部見たことにする（生誕祭2026・台湾遠征の話もエピローグに出る）。オフイベは最後のターンの終わりに始まる
     state.eventsSeen = [...FIXED_EVENT_IDS].filter((id) => id !== "event_offevent" && id !== "event_offevent_missed" && !id.startsWith("epilogue_"));
@@ -6014,6 +6021,7 @@
 
   function openOption() {
     renderSettings();
+    renderEndingCount();
     const fromMenu = overlay.menu; // メイン画面・プロローグのメニューから
     overlay.optionFrom = fromMenu ? "menu" : "title";
     $("[data-option-back]").textContent = fromMenu ? "メニュー" : "戻る";
@@ -6026,7 +6034,57 @@
     $(".option-dialog").hidden = false;
   }
 
+  /* ---------- 見たエンディング（2026-12-24 承認 mock/endings_record.html） ---------- */
+  // エンドの名前が出た時点で記録する。セーブとは別にこの端末に残す（セーブを消しても上書きしても消えない）
+  const ENDINGS_KEY = "nacchan-tonari-endings";
+  const ENDING_ORDER = ["BAD END", "NORMAL END", "BUDOKAN END", "CINDERELLA END", "TRUE END"];
+  const END_CROWN = '<svg width="20" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 17.5L4.6 8.5l4 4.2L12 5.5l3.4 7.2 4-4.2L21 17.5z"/><rect x="3" y="18" width="18" height="2.6" rx="1"/></svg>';
+
+  function seenEndings() {
+    const seen = readJson(ENDINGS_KEY);
+    return Array.isArray(seen) ? seen.filter((kind) => ENDING_ORDER.includes(kind)) : [];
+  }
+
+  function recordEnding(kind) {
+    const seen = seenEndings();
+    if (ENDING_ORDER.includes(kind) && !seen.includes(kind)) {
+      writeJson(ENDINGS_KEY, [...seen, kind]);
+    }
+  }
+
+  function renderEndingCount() {
+    const count = seenEndings().length;
+    setText("endCount", `${count} / ${ENDING_ORDER.length}`);
+    setText("endCountLong", count === ENDING_ORDER.length ? `${count} / ${ENDING_ORDER.length}　コンプリート！` : `${count} / ${ENDING_ORDER.length}`);
+  }
+
+  function openEndings() {
+    const seen = seenEndings();
+    renderEndingCount();
+    $("[data-ends]").innerHTML = ENDING_ORDER.map((kind) => {
+      if (!seen.includes(kind)) {
+        // まだ見ていないエンドは名前も条件も出さない
+        return '<div class="end is-none"><span class="end-crown">？</span><span class="end-main"><span class="end-kind">？？？</span><span class="end-title">まだ見ていません</span></span></div>';
+      }
+      const card = ENDING_CARDS[kind];
+      const main = `<span class="end-crown">${END_CROWN}</span><span class="end-main"><span class="end-kind">${kind}</span><span class="end-title">${card.title}</span></span>`;
+      if (kind === "TRUE END") {
+        const sparks = '<i style="left:58%;top:10px"></i><i style="left:72%;top:40px;animation-delay:.6s"></i><i style="left:90%;top:44px;animation-delay:1.1s;width:7px;height:7px"></i><i style="left:47%;top:44px;animation-delay:1.4s;width:7px;height:7px"></i>';
+        return `<div class="end is-true">${sparks}${main}<span class="end-true-tag">いちばんの結末</span></div>`;
+      }
+      return `<div class="end" style="background:${card.fill};color:${card.deep}">${main}</div>`;
+    }).join("");
+    toggle(".dim--endings", true);
+    $("[data-endings]").hidden = false;
+  }
+
+  function closeEndings() {
+    $("[data-endings]").hidden = true;
+    toggle(".dim--endings", false);
+  }
+
   function closeOption() {
+    closeEndings();
     $(".option-dialog").hidden = true;
     toggle(".dim--option", false);
     if (overlay.optionFrom === "menu" && overlay.sub === "option") {
@@ -6071,6 +6129,8 @@
     continue: () => openPopup("continue"),
     "pick-slot": (button) => pickSlot(Number(button.dataset.slot)),
     "open-option": () => openOption(),
+    "open-endings": () => openEndings(),
+    "close-endings": () => closeEndings(),
     "close-option": () => closeOption(),
     detail: (button) => {
       // ライブはボタンを押したときにチケット代を抽選し、詳細ウィンドウを出している間は固定
@@ -6495,7 +6555,9 @@
     clearTimeout(endingTimer);
     const screen = $('[data-screen="ending"]');
     screen.classList.remove("is-on", "is-ready");
-    const cardReady = buildEndingCard(judgeEnding());
+    const endingKind = judgeEnding();
+    recordEnding(endingKind); // 見たエンディングに記録（2026-12-24）
+    const cardReady = buildEndingCard(endingKind);
     // 画面をゆっくり消してからエンド名を出す。BGM は流したまま（2026-12-10）
     const coverMs = ENDING_COVER.fadeSeconds * 1000;
     await changeScreen(SCREEN.ENDING, () => setBackdrop(null, 0, SCREEN_BASE.ending), coverMs); // 余白も黒

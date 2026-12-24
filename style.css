@@ -3694,3 +3694,40 @@ img {
 .slot-sub { font-size: 12px; color: rgba(255, 255, 255, 0.9); }
 /* ロード画面の TRUE END のヒントは、タイトルの文字をラベンダー（2026-12-22） */
 .ld-ticket-title.is-lavender { color: #8f78e0; }
+
+/* ========================================
+   見たエンディング（2026-12-24 承認 mock/endings_record.html）
+   オプションのいちばん下のボタンと、5つのエンドの一覧。入れるために、オプションの枠どうしの間を少し詰めた
+   ======================================== */
+.option-dialog { gap: 10px; }
+.option-dialog .option-box { padding: 10px 16px 12px; gap: 8px; }
+.end-open { width: 100%; height: 44px; border-radius: 14px; font: inherit; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.end-open small { font-size: 13px; opacity: .85; }
+.dim--endings { z-index: 80; }
+.popup.endings-popup { top: 50%; transform: translateY(-50%); z-index: 85; animation: none; }
+.endings-count { margin: -4px 0 2px; text-align: center; font-size: 14px; color: #3b2f7a; }
+.ends { display: flex; flex-direction: column; gap: 8px; }
+.end { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 10px; height: 62px; padding: 0 12px; border-radius: 16px; border: 2px solid #c9b8ff; text-align: left; }
+.end-crown { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .7); }
+.end-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.end-kind { font-size: 17px; letter-spacing: .02em; }
+.end-title { font-size: 12px; opacity: .85; }
+.end.is-none { background: #ecebf2; border-color: #d4d1e2; color: #a3a0b6; }
+.end.is-none .end-crown { background: #dcd9e8; }
+/* TRUE END だけ：大きさはそのまま、ラベンダーの光る枠・走る光・きらきら・光る王冠・「いちばんの結末」の札 */
+.end.is-true { position: relative; overflow: hidden; grid-template-columns: 34px 1fr auto; gap: 8px; border: 2px solid #a98bff; color: #3d2a86;
+  background: linear-gradient(115deg, #ffffff 0%, #ece4ff 30%, #cdb9ff 58%, #efe7ff 80%, #ffffff 100%);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .7), 0 0 14px 3px rgba(170, 140, 255, .8); animation: endTrueGlow 2.4s ease-in-out infinite; }
+.end.is-true::before { content: ""; position: absolute; top: -20%; bottom: -20%; width: 40%; left: -60%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .95), transparent); transform: skewX(-18deg); animation: endTrueShine 2.6s ease-in-out infinite; }
+.end.is-true .end-crown { color: #fff; background: radial-gradient(circle at 35% 30%, #f1ebff, #a98bff 60%, #6f52d6); box-shadow: 0 0 10px 2px rgba(170, 140, 255, .9); }
+.end.is-true .end-kind { background: linear-gradient(90deg, #5b3fc8, #9a6bff 55%, #c79bff); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 0 #fff); }
+.end.is-true .end-kind, .end.is-true .end-title { white-space: nowrap; }
+.end.is-true .end-main { min-width: max-content; }
+.end-true-tag { position: relative; z-index: 1; padding: 2px 6px; border-radius: 999px; font-size: 10px; white-space: nowrap; color: #fff;
+  background: linear-gradient(90deg, #7b5ce0, #a98bff); box-shadow: 0 0 8px rgba(170, 140, 255, .9); }
+.end.is-true i { position: absolute; width: 9px; height: 9px; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 3px #b69cff); animation: endTwinkle 1.8s ease-in-out infinite; }
+@keyframes endTrueShine { 0%, 30% { left: -60%; } 70%, 100% { left: 130%; } }
+@keyframes endTrueGlow { 50% { box-shadow: 0 0 0 2px rgba(255, 255, 255, .9), 0 0 22px 6px rgba(170, 140, 255, 1); } }
+@keyframes endTwinkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.15); } }

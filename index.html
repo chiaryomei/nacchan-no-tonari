@@ -29,11 +29,11 @@
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=20261210">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png?v=20261210">
   <link rel="preload" href="./assets/fonts/LightNovelPOPv2.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=20261222c">
+  <link rel="stylesheet" href="./style.css?v=20261224a">
   <!-- 豪華なボタン・ウィンドウ（元の見た目に戻すときは、次の1行を消す） -->
   <link rel="stylesheet" href="./ui-rich.css?v=20261222c">
   <script src="./assets/vendor/budoux-ja-model.js" defer></script>
-  <script src="./script.js?v=20261224d" defer></script>
+  <script src="./script.js?v=20261224i" defer></script>
 </head>
 <body>
   <!-- 画面の比率が合わずに余った部分（左右・上下）に、今の背景をぼかして広げる -->
@@ -376,7 +376,7 @@
         </div>
         <button class="btn3d btn3d--navy popup-button" type="button" data-action="name-ok">決定</button>
       </div>
-      <!-- 王子様モード（初めての特典会の名前入力で「ちありょうめい」。2026-12-19） -->
+      <!-- 王子様モード（初めての特典会の名前入力で「王子様」。2026-12-19。2026-12-24 ちありょうめいから変更） -->
       <div class="popup name-popup prince-popup" role="dialog" aria-label="王子様になりますか？" data-prince-popup hidden>
         <p class="name-label prince-label">王子様になりますか？</p>
         <div class="popup-buttons">
@@ -552,6 +552,19 @@
           <button class="btn3d option-seg-button" type="button" data-action="set-option" data-key="autoSpeed" data-value="normal">ふつう</button>
           <button class="btn3d option-seg-button" type="button" data-action="set-option" data-key="autoSpeed" data-value="fast">はやい</button>
         </div>
+      </div>
+      <!-- 見たエンディング（2026-12-24 承認 mock/endings_record.html） -->
+      <button class="btn3d btn3d--lavender end-open" type="button" data-action="open-endings">見たエンディング <small data-bind="endCount"></small></button>
+    </div>
+
+    <!-- ===== 見たエンディングの一覧（オプションから開く。オプションの上に出す） ===== -->
+    <div class="dim dim--endings" data-action="close-endings" aria-hidden="true"></div>
+    <div class="popup endings-popup" role="dialog" aria-label="見たエンディング" data-endings hidden>
+      <p class="popup-title">見たエンディング</p>
+      <p class="endings-count" data-bind="endCountLong"></p>
+      <div class="ends" data-ends></div>
+      <div class="popup-buttons popup-buttons--single">
+        <button class="btn3d btn3d--lavender popup-button" type="button" data-action="close-endings">閉じる</button>
       </div>
     </div>
 
