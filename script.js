@@ -19,7 +19,7 @@
   const TOAST_MS = 1600;
 
   // ゲームの版数（オプション画面の見出しの横に出す。公開のたびに書き換え、Git に同じ名前のタグ v〇.〇.〇 を付ける。2026-12-13 承認 mock/version_option.png C案）
-  const GAME_VERSION = "1.7.0";
+  const GAME_VERSION = "1.7.1";
 
   // localStorage のキー
   const SAVE_KEY = "nacchan-tonari-save";
@@ -5052,8 +5052,8 @@
     title: "恋音スレイベルBGM.mp3", // タイトル画面
     prologue: "AppreciateBGM.mp3", // プロローグ
     main: "Z愛らびゅBGM.mp3", // メイン画面の基本BGM（シナリオで指定がなければこれ）
-    // 生誕祭のなっちゃんセンターの新曲。センター曲（なっちゃんセンター曲.mp3）が届くまでは仮に初恋ユイダーBGM（2026-12-07）
-    "natsu-center": "初恋ユイダーBGM.mp3",
+    // 生誕祭のなっちゃんセンターの新曲（満身創痍Dreamer。2026-12-31 仮の初恋ユイダーBGM から差し替え）
+    "natsu-center": "満身創痍DreamerBGM.mp3",
     rampage: "ぎみぎみらぶBGM.mp3", // 溺沼中のメイン画面（2026-12-13）
     "random-event": "わからずやBGM.mp3", // ランダムイベント（まだない。2026-12-13）
     // カオティックハートビート・渚の恋砂紋の声入りは、直した「声あり」版を使う（2026-12-13）
@@ -6253,12 +6253,12 @@
       { head: "企画・原案", names: ["ちありょうめい"] },
       { head: "脚本", names: ["ちありょうめい"] },
       { head: "キャラクター設定", names: ["ちありょうめい"] },
-      // 劇中歌（楽曲情報は後日更新）。エンディングテーマはエンドロールで流している曲（TRUE END は Winter memories。2026-12-07）
-      // notes：曲名の下に小さく出す（歌っている人（「歌：」は付けない）・作詞・作曲など）
-      { head: "劇中歌", names: ["島田菜津美 センター曲（仮）"], notes: ["Sweet Alley", "作詞：-", "作曲：-"] }, // 曲名・作詞・作曲は後日
+      // 劇中歌。エンディングテーマはエンドロールで流している曲（TRUE END は Winter memories。2026-12-07）
+      // pre：曲名のすぐ上に小さく出す／notes：曲名の下に小さく出す（歌っている人（「歌：」は付けない）・作詞・作曲など）
+      { head: "劇中歌", pre: ["島田菜津美 センター曲"], names: ["「満身創痍Dreamer」"], notes: ["Sweet Alley", "作詞：吉川ミズノ", "作曲：吉川ミズノ"] }, // 生誕祭2026 のセンター曲（2026-12-31）
       judgeEnding() === "TRUE END"
-        ? { head: "エンディングテーマ", names: ["Winter memories"], notes: ["Sweet Alley", "作詞：DJ金魚", "作曲：tatsuo tanaka"] }
-        : { head: "エンディングテーマ", names: ["イロドリの世界"], notes: ["Sweet Alley", "作詞：岡村元義", "作曲：鐘撞行孝"] },
+        ? { head: "エンディングテーマ", names: ["「Winter memories」"], notes: ["Sweet Alley", "作詞：DJ金魚", "作曲：tatsuo tanaka"] }
+        : { head: "エンディングテーマ", names: ["「イロドリの世界」"], notes: ["Sweet Alley", "作詞：岡村元義", "作曲：鐘撞行孝"] },
       { head: "制作", names: ["ちありょうめい"] },
       { head: "監督", names: ["ちありょうめい"] },
     ],
@@ -6294,7 +6294,8 @@
       const head = credit.head ? `<div class="endroll-head">${credit.head}</div>` : "";
       const names = credit.names.map((name) => `<div class="endroll-name">${name}</div>`).join("");
       const notes = (credit.notes ?? []).map((note) => `<div class="endroll-note">${note}</div>`).join("");
-      return `<div class="endroll-credit${credit.group ? " is-group" : ""}">${head}${names}${notes}</div>`;
+      const pre = (credit.pre ?? []).map((note) => `<div class="endroll-note">${note}</div>`).join(""); // 曲名のすぐ上に小さく（2026-12-31）
+      return `<div class="endroll-credit${credit.group ? " is-group" : ""}">${head}${pre}${names}${notes}</div>`;
     }).join("");
   }
 
